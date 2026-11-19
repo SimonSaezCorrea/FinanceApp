@@ -40,3 +40,5 @@ summary: We tell you when someone asks to change your email, and changing your p
   answers instead of giving you an error after a wait.
 - **No loop when signing back in**: if you opened mifik with a session from over 30 days ago, the
   app and the site kept sending you to each other. Now the site shows you the sign-in.
+- **The theme you picked stays**: if you used mifik in more than one browser, light or dark could
+  switch by itself each time you came in. Now it stays the one you choose in Profile.
