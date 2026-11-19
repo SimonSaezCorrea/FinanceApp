@@ -55,6 +55,22 @@ describe("ThemeSync", () => {
     expect(getByTestId("mode").textContent).toBe("light");
   });
 
+  it("never writes the device's stale theme over the account's on first load", async () => {
+    // This device last used "dark"; the account says "light". Loading must adopt "light" and
+    // must NOT save "dark" back (that flipped the theme on every reload).
+    localStorage.setItem("finance.theme", "dark");
+    mockUser = { theme: "light" };
+    const { getByTestId } = renderWithClient(
+      <ThemeProvider>
+        <ThemeSync />
+        <Probe />
+      </ThemeProvider>,
+    );
+    await act(() => Promise.resolve());
+    expect(getByTestId("mode").textContent).toBe("light");
+    expect(updatePreferences).not.toHaveBeenCalled();
+  });
+
   it("pushes a local theme change to the backend after the initial sync", async () => {
     mockUser = { theme: "dark" };
     const { getByText } = renderWithClient(
