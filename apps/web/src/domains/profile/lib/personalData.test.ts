@@ -88,6 +88,19 @@ function sample(): PersonalData {
     ],
     wallet: [],
     movementTemplates: [],
+    supportMessages: [
+      {
+        id: "019a0000-0000-7000-8000-0000000000e1",
+        type: "SUPPORT",
+        class: "HELP",
+        status: "ANSWERED",
+        subject: "Duda",
+        body: "¿Cómo genero la facturación?",
+        technical: null,
+        createdAt: "2026-11-19T15:00:00.000Z",
+        answeredAt: "2026-11-19T16:00:00.000Z",
+      },
+    ],
     financial: {
       accounts: [],
       transactions: [
@@ -155,9 +168,15 @@ describe("personalSheets", () => {
 
     const names = workbook.worksheets.map((s) => s.name);
     expect(names).toEqual(
-      ["profile", "emails", "consents", "sessions", "passkeys", "trustedDevices"].map((k) =>
-        i18n.t(`profile.export.sheets.${k}`),
-      ),
+      [
+        "profile",
+        "emails",
+        "consents",
+        "sessions",
+        "passkeys",
+        "trustedDevices",
+        "supportMessages",
+      ].map((k) => i18n.t(`profile.export.sheets.${k}`)),
     );
 
     const profile = workbook.getWorksheet(i18n.t("profile.export.sheets.profile"))!;

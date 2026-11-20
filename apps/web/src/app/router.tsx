@@ -19,6 +19,7 @@ import {
   ProfileLayout,
   RecurringRoute,
   ReleaseNotesRoute,
+  SupportRoute,
   SavingsRoute,
   TransactionsRoute,
 } from "./lazyPages";
@@ -104,6 +105,12 @@ export const router = createBrowserRouter([
             path: "/whats-new",
             element: <ReleaseNotesRoute />,
             handle: handle({ title: "releaseNotes.title" }),
+          },
+          {
+            // Ayuda y sugerencias (specs/042): write to the team and follow what was sent.
+            path: "/support",
+            element: <SupportRoute />,
+            handle: handle({ title: "support.title" }),
           },
           {
             // The legal privacy policy, the same text as the public site's.

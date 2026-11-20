@@ -10,6 +10,7 @@ import {
   type SessionProps,
 } from "../domain/session.entity";
 import type { SessionRepositoryPort } from "../domain/ports/session.repository.port";
+import type { SessionDevicePort } from "../domain/ports/session-device.port";
 import type { SessionStatusPort } from "../domain/ports/session-status.port";
 import type { SessionStepUpPort } from "../domain/ports/session-step-up.port";
 
@@ -30,7 +31,7 @@ function rowToProps(row: SessionRow): SessionProps {
 /** Adapter — the ONLY file that touches `prisma.session`. */
 @Injectable()
 export class PrismaSessionRepository
-  implements SessionRepositoryPort, SessionStepUpPort, SessionStatusPort
+  implements SessionRepositoryPort, SessionStepUpPort, SessionStatusPort, SessionDevicePort
 {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -128,6 +129,14 @@ export class PrismaSessionRepository
       where: { id, userId, closedAt: null },
       data: { closedAt: new Date() },
     });
+  }
+
+  async deviceLabelOf(userId: string, sessionId: string): Promise<string | null> {
+    const row = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId },
+      select: { deviceLabel: true },
+    });
+    return row?.deviceLabel ?? null;
   }
 
   async isAlive(userId: string, sessionId: string, now: Date): Promise<boolean> {

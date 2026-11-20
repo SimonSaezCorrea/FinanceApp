@@ -132,7 +132,8 @@
       "siteHint": "In a new tab, still signed in.",
       "logout": "Sign out",
       "logoutHint": "Signs you out on this device."
-    }
+    },
+    "support": "Help and feedback"
   },
   "theme": {
     "label": "Theme",
@@ -2700,7 +2701,8 @@
         "consents": "Consents",
         "sessions": "Sessions",
         "passkeys": "Passkeys",
-        "trustedDevices": "Remembered devices"
+        "trustedDevices": "Remembered devices",
+        "supportMessages": "Support messages"
       },
       "columns": {
         "field": "Field",
@@ -2723,7 +2725,11 @@
         "closedAt": "Closed on",
         "name": "Name",
         "expiresAt": "Expires on",
-        "authenticatorModel": "Model"
+        "authenticatorModel": "Model",
+        "messageType": "Type",
+        "subject": "Subject",
+        "message": "Message",
+        "answeredAt": "Answered on"
       },
       "fields": {
         "name": "Name",
@@ -2909,7 +2915,9 @@
     "MFA_CODE_RATE_LIMITED": "We just sent you a code. Wait a moment before asking for another.",
     "TRUSTED_DEVICE_NOT_FOUND": "That device is no longer remembered.",
     "PASSKEY_AUTHENTICATOR_COMPROMISED": "That key model was declared unsafe by its maker or the FIDO Alliance, so we can't register it. Use another key or a passkey from your phone or password manager.",
-    "PASSKEY_COMPROMISED": "This passkey is no longer safe: its model was declared compromised. Sign in with your RUT and password and remove it from Profile → Security."
+    "PASSKEY_COMPROMISED": "This passkey is no longer safe: its model was declared compromised. Sign in with your RUT and password and remove it from Profile → Security.",
+    "SUPPORT_MESSAGE_LIMIT_REACHED": "You reached today's maximum of messages. Try again later.",
+    "SUPPORT_MESSAGE_NOT_FOUND": "We couldn't find that message."
   },
   "exchangeRates": {
     "title": "Exchange rates",
@@ -3265,5 +3273,152 @@
     "changes_other": "{{count}} changes",
     "version": "Version {{version}}",
     "inThisVersion": "In this version"
+  },
+  "support": {
+    "title": "Help and feedback",
+    "subtitle": "Write to us to get help, share an idea or report a bug.",
+    "newMessage": "New message",
+    "types": {
+      "SUPPORT": "Support",
+      "ADVICE": "Advice or idea",
+      "CHANGE_REQUEST": "Change or improvement request",
+      "BUG_REPORT": "Bug report",
+      "OTHER": "Other"
+    },
+    "status": {
+      "RECEIVED": "Received",
+      "IN_REVIEW": "In review",
+      "ANSWERED": "Answered"
+    },
+    "form": {
+      "type": "Type",
+      "subject": "Subject",
+      "subjectPlaceholder": "In a few words, what is it about",
+      "body": "Message",
+      "bodyPlaceholder": "Tell us in detail. If it is a bug, what you did and what you expected to happen.",
+      "remaining": "{{count}} characters left",
+      "noFinancialHint": "Don't include account or card numbers.",
+      "productNotice": "We keep this message to improve mifik, even if you later delete your account, but without your name or email. Don't include personal data in the text.",
+      "technicalTitle": "Technical data",
+      "technicalInclude": "Include technical data",
+      "technicalHint": "They help us find the problem. They never include amounts or data from your accounts.",
+      "section": "Section",
+      "version": "Version",
+      "browser": "Browser",
+      "notAvailable": "Not available",
+      "errorKind": "Kind of failure",
+      "errorCode": "Error code",
+      "errorKinds": {
+        "CRASH": "The app closed because of an error",
+        "SERVER": "Server error",
+        "NOT_FOUND": "Not found"
+      },
+      "screenshot": "Screenshot",
+      "screenshotSoon": "Coming soon",
+      "submit": "Send",
+      "submitting": "Sending…",
+      "limitUntil": "You reached the maximum of {{count}} messages in 24 hours. You can write again from {{date}}.",
+      "area": "Where did it happen?",
+      "areaHint": "Pick the screen and, if you can, the exact part.",
+      "areaChange": "Change",
+      "areaTitle": "Where did it happen?",
+      "areaDescription": "Pick the part of mifik your message is about.",
+      "areaSelected": "You chose",
+      "areaAccept": "Accept"
+    },
+    "sent": {
+      "title": "We got your message",
+      "body": "We will reply to {{email}}.",
+      "bodyNoEmail": "Confirm your email in Profile to receive our reply.",
+      "another": "Write another message"
+    },
+    "mine": {
+      "title": "My messages",
+      "empty": "You haven't written to us yet.",
+      "sentOn": "Sent on {{date}}",
+      "answeredOn": "Answered on {{date}}",
+      "listLabel": "My messages"
+    },
+    "detail": {
+      "back": "Back",
+      "technical": "Technical data included",
+      "noTechnical": "No technical data",
+      "delete": "Delete"
+    },
+    "delete": {
+      "titleHelp": "Delete this message?",
+      "descriptionHelp": "It is deleted for good and can't be recovered.",
+      "titleProduct": "Remove this message from your list?",
+      "descriptionProduct": "We keep it to improve mifik, but without your name or email. You won't see it anymore.",
+      "confirm": "Delete",
+      "done": "Message deleted"
+    },
+    "report": "Report this error",
+    "profileRow": {
+      "title": "Help and feedback",
+      "description": "Write to us or check your messages"
+    },
+    "areas": {
+      "dashboard": "Dashboard",
+      "dashboard_net-worth": "Net worth and chart",
+      "dashboard_attention": "Needs attention",
+      "dashboard_month": "The month's income and expenses",
+      "dashboard_spending": "Where it went",
+      "dashboard_upcoming": "Upcoming payments",
+      "dashboard_wallet": "Wallet",
+      "accounts": "Accounts",
+      "accounts_list": "List and summary",
+      "accounts_create": "Creating an account",
+      "accounts_detail": "An account's detail",
+      "accounts_detail_movements": "The account's movements",
+      "accounts_detail_billing": "Billing",
+      "accounts_detail_billing_generate": "Generating a statement",
+      "accounts_detail_billing_pay": "Paying or prepaying",
+      "accounts_detail_billing_dates": "Editing dates",
+      "accounts_detail_billing_transfer": "Transferring to pesos",
+      "accounts_detail_cards": "Cards",
+      "accounts_detail_edit": "Editing the account",
+      "accounts_detail_delete": "Deleting the account",
+      "transactions": "Movements",
+      "transactions_list": "List, filters and balance",
+      "transactions_form": "Creating or editing a movement",
+      "transactions_transfers": "Transfers",
+      "transactions_attachments": "Receipts",
+      "transactions_select": "Selecting and setting columns",
+      "transactions_shortcuts": "Shortcuts",
+      "import": "Import",
+      "import_statement": "Bank statement",
+      "import_template": "Template",
+      "installments": "Instalments",
+      "installments_list": "Plan list",
+      "installments_form": "Creating or editing a plan",
+      "installments_pay": "Paying an instalment",
+      "debts": "Debts",
+      "debts_list": "Debt list",
+      "debts_form": "Creating or editing a debt",
+      "debts_pay": "Recording a payment",
+      "recurring": "Fixed expenses",
+      "recurring_list": "List",
+      "recurring_form": "Creating or editing",
+      "savings": "Savings",
+      "savings_goals": "Goals",
+      "savings_entries": "Contributions",
+      "savings_close": "Closing a goal",
+      "exchange-rates": "Exchange rates",
+      "custom-fields": "Custom columns",
+      "templates": "Templates",
+      "profile": "Profile",
+      "profile_summary": "Summary",
+      "profile_personal": "Personal information",
+      "profile_security": "Security",
+      "profile_security_password": "Password",
+      "profile_security_two-factor": "Two-step verification",
+      "profile_security_passkeys": "Passkeys",
+      "profile_security_sessions": "Sessions",
+      "profile_preferences": "Preferences",
+      "profile_privacy": "Data and privacy",
+      "whats-new": "What's new",
+      "other": "Somewhere else / not sure"
+    }
   }
 }

@@ -12,6 +12,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiRequestError } from "@finance/client";
+
+import { reportErrorHref } from "../lib/supportReport";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { Button } from "@finance/ui/src/shared/ui/button";
 
@@ -187,6 +189,19 @@ export function ErrorState({
   const resolvedMessage =
     message ?? t(`states.error.${resolvedKind}.message`, { defaultValue: "" });
   const escape = KIND_ESCAPE[resolvedKind];
+  // A view that didn't load because of the server (or a "not found") can be reported to the team
+  // from right here (specs/042 FR-002) — never a connection error (nothing to send it over) nor an
+  // expired session. A plain anchor for the same reason as the escape hatch below.
+  const report =
+    resolvedKind === "server" || resolvedKind === "notFound"
+      ? reportErrorHref(
+          {
+            kind: resolvedKind === "server" ? "SERVER" : "NOT_FOUND",
+            ...(code ? { code } : {}),
+          },
+          globalThis.location?.pathname ?? "/",
+        )
+      : null;
 
   if (resolvedKind === "empty") {
     return (
@@ -203,7 +218,7 @@ export function ErrorState({
   }
 
   const actions =
-    onRetry || escape ? (
+    onRetry || escape || report ? (
       <div className="mt-2 flex items-center gap-2">
         {onRetry ? (
           <Button variant="accent" size="sm" onClick={onRetry}>
@@ -221,6 +236,14 @@ export function ErrorState({
             className="inline-flex h-8 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             {t(escape.labelKey)}
+          </a>
+        ) : null}
+        {report ? (
+          <a
+            href={report}
+            className="inline-flex h-8 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {t("support.report")}
           </a>
         ) : null}
       </div>

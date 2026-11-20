@@ -17,6 +17,10 @@ import { PurgeDeletedObjectsCommand } from "../../domains/storage-deletion/appli
 import { SweepOrphanObjectsCommand } from "../../domains/storage-deletion/application/commands/sweep-orphan-objects.command";
 import type { SweepOutcome } from "../../domains/storage-deletion/application/commands/sweep-orphan-objects.handler";
 import type { PurgeOutcome } from "../../domains/storage-deletion/application/commands/purge-deleted-objects.handler";
+import {
+  NotifyPendingSupportMessagesCommand,
+  PurgeAnsweredHelpMessagesCommand,
+} from "../../domains/support-message/application/commands/support-message.commands";
 import type { CatalogRefreshOutcome } from "../../domains/user/application/authenticator-catalog";
 import type { ReviewOutcome } from "../../domains/user/application/commands/review-compromised-passkeys.handler";
 
@@ -34,7 +38,9 @@ import type { ReviewOutcome } from "../../domains/user/application/commands/revi
  * 6. Second-factor codes used or expired more than 7 days ago (specs/040).
  * 7. Attachment files whose row is gone (security run-3): first the bucket is swept for files
  *    with no row (queued), then every queued file is deleted from object storage.
- * 8. The FIDO catalog (specs/041): download a newer signed one, then review passkeys of models it
+ * 8. Support messages (specs/042): retry the team notices that failed, then delete HELP messages
+ *    answered more than six months ago.
+ * 9. The FIDO catalog (specs/041): download a newer signed one, then review passkeys of models it
  *    declares compromised (also at boot when no catalog is stored yet).
  *
  * Each step runs on its own: one failing is logged and never stops the others.
@@ -111,6 +117,18 @@ export class MaintenanceCron implements OnApplicationBootstrap {
       return outcome.skipped
         ? "skipped (no object storage configured)"
         : `deleted ${outcome.deleted}, ${outcome.failed} to retry`;
+    });
+    await this.step("support notices", async () => {
+      const sent = await this.commandBus.execute<NotifyPendingSupportMessagesCommand, number>(
+        new NotifyPendingSupportMessagesCommand(),
+      );
+      return `sent ${sent} pending`;
+    });
+    await this.step("answered help messages", async () => {
+      const deleted = await this.commandBus.execute<PurgeAnsweredHelpMessagesCommand, number>(
+        new PurgeAnsweredHelpMessagesCommand(),
+      );
+      return `purged ${deleted} past retention`;
     });
     await this.fidoCatalog(false);
   }

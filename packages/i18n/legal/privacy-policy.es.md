@@ -1,4 +1,4 @@
-**Última actualización:** 5 de noviembre de 2026
+**Última actualización:** 20 de noviembre de 2026
 
 Esta política explica qué datos personales trata _mifik_, para qué, con quién los comparte, cuánto tiempo los guarda y cómo ejerces tus derechos, conforme a la Ley 19.628 y la Ley 21.719 sobre protección de datos personales.
 
@@ -16,6 +16,7 @@ Si más adelante se constituye una sociedad, esta política se actualizará con 
 - **Datos financieros:** las cuentas que registras, saldos, movimientos de ingreso y gasto, categorías, tarjetas (solo los últimos 4 dígitos, nunca el número completo), deudas, compras en cuotas, gastos fijos, metas de ahorro y facturación de tarjetas de crédito.
 - **Seguridad de la sesión:** dirección IP, tipo de dispositivo y navegador, y el país aproximado desde donde inicias sesión. Si eliges «Recordar este dispositivo» al verificar en dos pasos, guardamos además el navegador y sistema (por ejemplo, «Chrome · Windows»), cuándo lo recordaste y su último uso, y tu navegador guarda una cookie técnica (`mfa_trusted`) que no sirve para nada más ni se comparte. Si eliges recibir el segundo factor por correo, te enviamos códigos de un solo uso a tu correo confirmado.
 - **Correos:** si abriste los correos que te enviamos (ver sección 4).
+- **Mensajes que nos escribes desde la app** («Ayuda y sugerencias»): el tipo de mensaje, el asunto, lo que escribes y su estado. Si lo aceptas al enviarlo, también la sección de la app donde estabas, la versión de _mifik_, tu navegador y sistema (por ejemplo, «Chrome · Windows») y, si vienes de un error, su código. Estos datos técnicos nunca incluyen montos ni datos de tus cuentas.
 - **Visitas al sitio público** (mifik.cl, no la app): estadísticas agregadas de qué páginas se visitan, desde qué sitio llegaste, país, tipo de dispositivo y navegador, y qué tan rápido cargó la página. No usan cookies ni sirven para identificarte (ver sección 4).
 
 **Tratamos datos sensibles.** Según el artículo 2 letra g) de la Ley 21.719, la **situación socioeconómica** de una persona es un dato personal sensible, y eso es justamente lo que registras en _mifik_. Por eso pedimos tu **consentimiento expreso**, separado del resto, para tratar tus datos financieros.
@@ -32,6 +33,8 @@ Si más adelante se constituye una sociedad, esta política se actualizará con 
 | Enviarte correos sobre tu cuenta: confirmar tu correo, recuperar tu contraseña y avisos de seguridad | Ejecución del contrato                                          |
 | Saber si abriste esos correos                                                                        | Interés legítimo (confirmar que los avisos de seguridad llegan) |
 | Contar las visitas al sitio público y medir su velocidad                                             | Interés legítimo (saber si el sitio sirve y mejorarlo)          |
+| Responder los mensajes que nos escribes desde la app                                                 | Ejecución del contrato                                          |
+| Conservar sin tu nombre los reportes de error, pedidos de mejora e ideas para mejorar _mifik_        | Interés legítimo (mejorar el producto)                          |
 
 **No enviamos publicidad** ni usamos tus datos para ningún fin distinto de los de esta tabla.
 
@@ -43,7 +46,7 @@ Para funcionar, _mifik_ usa proveedores que tratan tus datos **por encargo nuest
 | ----------------------------- | ----------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Amazon Web Services (AWS)** | Alojar la aplicación y la base de datos                                 | Estados Unidos (Ohio)                  | Todos los datos de tu cuenta, incluidos los financieros, guardados cifrados                                                                                                                        |
 | **Cloudflare**                | Entregar el sitio y la app, y proteger la conexión con nuestro servidor | Red global (empresa de Estados Unidos) | Tu IP y navegador, y lo que envías y recibes de la app mientras viaja: va cifrado, pero Cloudflare lo descifra en su red para reenviarlo                                                           |
-| **Resend**                    | Enviar los correos de tu cuenta                                         | Estados Unidos y Brasil                | Tu correo, el contenido de esos correos (nunca datos financieros) y si los abriste                                                                                                                 |
+| **Resend**                    | Enviar los correos de tu cuenta y avisarnos de tus mensajes             | Estados Unidos y Brasil                | Tu correo, el contenido de esos correos (nunca datos financieros) y si los abriste; y, de cada mensaje que nos escribes desde la app, tu nombre, tu correo confirmado y lo que escribiste          |
 | **IPinfo**                    | Mostrarte el país aproximado de cada inicio de sesión                   | Estados Unidos                         | La IP de cada inicio de sesión                                                                                                                                                                     |
 | **Sentry**                    | Avisarnos cuando la app falla en tu navegador o en nuestro servidor     | Estados Unidos                         | Un informe técnico del error: qué falló en el código, la página (sin parámetros), tu navegador y sistema operativo. Nunca tu nombre, correo, RUT ni montos                                         |
 | **Better Stack**              | Guardar los registros técnicos de nuestro servidor para revisar fallas  | Estados Unidos                         | Qué operación falló y cuándo, el identificador interno de tu cuenta en inicios de sesión y los últimos 4 caracteres de tu RUT en un intento fallido. Nunca tu nombre, correo, contraseña ni montos |
@@ -61,6 +64,8 @@ Para funcionar, _mifik_ usa proveedores que tratan tus datos **por encargo nuest
 
 Guardamos tus datos **mientras tu cuenta esté activa**. Cuando eliminas tu cuenta (Perfil → Datos y privacidad → Eliminar cuenta), **se borra todo de inmediato**: tu identidad, tus cuentas, movimientos, deudas, ahorros, consentimientos, sesiones, llaves de acceso, códigos de recuperación, direcciones de correo y todo lo demás. No conservamos ningún historial, ni siquiera sin tu nombre: un historial financiero detallado puede llegar a relacionarse con una persona por sus patrones.
 
+La única excepción son los **reportes de error, pedidos de mejora e ideas** que nos enviaste desde «Ayuda y sugerencias»: los conservamos para mejorar _mifik_, **sin ningún vínculo contigo** (ni tu nombre, ni tu correo, ni tu cuenta), con su texto, su estado y los datos técnicos que aceptaste incluir. Por eso, al enviarlos, te pedimos no incluir datos personales en el texto.
+
 Solo guardamos un **registro de que pediste la eliminación**: la fecha y tu RUT convertido en un código cifrado irreversible (nunca el RUT en claro), como prueba de que cumplimos tu solicitud.
 
 Además:
@@ -68,6 +73,7 @@ Además:
 - **Copias de respaldo:** la base de datos guarda respaldos automáticos de las últimas 24 horas, así que un dato eliminado desaparece también de los respaldos dentro de ese plazo.
 - **Sesiones:** las sesiones cerradas se borran a los 3 días, y el país asociado a cada IP se olvida a los 60 días, aunque tu cuenta siga activa.
 - **Verificación en dos pasos:** un dispositivo recordado se olvida a los 30 días (antes si lo quitas, cambias o recuperas tu contraseña, o cambias o desactivas la verificación), y los códigos enviados por correo vencen a los 10 minutos y se borran a los 7 días.
+- **Mensajes de «Ayuda y sugerencias»:** los de soporte y «otro» se borran cuando los eliminas, cuando eliminas tu cuenta o, solos, 6 meses después de quedar respondidos. Los reportes de error, pedidos de mejora e ideas, cuando los eliminas o eliminas tu cuenta, dejan de estar vinculados a ti y se conservan como se explica arriba. El aviso que nos llega a contacto@mifik.cl (con tu nombre, tu correo y tu mensaje) lo borramos al responderlo o, a más tardar, a los 12 meses.
 - **Proveedores:** cada proveedor (sección 4) borra lo que trató por nuestra cuenta según su propio acuerdo. Por ejemplo, el registro de los correos enviados queda en Resend según sus plazos.
 
 ## 6. Tus derechos

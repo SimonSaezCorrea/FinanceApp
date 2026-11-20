@@ -30,7 +30,7 @@ export class ResendEmailSender implements EmailSenderPort {
       body: JSON.stringify({
         from: this.from,
         to: [email.to],
-        reply_to: this.replyTo,
+        reply_to: email.replyTo ?? this.replyTo,
         subject: email.subject,
         html: email.html,
         text: email.text,

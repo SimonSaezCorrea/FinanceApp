@@ -11,4 +11,4 @@
  * "2026-11-02" (Sentry receives the app's browser error reports) → "2026-11-05" (two-step
  * verification by email codes and "remember this device", specs/040; and a passkey's model checked
  * against the FIDO Alliance catalog, specs/041 — both before either was published). */
-export const CURRENT_PRIVACY_POLICY_VERSION = "2026-11-05";
+export const CURRENT_PRIVACY_POLICY_VERSION = "2026-11-20";

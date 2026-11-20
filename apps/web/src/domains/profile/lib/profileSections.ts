@@ -1,11 +1,12 @@
 import {
   Bell,
   FileCheck,
+  LifeBuoy,
   LockKeyhole,
-  type LucideIcon,
   ShieldCheck,
   SlidersHorizontal,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
 
 /** The profile's sections (specs/029). Each one is a route under `/profile`; the summary is the
@@ -40,6 +41,15 @@ export const PROFILE_COMING_SOON: readonly {
   group: ProfileSectionGroup;
   icon: LucideIcon;
 }[] = [{ key: "notifications", group: "app", icon: Bell }];
+
+/** Rows in a group that open another part of the app, not a profile section (specs/042: "Ayuda y
+ * sugerencias" sits in App so it's reachable from Perfil too). */
+export const PROFILE_LINKS: readonly {
+  key: "support";
+  group: ProfileSectionGroup;
+  to: string;
+  icon: LucideIcon;
+}[] = [{ key: "support", group: "app", to: "/support", icon: LifeBuoy }];
 
 /** Absolute address of a section. */
 export function sectionHref(section: Pick<ProfileSection, "path">): string {

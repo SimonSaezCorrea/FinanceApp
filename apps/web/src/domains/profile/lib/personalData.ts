@@ -1,7 +1,7 @@
 import type { Workbook, Worksheet } from "exceljs";
 import type { TFunction } from "i18next";
 
-import type { auth, movementTemplates, reference, wallet } from "@finance/contracts";
+import type { auth, movementTemplates, reference, support, wallet } from "@finance/contracts";
 
 import { authApi, passkeyApi } from "@finance/client";
 
@@ -11,6 +11,7 @@ import { movementTemplatesApi } from "../../movement-templates/api/movementTempl
 import type { ExistingData } from "../../import/lib/templateData";
 import { consentsApi } from "../api/consentsApi";
 import { sessionsApi } from "../api/sessionsApi";
+import { supportApi } from "../../support/api/supportApi";
 
 /**
  * "Descargar mis datos" (Ley 21.719, portability): everything the app keeps about the person,
@@ -30,6 +31,8 @@ export interface PersonalData {
   wallet: wallet.WalletItem[];
   /** Movement templates (specs/037). */
   movementTemplates: movementTemplates.MovementTemplate[];
+  /** Messages to the team (specs/042), the ones still linked to the person. */
+  supportMessages: support.SupportMessage[];
   financial: ExistingData;
 }
 
@@ -39,18 +42,29 @@ export type PersonalDataFormat = "xlsx" | "json";
 export const PERSONAL_DATA_JSON_VERSION = 1;
 
 export async function loadPersonalData(categories: reference.Category[]): Promise<PersonalData> {
-  const [user, emails, consents, sessions, passkeys, devices, walletItems, templates, financial] =
-    await Promise.all([
-      authApi.me(),
-      authApi.listEmails(),
-      consentsApi.list(),
-      sessionsApi.list(),
-      passkeyApi.list(),
-      authApi.listTrustedDevices(),
-      walletApi.list(),
-      movementTemplatesApi.list(),
-      loadExistingData(categories),
-    ]);
+  const [
+    user,
+    emails,
+    consents,
+    sessions,
+    passkeys,
+    devices,
+    walletItems,
+    templates,
+    financial,
+    supportMessages,
+  ] = await Promise.all([
+    authApi.me(),
+    authApi.listEmails(),
+    consentsApi.list(),
+    sessionsApi.list(),
+    passkeyApi.list(),
+    authApi.listTrustedDevices(),
+    walletApi.list(),
+    movementTemplatesApi.list(),
+    loadExistingData(categories),
+    supportApi.list(),
+  ]);
   return {
     user,
     emails: emails.items,
@@ -60,6 +74,7 @@ export async function loadPersonalData(categories: reference.Category[]): Promis
     trustedDevices: devices.items,
     wallet: walletItems,
     movementTemplates: templates,
+    supportMessages: supportMessages.items,
     financial,
   };
 }
@@ -94,6 +109,7 @@ export function personalDataJson(data: PersonalData, exportedAt: Date): string {
       savingsEntries: f.entries,
       wallet: data.wallet,
       movementTemplates: data.movementTemplates,
+      supportMessages: data.supportMessages,
       categories: f.categories
         .filter((c) => usedCategoryIds.has(c.id))
         .map((c) => ({ id: c.id, code: c.code, kind: c.kind })),
@@ -273,6 +289,27 @@ export function personalSheets(data: PersonalData, t: TFunction) {
         date(d.createdAt),
         date(d.expiresAt),
         date(d.lastUsedAt),
+      ]),
+    );
+
+    addTable(
+      workbook,
+      t("profile.export.sheets.supportMessages"),
+      [
+        t("profile.export.columns.messageType"),
+        t("profile.export.columns.subject"),
+        t("profile.export.columns.message"),
+        t("profile.export.columns.status"),
+        t("profile.export.columns.createdAt"),
+        t("profile.export.columns.answeredAt"),
+      ],
+      data.supportMessages.map((m) => [
+        t(`support.types.${m.type}`),
+        m.subject,
+        m.body,
+        t(`support.status.${m.status}`),
+        date(m.createdAt),
+        date(m.answeredAt),
       ]),
     );
   };

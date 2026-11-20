@@ -1,4 +1,4 @@
-**Last updated:** November 5, 2026
+**Last updated:** November 20, 2026
 
 _This is a translation for convenience. The [Spanish version](/es/privacy-policy/) is the one that legally applies._
 
@@ -18,6 +18,7 @@ If a company is incorporated later, this policy will be updated with its legal n
 - **Financial data:** the accounts you register, balances, income and expense movements, categories, cards (only the last 4 digits, never the full number), debts, instalment purchases, fixed expenses, savings goals and credit card statements.
 - **Session security:** IP address, device and browser type, and the approximate country you sign in from. If you choose "Remember this device" during two-step verification, we also keep the browser and system (for example, "Chrome · Windows"), when you remembered it and its last use, and your browser keeps a technical cookie (`mfa_trusted`) that serves nothing else and is never shared. If you choose to get the second factor by email, we send one-time codes to your confirmed email.
 - **Emails:** whether you opened the emails we send you (see section 4).
+- **Messages you write to us from the app** (“Help and feedback”): the kind of message, the subject, what you write and its status. If you accept it when sending, also the section of the app you were in, the _mifik_ version, your browser and system (for example, “Chrome · Windows”) and, if you came from an error, its code. This technical data never includes amounts or data from your accounts.
 - **Visits to the public site** (mifik.cl, not the app): aggregated statistics of which pages are visited, which site you came from, country, device and browser type, and how fast the page loaded. They use no cookies and cannot identify you (see section 4).
 
 **We process sensitive data.** Under article 2(g) of Law 21.719, a person's **socioeconomic situation** is sensitive personal data, and that is exactly what you record in _mifik_. That is why we ask for your **express consent**, separate from everything else, to process your financial data.
@@ -34,6 +35,8 @@ If a company is incorporated later, this policy will be updated with its legal n
 | Emailing you about your account: confirming your email, password recovery, security notices | Performance of the contract                                           |
 | Knowing whether you opened those emails                                                     | Legitimate interest (making sure security notices arrive)             |
 | Counting visits to the public site and measuring its speed                                  | Legitimate interest (knowing whether the site works and improving it) |
+| Answering the messages you write to us from the app                                         | Performance of the contract                                           |
+| Keeping bug reports, improvement requests and ideas without your name, to improve _mifik_   | Legitimate interest (improving the product)                           |
 
 **We do not send advertising** or use your data for anything other than the purposes in this table.
 
@@ -41,15 +44,15 @@ If a company is incorporated later, this policy will be updated with its legal n
 
 To work, _mifik_ uses providers that process your data **on our behalf**: they may only use it to provide their service to us, never for their own purposes. **All of them are outside Chile**, so using _mifik_ means your data is transferred abroad:
 
-| Provider                      | What for                                                            | Where                                  | Which data                                                                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Amazon Web Services (AWS)** | Hosting the application and the database                            | United States (Ohio)                   | All your account data, financial data included, stored encrypted                                                                                                                       |
-| **Cloudflare**                | Serving the site and the app, and protecting the link to our server | Global network (United States company) | Your IP and browser, and what you send to and receive from the app in transit: it is encrypted, but Cloudflare decrypts it in its network to pass it on                                |
-| **Resend**                    | Sending your account emails                                         | United States and Brazil               | Your email address, the content of those emails (never financial data) and whether you opened them                                                                                     |
-| **IPinfo**                    | Showing you the approximate country of each sign-in                 | United States                          | The IP of each sign-in                                                                                                                                                                 |
-| **Sentry**                    | Telling us when the app fails in your browser or on our server      | United States                          | A technical report of the error: what failed in the code, the page (without parameters), your browser and operating system. Never your name, email, RUT or amounts                     |
-| **Better Stack**              | Keeping our server's technical logs to review failures              | United States                          | Which operation failed and when, your account's internal identifier on sign-ins and the last 4 characters of your RUT on a failed attempt. Never your name, email, password or amounts |
-| **Google (Gmail)**            | Receiving and answering the emails you send to contacto@mifik.cl    | United States                          | Your email address, your name and whatever you write (for example, a request about your data)                                                                                          |
+| Provider                      | What for                                                            | Where                                  | Which data                                                                                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Amazon Web Services (AWS)** | Hosting the application and the database                            | United States (Ohio)                   | All your account data, financial data included, stored encrypted                                                                                                                                           |
+| **Cloudflare**                | Serving the site and the app, and protecting the link to our server | Global network (United States company) | Your IP and browser, and what you send to and receive from the app in transit: it is encrypted, but Cloudflare decrypts it in its network to pass it on                                                    |
+| **Resend**                    | Sending your account emails and telling us about your messages      | United States and Brazil               | Your email address, the content of those emails (never financial data) and whether you opened them; and, for each message you write to us from the app, your name, your confirmed email and what you wrote |
+| **IPinfo**                    | Showing you the approximate country of each sign-in                 | United States                          | The IP of each sign-in                                                                                                                                                                                     |
+| **Sentry**                    | Telling us when the app fails in your browser or on our server      | United States                          | A technical report of the error: what failed in the code, the page (without parameters), your browser and operating system. Never your name, email, RUT or amounts                                         |
+| **Better Stack**              | Keeping our server's technical logs to review failures              | United States                          | Which operation failed and when, your account's internal identifier on sign-ins and the last 4 characters of your RUT on a failed attempt. Never your name, email, password or amounts                     |
+| **Google (Gmail)**            | Receiving and answering the emails you send to contacto@mifik.cl    | United States                          | Your email address, your name and whatever you write (for example, a request about your data)                                                                                                              |
 
 - **Safeguards:** in its data processing agreement, each provider commits to process your data only on our instructions, keep security measures, bind its subcontractors to the same obligations, tell us without delay about any breach and delete the data when the service ends.
 - **Open tracking:** our emails carry an invisible image that tells Resend when they are opened. **We do not track which links you click**: the links to confirm your email or recover your password go straight to mifik.cl.
@@ -63,6 +66,8 @@ To work, _mifik_ uses providers that process your data **on our behalf**: they m
 
 We keep your data **while your account is active**. When you delete your account (Profile → Data and privacy → Delete account), **everything is deleted immediately**: your identity, accounts, movements, debts, savings, consents, sessions, passkeys, recovery codes, email addresses and everything else. We keep no history, not even without your name: a detailed financial history can be linked back to a person through its patterns.
 
+The only exception is the **bug reports, improvement requests and ideas** you sent us from “Help and feedback”: we keep them to improve _mifik_, **with no link to you** (not your name, email or account), with their text, status and the technical data you agreed to include. That is why, when you send one, we ask you not to include personal data in the text.
+
 We keep only a **record that you asked for the deletion**: the date and your RUT turned into an irreversible encrypted code (never the RUT in plain text), as proof that we honoured your request.
 
 Also:
@@ -70,6 +75,7 @@ Also:
 - **Backups:** the database keeps automatic backups of the last 24 hours, so deleted data also leaves the backups within that time.
 - **Sessions:** closed sessions are deleted after 3 days, and the country linked to each IP is forgotten after 60 days, even while your account is active.
 - **Two-step verification:** a remembered device is forgotten after 30 days (sooner if you remove it, change or recover your password, or change or turn off verification), and emailed codes expire after 10 minutes and are deleted after 7 days.
+- **“Help and feedback” messages:** support and “other” messages are deleted when you delete them, when you delete your account or, on their own, 6 months after they were answered. Bug reports, improvement requests and ideas stop being linked to you when you delete them or your account, and are kept as explained above. The notice we get at contacto@mifik.cl (with your name, your email and your message) is deleted once answered or, at the latest, after 12 months.
 - **Providers:** each provider (section 4) deletes what it processed for us under its own agreement. For example, the log of sent emails stays at Resend for its own retention period.
 
 ## 6. Your rights

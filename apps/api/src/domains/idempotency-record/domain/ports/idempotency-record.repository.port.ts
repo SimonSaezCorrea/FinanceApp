@@ -38,4 +38,16 @@ export interface IdempotencyRecordRepositoryPort {
 
   /** Cron sweep. Returns how many rows were dropped. */
   deleteExpired(now: Date): Promise<number>;
+
+  /**
+   * The caller's attempts at one operation since `since` that went through or are going through
+   * (IN_FLIGHT + COMPLETED; a rejected one was released), and the oldest of them. Used as a daily
+   * quota (specs/042): a retry is one row, and deleting what it created leaves the row.
+   */
+  recentForOperationWithTx(
+    tx: unknown,
+    userId: string,
+    operation: string,
+    since: Date,
+  ): Promise<{ count: number; oldest: Date | null }>;
 }

@@ -5,6 +5,7 @@ import { NavLink } from "react-router";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import {
   PROFILE_COMING_SOON,
+  PROFILE_LINKS,
   PROFILE_GROUPS,
   PROFILE_SECTIONS,
   sectionHref,
@@ -30,7 +31,8 @@ export function ProfileSectionNav({
       {PROFILE_GROUPS.map((group) => {
         const items = sections.filter((s) => s.group === group);
         const soon = PROFILE_COMING_SOON.filter((s) => s.group === group);
-        if (items.length === 0 && soon.length === 0) return null;
+        const links = PROFILE_LINKS.filter((s) => s.group === group);
+        if (items.length === 0 && soon.length === 0 && links.length === 0) return null;
         return (
           <div key={group} className="flex flex-col gap-1">
             <h2
@@ -107,6 +109,43 @@ export function ProfileSectionNav({
                   </li>
                 );
               })}
+              {links.map(({ key, icon: Icon, to }) => (
+                <li key={key}>
+                  <NavLink
+                    to={to}
+                    className={cn(
+                      "group grid items-center gap-3 py-2 transition-colors",
+                      variant === "panel"
+                        ? "min-h-12 grid-cols-[minmax(0,1fr)_auto] border-l-2 border-transparent pl-3 pr-1 hover:border-border2"
+                        : "min-h-16 grid-cols-[1.25rem_minmax(0,1fr)_auto] px-3 active:bg-muted/60",
+                    )}
+                  >
+                    {variant === "list" ? (
+                      <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+                    ) : null}
+                    <span className="min-w-0">
+                      <span
+                        className={cn(
+                          "block truncate text-sm",
+                          variant === "panel"
+                            ? "font-medium text-muted-foreground group-hover:text-foreground"
+                            : "font-semibold text-foreground",
+                        )}
+                      >
+                        {t(`support.profileRow.title`)}
+                      </span>
+                      <span className="block truncate text-xs text-dim">
+                        {t(`support.profileRow.description`)}
+                      </span>
+                    </span>
+                    {variant === "list" ? (
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    ) : (
+                      <span />
+                    )}
+                  </NavLink>
+                </li>
+              ))}
               {soon.map(({ key, icon: Icon }) => (
                 <li
                   key={key}

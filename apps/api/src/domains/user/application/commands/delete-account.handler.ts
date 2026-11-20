@@ -17,6 +17,10 @@ import {
   type PasskeyRepositoryPort,
 } from "../../../passkey/domain/ports/passkey.repository.port";
 import {
+  SUPPORT_MESSAGE_REPOSITORY,
+  type SupportMessageRepositoryPort,
+} from "../../../support-message/domain/ports/support-message.repository.port";
+import {
   SESSION_STEP_UP,
   type SessionStepUpPort,
 } from "../../../session/domain/ports/session-step-up.port";
@@ -55,6 +59,8 @@ export class DeleteAccountHandler extends BaseCommandHandler<DeleteAccountComman
     private readonly prisma: PrismaService,
     @Inject(SESSION_STEP_UP) private readonly stepUp: SessionStepUpPort,
     @Inject(PASSKEY_REPOSITORY) private readonly passkeys: PasskeyRepositoryPort,
+    @Inject(SUPPORT_MESSAGE_REPOSITORY)
+    private readonly supportMessages: SupportMessageRepositoryPort,
   ) {
     super(eventBus);
   }
@@ -125,6 +131,10 @@ export class DeleteAccountHandler extends BaseCommandHandler<DeleteAccountComman
         );
         if (!spent) throw new StepUpRequiredError();
       }
+      // Support messages (specs/042 FR-015): HELP ones are deleted here; PRODUCT ones (bugs,
+      // change requests, ideas) stay without any link to the person — the user row going sets
+      // their `userId` to null (`onDelete: SetNull`), and the row holds nothing else about them.
+      await this.supportMessages.deleteHelpForUserWithTx(tx, context.user.id);
       // Always a hard delete (the "keep an anonymized history" option was removed 2026-10-14):
       // removing the User row cascades to every table via its own `onDelete: Cascade` on
       // `userId` — sessions, passkeys, recovery codes, addresses and every financial row.

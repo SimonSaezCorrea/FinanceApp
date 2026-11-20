@@ -122,4 +122,23 @@ export class PrismaIdempotencyRecordRepository implements IdempotencyRecordRepos
     });
     return result.count;
   }
+
+  async recentForOperationWithTx(
+    tx: unknown,
+    userId: string,
+    operation: string,
+    since: Date,
+  ): Promise<{ count: number; oldest: Date | null }> {
+    const client = tx as PrismaService;
+    const where = { userId, operation, createdAt: { gt: since } };
+    const [count, oldest] = await Promise.all([
+      client.idempotencyRecord.count({ where }),
+      client.idempotencyRecord.findFirst({
+        where,
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true },
+      }),
+    ]);
+    return { count, oldest: oldest?.createdAt ?? null };
+  }
 }

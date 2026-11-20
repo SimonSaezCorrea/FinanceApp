@@ -119,6 +119,7 @@ model User {
   movementTemplates  MovementTemplate[]
   trustedDevices     TrustedDevice[]
   mfaCodes           MfaCode[]
+  supportMessages    SupportMessage[]
 
   @@index([countryId])
   @@map("user")
@@ -1739,4 +1740,60 @@ model MfaCode {
 
   @@index([userId, purpose, createdAt])
   @@map("mfa-code")
+}
+
+/// What a person can write to the team from the app (specs/042).
+enum SupportMessageType {
+  SUPPORT
+  ADVICE
+  CHANGE_REQUEST
+  BUG_REPORT
+  OTHER
+}
+
+/// Changed by the team outside the app for now; `answeredAt` follows it by trigger.
+enum SupportMessageStatus {
+  RECEIVED
+  IN_REVIEW
+  ANSWERED
+}
+
+enum SupportErrorKind {
+  CRASH
+  SERVER
+  NOT_FOUND
+}
+
+/// A message to the team (specs/042). Holds no name, email, RUT or IP: the reply address is read
+/// from the user when the team is notified. `userId` null = a PRODUCT message (bug, change request,
+/// idea) whose person deleted it or their account; HELP messages (support, other) are deleted instead.
+model SupportMessage {
+  id             String               @id @default(uuid(7))
+  userId         String?
+  type           SupportMessageType
+  subject        String
+  body           String
+  status         SupportMessageStatus @default(RECEIVED)
+  /// Set by the `support_message_answered_at` trigger when `status` becomes ANSWERED, cleared when
+  /// it leaves it: the team changes the state by hand, so nobody has to remember the date.
+  answeredAt     DateTime?
+  /// Technical data, all optional: the route with ids as `:id`, the published version (v1.N), the
+  /// session's device label, and the failure when it was reported from an error. Never amounts.
+  section        String?
+  appVersion     String?
+  browser        String?
+  errorKind      SupportErrorKind?
+  errorCode      String?
+  /// The team's email was sent; null while pending (retried by the maintenance cron).
+  teamNotifiedAt DateTime?
+  notifyAttempts Int                  @default(0)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, answeredAt])
+  @@index([teamNotifiedAt])
+  @@map("support-message")
 }

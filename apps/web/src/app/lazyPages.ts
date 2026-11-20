@@ -60,6 +60,11 @@ export const ReleaseNotesRoute = lazy(() =>
     default: m.ReleaseNotesRoute,
   })),
 );
+export const SupportRoute = lazy(() =>
+  import("../domains/support/routes/SupportRoute").then((m) => ({
+    default: m.SupportRoute,
+  })),
+);
 export const PrivacyPolicyRoute = lazy(() =>
   import("../domains/legal/routes/PrivacyPolicyRoute").then((m) => ({
     default: m.PrivacyPolicyRoute,
@@ -104,6 +109,7 @@ const PAGE_CHUNKS: [RegExp, () => Promise<unknown>][] = [
   [/^\/import/, () => import("../domains/import/routes/ImportRoute")],
   [/^\/privacy-policy/, () => import("../domains/legal/routes/PrivacyPolicyRoute")],
   [/^\/whats-new/, () => import("../domains/release-notes/routes/ReleaseNotesRoute")],
+  [/^\/support/, () => import("../domains/support/routes/SupportRoute")],
   [/^\/custom-fields/, () => import("../domains/custom-fields/routes/CustomFieldsRoute")],
   [/^\/templates/, () => import("../domains/movement-templates/routes/TemplatesRoute")],
   [/^\/profile/, () => import("../domains/profile/routes/ProfileLayout")],

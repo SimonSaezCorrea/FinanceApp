@@ -1,7 +1,8 @@
 export const EMAIL_SENDER = Symbol("EMAIL_SENDER");
 
 export type EmailLocale = "es" | "en";
-export type EmailKind = "verify-email" | "reset-password" | "security-notice" | "mfa-code";
+export type EmailKind =
+  "verify-email" | "reset-password" | "security-notice" | "mfa-code" | "support-message";
 
 /** A fully rendered email, ready to hand to a sender (specs/032). */
 export interface OutgoingEmail {
@@ -14,6 +15,9 @@ export interface OutgoingEmail {
   subject: string;
   html: string;
   text: string;
+  /** Where a reply goes, when not the app's own contact address — a support message's reply goes
+   * to the person who wrote it (specs/042). */
+  replyTo?: string;
 }
 
 /**

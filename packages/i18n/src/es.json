@@ -132,7 +132,8 @@
       "siteHint": "En otra pestaña, sin cerrar tu sesión.",
       "logout": "Cerrar sesión",
       "logoutHint": "Sales de tu cuenta en este dispositivo."
-    }
+    },
+    "support": "Ayuda y sugerencias"
   },
   "theme": {
     "label": "Tema",
@@ -2700,7 +2701,8 @@
         "consents": "Consentimientos",
         "sessions": "Sesiones",
         "passkeys": "Llaves de acceso",
-        "trustedDevices": "Dispositivos recordados"
+        "trustedDevices": "Dispositivos recordados",
+        "supportMessages": "Mensajes de soporte"
       },
       "columns": {
         "field": "Dato",
@@ -2723,7 +2725,11 @@
         "closedAt": "Cerrada el",
         "name": "Nombre",
         "expiresAt": "Vence el",
-        "authenticatorModel": "Modelo"
+        "authenticatorModel": "Modelo",
+        "messageType": "Tipo",
+        "subject": "Asunto",
+        "message": "Mensaje",
+        "answeredAt": "Respondido el"
       },
       "fields": {
         "name": "Nombre",
@@ -2909,7 +2915,9 @@
     "MFA_CODE_RATE_LIMITED": "Ya te enviamos un código hace poco. Espera un momento para pedir otro.",
     "TRUSTED_DEVICE_NOT_FOUND": "Ese dispositivo ya no está recordado.",
     "PASSKEY_AUTHENTICATOR_COMPROMISED": "Ese modelo de llave fue declarado inseguro por su fabricante o la FIDO Alliance, así que no lo podemos registrar. Usa otra llave o una passkey de tu teléfono o gestor de contraseñas.",
-    "PASSKEY_COMPROMISED": "Esta llave de acceso ya no es segura: su modelo fue declarado comprometido. Entra con tu RUT y contraseña y quítala desde Perfil → Seguridad."
+    "PASSKEY_COMPROMISED": "Esta llave de acceso ya no es segura: su modelo fue declarado comprometido. Entra con tu RUT y contraseña y quítala desde Perfil → Seguridad.",
+    "SUPPORT_MESSAGE_LIMIT_REACHED": "Llegaste al máximo de mensajes por hoy. Intenta más tarde.",
+    "SUPPORT_MESSAGE_NOT_FOUND": "No encontramos ese mensaje."
   },
   "exchangeRates": {
     "title": "Tipos de cambio",
@@ -3265,5 +3273,152 @@
     "changes_other": "{{count}} cambios",
     "version": "Versión {{version}}",
     "inThisVersion": "En esta versión"
+  },
+  "support": {
+    "title": "Ayuda y sugerencias",
+    "subtitle": "Escríbenos para pedir ayuda, contarnos una idea o reportar un error.",
+    "newMessage": "Nuevo mensaje",
+    "types": {
+      "SUPPORT": "Soporte",
+      "ADVICE": "Consejo o idea",
+      "CHANGE_REQUEST": "Pedido de cambio o mejora",
+      "BUG_REPORT": "Reporte de error",
+      "OTHER": "Otro"
+    },
+    "status": {
+      "RECEIVED": "Recibido",
+      "IN_REVIEW": "En revisión",
+      "ANSWERED": "Respondido"
+    },
+    "form": {
+      "type": "Tipo",
+      "subject": "Asunto",
+      "subjectPlaceholder": "En pocas palabras, de qué se trata",
+      "body": "Mensaje",
+      "bodyPlaceholder": "Cuéntanos con detalle. Si es un error, qué hiciste y qué esperabas que pasara.",
+      "remaining": "Quedan {{count}} caracteres",
+      "noFinancialHint": "No incluyas números de cuenta ni de tarjeta.",
+      "productNotice": "Guardamos este mensaje para mejorar mifik, incluso si después eliminas tu cuenta, pero sin tu nombre ni tu correo. No incluyas datos personales en el texto.",
+      "technicalTitle": "Datos técnicos",
+      "technicalInclude": "Incluir datos técnicos",
+      "technicalHint": "Nos ayudan a encontrar el problema. Nunca incluyen montos ni datos de tus cuentas.",
+      "section": "Sección",
+      "version": "Versión",
+      "browser": "Navegador",
+      "notAvailable": "No disponible",
+      "errorKind": "Tipo de fallo",
+      "errorCode": "Código del error",
+      "errorKinds": {
+        "CRASH": "La app se cerró por un error",
+        "SERVER": "Error del servidor",
+        "NOT_FOUND": "No encontrado"
+      },
+      "screenshot": "Captura de pantalla",
+      "screenshotSoon": "Próximamente",
+      "submit": "Enviar",
+      "submitting": "Enviando…",
+      "limitUntil": "Llegaste al máximo de {{count}} mensajes en 24 horas. Podrás volver a escribir desde el {{date}}.",
+      "area": "¿Dónde ocurrió?",
+      "areaHint": "Elige la pantalla y, si puedes, la parte exacta.",
+      "areaChange": "Cambiar",
+      "areaTitle": "¿Dónde ocurrió?",
+      "areaDescription": "Elige la parte de mifik a la que se refiere tu mensaje.",
+      "areaSelected": "Elegiste",
+      "areaAccept": "Aceptar"
+    },
+    "sent": {
+      "title": "Recibimos tu mensaje",
+      "body": "Te responderemos a {{email}}.",
+      "bodyNoEmail": "Confirma tu correo en Perfil para recibir nuestra respuesta.",
+      "another": "Escribir otro mensaje"
+    },
+    "mine": {
+      "title": "Mis mensajes",
+      "empty": "Todavía no nos has escrito.",
+      "sentOn": "Enviado el {{date}}",
+      "answeredOn": "Respondido el {{date}}",
+      "listLabel": "Mis mensajes"
+    },
+    "detail": {
+      "back": "Volver",
+      "technical": "Datos técnicos incluidos",
+      "noTechnical": "Sin datos técnicos",
+      "delete": "Eliminar"
+    },
+    "delete": {
+      "titleHelp": "¿Eliminar este mensaje?",
+      "descriptionHelp": "Se borra por completo y no se puede recuperar.",
+      "titleProduct": "¿Quitar este mensaje de tu lista?",
+      "descriptionProduct": "Lo conservamos para mejorar mifik, pero sin tu nombre ni tu correo. Ya no podrás verlo.",
+      "confirm": "Eliminar",
+      "done": "Mensaje eliminado"
+    },
+    "report": "Reportar este error",
+    "profileRow": {
+      "title": "Ayuda y sugerencias",
+      "description": "Escríbenos o revisa tus mensajes"
+    },
+    "areas": {
+      "dashboard": "Panel",
+      "dashboard_net-worth": "Patrimonio y gráfico",
+      "dashboard_attention": "Requiere atención",
+      "dashboard_month": "Ingresos y gastos del mes",
+      "dashboard_spending": "En qué se fue",
+      "dashboard_upcoming": "Próximos pagos",
+      "dashboard_wallet": "Cartera",
+      "accounts": "Cuentas",
+      "accounts_list": "Lista y resumen",
+      "accounts_create": "Crear una cuenta",
+      "accounts_detail": "Detalle de una cuenta",
+      "accounts_detail_movements": "Movimientos de la cuenta",
+      "accounts_detail_billing": "Facturación",
+      "accounts_detail_billing_generate": "Generar facturación",
+      "accounts_detail_billing_pay": "Pagar o prepagar",
+      "accounts_detail_billing_dates": "Editar fechas",
+      "accounts_detail_billing_transfer": "Traspasar a pesos",
+      "accounts_detail_cards": "Tarjetas",
+      "accounts_detail_edit": "Editar la cuenta",
+      "accounts_detail_delete": "Eliminar la cuenta",
+      "transactions": "Movimientos",
+      "transactions_list": "Lista, filtros y balance",
+      "transactions_form": "Crear o editar un movimiento",
+      "transactions_transfers": "Traspasos",
+      "transactions_attachments": "Comprobantes",
+      "transactions_select": "Seleccionar y asignar columnas",
+      "transactions_shortcuts": "Atajos",
+      "import": "Importar",
+      "import_statement": "Cartola del banco",
+      "import_template": "Plantilla",
+      "installments": "Cuotas",
+      "installments_list": "Lista de planes",
+      "installments_form": "Crear o editar un plan",
+      "installments_pay": "Pagar una cuota",
+      "debts": "Deudas",
+      "debts_list": "Lista de deudas",
+      "debts_form": "Crear o editar una deuda",
+      "debts_pay": "Registrar un pago",
+      "recurring": "Gastos fijos",
+      "recurring_list": "Lista",
+      "recurring_form": "Crear o editar",
+      "savings": "Ahorros",
+      "savings_goals": "Metas",
+      "savings_entries": "Aportes",
+      "savings_close": "Cerrar una meta",
+      "exchange-rates": "Tipos de cambio",
+      "custom-fields": "Columnas propias",
+      "templates": "Plantillas",
+      "profile": "Perfil",
+      "profile_summary": "Resumen",
+      "profile_personal": "Información personal",
+      "profile_security": "Seguridad",
+      "profile_security_password": "Contraseña",
+      "profile_security_two-factor": "Verificación en dos pasos",
+      "profile_security_passkeys": "Llaves de acceso",
+      "profile_security_sessions": "Sesiones",
+      "profile_preferences": "Preferencias",
+      "profile_privacy": "Datos y privacidad",
+      "whats-new": "Novedades",
+      "other": "Otra parte / no sé"
+    }
   }
 }

@@ -16,6 +16,7 @@ import { ExchangeRateModule } from "./domains/exchange-rate/exchange-rate.module
 import { CategoryModule } from "./domains/category/category.module";
 import { CustomFieldModule } from "./domains/custom-field/custom-field.module";
 import { MovementTemplateModule } from "./domains/movement-template/movement-template.module";
+import { SupportMessageModule } from "./domains/support-message/support-message.module";
 import { CurrencyModule } from "./domains/currency/currency.module";
 import { FinancialInstitutionModule } from "./domains/financial-institution/financial-institution.module";
 import { SavingsGoalModule } from "./domains/savings-goal/savings-goal.module";
@@ -41,6 +42,7 @@ import { PrismaModule } from "./infra/prisma/prisma.module";
     TransactionAttachmentModule,
     CustomFieldModule,
     MovementTemplateModule,
+    SupportMessageModule,
     InstallmentPlanModule,
     DebtModule,
     SavingsGoalModule,

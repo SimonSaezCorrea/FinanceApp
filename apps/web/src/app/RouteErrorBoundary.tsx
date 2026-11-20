@@ -1,11 +1,13 @@
-import { Home, RefreshCw } from "lucide-react";
+import { Home, LifeBuoy, RefreshCw } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 
 import { BrandMark } from "@finance/ui/src/shared/ui/brand-mark";
 import { Button } from "@finance/ui/src/shared/ui/button";
+import { useOptionalUser } from "../domains/auth/hooks/useAuth";
 import { reportError } from "../shared/lib/errorReporting";
+import { reportErrorHref } from "../shared/lib/supportReport";
 import { NotFoundRoute } from "./lazyPages";
 
 /** Replaces react-router's default "Unexpected Application Error!" screen. A 404 thrown by the
@@ -15,6 +17,8 @@ export function RouteErrorBoundary() {
   const error = useRouteError();
   const { t } = useTranslation();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  // Reporting it to the team (specs/042 FR-002) only with a session: /support needs one.
+  const signedIn = useOptionalUser() !== null;
 
   useEffect(() => {
     if (!notFound) reportError(error);
@@ -53,6 +57,15 @@ export function RouteErrorBoundary() {
           <Home className="h-4 w-4" aria-hidden />
           {t("app.crash.home")}
         </a>
+        {signedIn ? (
+          <a
+            href={reportErrorHref({ kind: "CRASH" }, window.location.pathname)}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LifeBuoy className="h-4 w-4" aria-hidden />
+            {t("support.report")}
+          </a>
+        ) : null}
       </div>
     </main>
   );

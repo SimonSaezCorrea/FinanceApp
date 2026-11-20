@@ -67,6 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/** The signed-in user, or null — also outside `AuthProvider`. For screens that may render where
+ * the session can't be trusted (the crash screen). */
+export function useOptionalUser(): AuthContextValue["user"] | null {
+  return useContext(AuthContext)?.user ?? null;
+}
+
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

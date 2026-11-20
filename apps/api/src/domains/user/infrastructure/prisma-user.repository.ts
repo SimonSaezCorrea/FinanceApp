@@ -14,6 +14,7 @@ import { decryptMfaSecret, encryptMfaSecret } from "../application/mfa-secret-ci
 import { EmailTakenError, IdentifierTakenError } from "../domain/errors";
 import { User, type UserProps } from "../domain/user.aggregate";
 import type { UserRepositoryPort, UserWriteField } from "../domain/ports/user.repository.port";
+import type { UserContact, UserContactPort } from "../domain/ports/user-contact.port";
 
 /** Maps a Postgres unique-constraint violation to the right domain error by WHICH column
  * collided — `email` and `identifierValue` are both unique, and conflating them would tell the
@@ -78,12 +79,21 @@ function rowToProps(row: Row, mfaEncryptionKey: string): UserProps {
 
 /** Adapter (FR-011) — the only file in `auth` allowed to import `@prisma/client`. */
 @Injectable()
-export class PrismaUserRepository implements UserRepositoryPort {
+export class PrismaUserRepository implements UserRepositoryPort, UserContactPort {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     @Inject(COUNTRY_LOOKUP) private readonly countries: CountryLookupPort,
   ) {}
+
+  async contactOf(userId: string): Promise<UserContact | null> {
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true, emailVerified: true },
+    });
+    if (!row) return null;
+    return { name: row.name, confirmedEmail: row.emailVerified ? row.email : null };
+  }
 
   async findByEmail(email: string): Promise<User | null> {
     const row = await this.prisma.user.findUnique({ where: { email }, include: { country: true } });

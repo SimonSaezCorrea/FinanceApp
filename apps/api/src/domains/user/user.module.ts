@@ -8,6 +8,7 @@ import { BankAccountDataModule } from "../bank-account/bank-account.data.module"
 import { AccountCreditLimitDataModule } from "../account-credit-limit/account-credit-limit.data.module";
 import { CardLimitDataModule } from "../card-limit/card-limit.data.module";
 import { ConsentRecordDataModule } from "../consent-record/consent-record.data.module";
+import { SupportMessageDataModule } from "../support-message/support-message.data.module";
 import { CountryDataModule } from "../country/country.data.module";
 import { DebtDataModule } from "../debt/debt.data.module";
 import { InstallmentPlanDataModule } from "../installment-plan/installment-plan.data.module";
@@ -152,6 +153,7 @@ const queryHandlers = [
     CqrsModule,
     JwtModule.register({}),
     CountryDataModule,
+    SupportMessageDataModule,
     TrustedDeviceDataModule,
     MfaCodeDataModule,
     AuthenticatorModelDataModule,

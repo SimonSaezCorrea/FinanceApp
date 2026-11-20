@@ -1,4 +1,24 @@
 <!--
+Sync Impact Report — 2026-11-20 (amendment 2.13.0)
+- Version change: 2.12.0 → 2.13.0 (MINOR: a table is added and a retention exception is recorded).
+- AMENDED Principle VI title and Principle VIII: 39 → 41 tables — `movement-template` (specs/037)
+  was already in the schema and missing from the count; `support-message` (specs/042): what a person
+  writes to the team from the app ("Ayuda y sugerencias"), with type, subject, text, status (changed
+  by the team outside the app; `answeredAt` set by a database trigger) and optional technical data
+  that never carries amounts. It reads other tables only through narrow ports (`SessionDevicePort`,
+  `UserContactPort` from the new leaf `user.data.module.ts`, and the idempotency reservations).
+- RECORDED (Principle VII): `POST /support/messages` is form (c) (`Idempotency-Key`,
+  `supportMessage.create`); the daily limit (5 in 24 h) counts that operation's reservations inside
+  the effect's transaction, so a retry never counts twice and deleting a message returns no quota.
+  `DELETE /support/messages/:id` is form (a).
+- RECORDED (privacy, against amendment 2.6.4 "deleting the account always deletes everything"): the
+  ONE exception is PRODUCT support messages (bug reports, change requests, ideas). On deleting the
+  message or the account they lose every link to the person (`userId` null; the row never held a
+  name, email, RUT or IP) and are kept to improve the product (legitimate interest, declared in the
+  privacy policy 2026-11-20). HELP messages (support, other) are deleted, and also 6 months after
+  being answered. The team's email copy at contacto@mifik.cl is deleted once answered or within 12
+  months (a manual duty, declared in the policy).
+
 Sync Impact Report — 2026-11-14 (amendment 2.12.0)
 - Version change: 2.11.1 → 2.12.0 (MINOR: a table is added; no principle text changes meaning).
 - AMENDED Principle VI title and Principle VIII: 38 → 39 tables — `storage-deletion` (security run-3):
@@ -2041,7 +2061,7 @@ Rationale: the spec is the shared contract; skipping it produces code nobody agr
 The constitution and `CLAUDE.md` are the project's durable memory — if they drift from
 reality, every future decision is made on false information.
 
-### VI. Backend DDD + CQRS Architecture (one table = one domain, 39 tables)
+### VI. Backend DDD + CQRS Architecture (one table = one domain, 41 tables)
 
 **One table, one domain, one adapter.** Every table in `apps/api/prisma/schema.prisma` MUST own
 exactly one folder `src/domains/<table>/` (kebab-case, matching its `@@map`), and exactly one Prisma
@@ -2121,7 +2141,7 @@ Rationale: en una app de finanzas un timeout de red reintentado no puede cobrar 
 ### VIII. Identificadores (NON-NEGOTIABLE)
 
 Existe UN formato de identificador de fila para todo el esquema, declarado en la constitución y
-uniforme en las 39 tablas: **UUID v7** (ratificado por specs/016 — ordenable por tiempo, mejora
+uniforme en las 41 tablas: **UUID v7** (ratificado por specs/016 — ordenable por tiempo, mejora
 localidad de índice en Postgres, estándar RFC 9562). Está prohibido que dos formatos convivan en la
 misma columna.
 
@@ -2430,4 +2450,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.12.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-11-14
+**Version**: 2.13.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-11-20

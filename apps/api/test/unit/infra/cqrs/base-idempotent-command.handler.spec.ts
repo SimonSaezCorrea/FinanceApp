@@ -80,6 +80,10 @@ class FakeRecordRepo implements IdempotencyRecordRepositoryPort {
   async deleteExpired() {
     return 0;
   }
+
+  async recentForOperationWithTx() {
+    return { count: 0, oldest: null };
+  }
 }
 
 class TestHandler extends BaseIdempotentCommandHandler<FakeCommand, Effect, null> {

@@ -1,4 +1,6 @@
 import { vi } from "vitest";
+import type { SupportMessageRepositoryPort } from "../../../src/domains/support-message/domain/ports/support-message.repository.port";
+import type { SupportMessageRecord } from "../../../src/domains/support-message/domain/support-message";
 
 import {
   BankAccount,
@@ -348,6 +350,16 @@ export function fakeIdempotencyRecordRepo(
       throw new Error(`fakeIdempotencyRecordRepo.takeOver: no row with id ${id}`);
     }),
     deleteExpired: vi.fn(async () => 0),
+    recentForOperationWithTx: vi.fn(async (_tx, userId, operation, since) => {
+      const matching = [...rows.values()].filter(
+        (r) => r.userId === userId && r.operation === operation && r.createdAt > since,
+      );
+      const oldest = matching.reduce<Date | null>(
+        (min, r) => (min === null || r.createdAt < min ? r.createdAt : min),
+        null,
+      );
+      return { count: matching.length, oldest };
+    }),
     ...overrides,
   };
 }
@@ -518,5 +530,93 @@ export function fakeSessionStepUp(
     markSteppedUp: vi.fn(),
     consumeWithTx: vi.fn().mockResolvedValue(true),
     steppedUpAt: vi.fn().mockResolvedValue(ageMs === null ? null : new Date(Date.now() - ageMs)),
+  };
+}
+
+/** In-memory `support-message` table (specs/042): enough for the handlers' decisions. */
+export function fakeSupportMessageRepo(
+  overrides: Partial<SupportMessageRepositoryPort> = {},
+): SupportMessageRepositoryPort & { rows: Map<string, SupportMessageRecord> } {
+  const rows = new Map<string, SupportMessageRecord>();
+  let seq = 0;
+  const help = (r: SupportMessageRecord) => r.type === "SUPPORT" || r.type === "OTHER";
+  return {
+    rows,
+    createWithTx: vi.fn(async (_tx, plan) => {
+      const record: SupportMessageRecord = {
+        id: `019a0000-0000-7000-8000-${String(++seq).padStart(12, "0")}`,
+        userId: plan.userId,
+        type: plan.type,
+        subject: plan.subject,
+        body: plan.body,
+        status: "RECEIVED",
+        answeredAt: null,
+        technical: plan.technical,
+        teamNotifiedAt: null,
+        notifyAttempts: 0,
+        createdAt: new Date(),
+      };
+      rows.set(record.id, record);
+      return record;
+    }),
+    listForUser: vi.fn(async (userId) =>
+      [...rows.values()]
+        .filter((r) => r.userId === userId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    ),
+    findOwned: vi.fn(async (userId, id) => {
+      const r = rows.get(id);
+      return r && r.userId === userId ? r : null;
+    }),
+    deleteOwned: vi.fn(async (userId, id) => {
+      const r = rows.get(id);
+      if (!r || r.userId !== userId) return false;
+      rows.delete(id);
+      return true;
+    }),
+    anonymizeOwned: vi.fn(async (userId, id) => {
+      const r = rows.get(id);
+      if (!r || r.userId !== userId) return false;
+      rows.set(id, { ...r, userId: null });
+      return true;
+    }),
+    deleteHelpForUserWithTx: vi.fn(async (_tx, userId) => {
+      let n = 0;
+      for (const [id, r] of rows) {
+        if (r.userId === userId && help(r)) {
+          rows.delete(id);
+          n++;
+        }
+      }
+      return n;
+    }),
+    findById: vi.fn(async (id) => rows.get(id) ?? null),
+    listPendingNotification: vi.fn(async (before, maxAttempts, limit) =>
+      [...rows.values()]
+        .filter(
+          (r) =>
+            r.teamNotifiedAt === null && r.notifyAttempts < maxAttempts && r.createdAt < before,
+        )
+        .slice(0, limit),
+    ),
+    markNotified: vi.fn(async (id, at) => {
+      const r = rows.get(id);
+      if (r) rows.set(id, { ...r, teamNotifiedAt: at });
+    }),
+    recordNotifyFailure: vi.fn(async (id) => {
+      const r = rows.get(id);
+      if (r) rows.set(id, { ...r, notifyAttempts: r.notifyAttempts + 1 });
+    }),
+    purgeAnsweredHelpBefore: vi.fn(async (cutoff) => {
+      let n = 0;
+      for (const [id, r] of rows) {
+        if (help(r) && r.status === "ANSWERED" && r.answeredAt && r.answeredAt < cutoff) {
+          rows.delete(id);
+          n++;
+        }
+      }
+      return n;
+    }),
+    ...overrides,
   };
 }

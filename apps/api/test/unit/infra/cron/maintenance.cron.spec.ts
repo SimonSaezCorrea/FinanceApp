@@ -1,3 +1,7 @@
+import {
+  NotifyPendingSupportMessagesCommand,
+  PurgeAnsweredHelpMessagesCommand,
+} from "../../../../src/domains/support-message/application/commands/support-message.commands";
 import { Logger } from "@nestjs/common";
 import type { CommandBus } from "@nestjs/cqrs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +40,7 @@ function busRunning(behaviour: (command: unknown) => Promise<number>): {
 describe("MaintenanceCron", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("runs the seven sweeps and the FIDO catalog, closing expired sessions before purging them", async () => {
+  it("runs every sweep and the FIDO catalog, closing expired sessions before purging them", async () => {
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     const { bus, ran } = busRunning(() => Promise.resolve(0));
 
@@ -52,6 +56,8 @@ describe("MaintenanceCron", () => {
       PurgeStaleMfaCodesCommand.name,
       SweepOrphanObjectsCommand.name,
       PurgeDeletedObjectsCommand.name,
+      NotifyPendingSupportMessagesCommand.name,
+      PurgeAnsweredHelpMessagesCommand.name,
       RefreshAuthenticatorCatalogCommand.name,
       ReviewCompromisedPasskeysCommand.name,
     ]);

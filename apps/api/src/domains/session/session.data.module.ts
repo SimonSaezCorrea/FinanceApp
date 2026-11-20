@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { SESSION_REPOSITORY } from "./domain/ports/session.repository.port";
+import { SESSION_DEVICE } from "./domain/ports/session-device.port";
 import { SESSION_STATUS } from "./domain/ports/session-status.port";
 import { SESSION_STEP_UP } from "./domain/ports/session-step-up.port";
 import { PrismaSessionRepository } from "./infrastructure/prisma-session.repository";
@@ -17,7 +18,9 @@ import { PrismaSessionRepository } from "./infrastructure/prisma-session.reposit
     { provide: SESSION_STEP_UP, useExisting: PrismaSessionRepository },
     // Third narrow port — whether a session is alive, for `GET /auth/session` (spec 031).
     { provide: SESSION_STATUS, useExisting: PrismaSessionRepository },
+    // Fourth narrow port — a session's device label, for support messages (specs/042).
+    { provide: SESSION_DEVICE, useExisting: PrismaSessionRepository },
   ],
-  exports: [SESSION_REPOSITORY, SESSION_STEP_UP, SESSION_STATUS],
+  exports: [SESSION_REPOSITORY, SESSION_STEP_UP, SESSION_STATUS, SESSION_DEVICE],
 })
 export class SessionDataModule {}

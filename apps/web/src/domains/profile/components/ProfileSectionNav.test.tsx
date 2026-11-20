@@ -45,6 +45,7 @@ describe("ProfileSectionNav", () => {
       "/profile/personal",
       "/profile/security",
       "/profile/preferences",
+      "/support",
       "/profile/privacy",
     ]);
   });
@@ -79,6 +80,7 @@ describe("ProfileSectionNav", () => {
     renderNav("list", "/profile");
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).not.toContain("/profile");
-    expect(links).toHaveLength(4);
+    // The four sections plus "Ayuda y sugerencias" (specs/042).
+    expect(links).toHaveLength(5);
   });
 });

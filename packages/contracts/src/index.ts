@@ -19,5 +19,6 @@ export * as idempotency from "./idempotency/index";
 export * as exchangeRates from "./exchange-rates/index";
 export * as customFields from "./custom-fields/index";
 export * as movementTemplates from "./movement-templates/index";
+export * as support from "./support/index";
 
 export { API_BASE_PATH, API_VERSION } from "./http";

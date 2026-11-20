@@ -88,3 +88,5 @@ export const TEMPLATES_PANES_MIN_WIDTH = 820;
  * ~440px of text. Below it the versions become a row of chips above the text.
  */
 export const RELEASE_NOTES_PANES_MIN_WIDTH = 720;
+/** Ayuda y sugerencias (specs/042): "Mis mensajes" beside the form from this width of the page. */
+export const SUPPORT_PANES_MIN_WIDTH = 760;

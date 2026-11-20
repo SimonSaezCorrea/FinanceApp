@@ -15,6 +15,7 @@ import type { UserRepositoryPort } from "../../../../../../src/domains/user/doma
 import type { AccountDeletionLogRepositoryPort } from "../../../../../../src/domains/account-deletion-log/domain/ports/account-deletion-log.repository.port";
 import type { PrismaService } from "../../../../../../src/infra/prisma/prisma.service";
 import type { ConfigService } from "@nestjs/config";
+import { fakeSupportMessageRepo } from "../../../../support/fake-ports";
 import { resetFailureCounters } from "../../../../../../src/domains/user/application/failure-counter";
 
 function baseProps(overrides: Partial<UserProps> = {}): UserProps {
@@ -100,6 +101,7 @@ function buildHandler(
     publish?: ReturnType<typeof vi.fn>;
     stepUp?: unknown;
     passkeyCount?: number;
+    supportMessages?: ReturnType<typeof fakeSupportMessageRepo>;
   } = {},
 ) {
   return new DeleteAccountHandler(
@@ -114,6 +116,7 @@ function buildHandler(
       consumeWithTx: vi.fn().mockResolvedValue(true),
     }) as never,
     { countUsable: vi.fn().mockResolvedValue(overrides.passkeyCount ?? 0) } as never,
+    (overrides.supportMessages ?? fakeSupportMessageRepo()) as never,
   );
 }
 
@@ -297,5 +300,12 @@ describe("DeleteAccountHandler", () => {
       handler.execute(new DeleteAccountCommand("u1", { password: "correct-pw" }, "session-a")),
     ).rejects.toThrow(LoginLockedError);
     expect(repo.deleteWithTx).not.toHaveBeenCalled();
+  });
+
+  it("deletes the person's HELP support messages inside the deletion's transaction (specs/042)", async () => {
+    const supportMessages = fakeSupportMessageRepo();
+    const handler = buildHandler({ repo: await userWithPassword(), supportMessages });
+    await handler.execute(new DeleteAccountCommand("u1", { password: "correct-pw" }, "session-a"));
+    expect(supportMessages.deleteHelpForUserWithTx).toHaveBeenCalledWith(expect.anything(), "u1");
   });
 });

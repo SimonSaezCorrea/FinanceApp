@@ -6,6 +6,8 @@ export interface EmailConfig {
   delivery: EmailDelivery;
   from: string;
   replyTo: string;
+  /** Where support messages are sent (specs/042). `SUPPORT_INBOX`, empty = the contact address. */
+  supportInbox: string;
   /** The public site the links open (verify an address, choose a new password); no trailing "/". */
   publicSiteUrl: string;
   /** Only meaningful when `delivery === "resend"`. */
@@ -14,6 +16,7 @@ export interface EmailConfig {
 
 const DEFAULT_FROM = "mifik <no-reply@mifik.cl>";
 const DEFAULT_REPLY_TO = "contacto@mifik.cl";
+const DEFAULT_SUPPORT_INBOX = "contacto@mifik.cl";
 const DEFAULT_SITE = "http://localhost:4321";
 
 /** Drops trailing "/" with a loop: a trailing-slashes regex is quadratic on a long run of them. */
@@ -42,6 +45,7 @@ export function readEmailConfig(config: ConfigService): EmailConfig {
     delivery,
     from: read(config, "EMAIL_FROM") ?? DEFAULT_FROM,
     replyTo: read(config, "EMAIL_REPLY_TO") ?? DEFAULT_REPLY_TO,
+    supportInbox: read(config, "SUPPORT_INBOX") ?? DEFAULT_SUPPORT_INBOX,
     publicSiteUrl: withoutTrailingSlashes(read(config, "PUBLIC_SITE_URL") ?? DEFAULT_SITE),
     resendApiKey: delivery === "resend" ? resendApiKey : null,
   };

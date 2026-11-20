@@ -16,6 +16,7 @@ import {
   Repeat,
   SlidersHorizontal,
   Sparkles,
+  LifeBuoy,
   Upload,
   UserRound,
   Wallet,
@@ -23,6 +24,8 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
+
+import { rememberSection } from "../domains/support/lib/lastSection";
 
 import { minWidth } from "@finance/ui/breakpoints";
 import { useAuth } from "../domains/auth/hooks/useAuth";
@@ -63,6 +66,7 @@ const SAVINGS: NavItem = { to: "/savings", key: "savings.title", icon: PiggyBank
 /** Novedades (spec 038): not a section of the person's money, so it sits by the profile, with a
  * dot while there is a deploy the account hasn't seen. */
 const WHATS_NEW: NavItem = { to: "/whats-new", key: "nav.whatsNew", icon: Sparkles };
+const SUPPORT: NavItem = { to: "/support", key: "nav.support", icon: LifeBuoy };
 const EXCHANGE_RATES: NavItem = {
   to: "/exchange-rates",
   key: "nav.exchangeRates",
@@ -93,6 +97,7 @@ const SHEET_ITEMS: NavItem[] = [
   EXCHANGE_RATES,
   CUSTOM_FIELDS,
   TEMPLATES,
+  SUPPORT,
   WHATS_NEW,
 ];
 
@@ -230,10 +235,25 @@ function SidebarOpen({
       </nav>
 
       <NavLink
-        to={WHATS_NEW.to}
+        to={SUPPORT.to}
         className={({ isActive }) =>
           cn(
             "mt-4 flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+            isActive
+              ? "bg-primary/10 font-semibold text-primary"
+              : "text-foreground hover:bg-muted",
+          )
+        }
+      >
+        <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden />
+        {t(SUPPORT.key)}
+      </NavLink>
+
+      <NavLink
+        to={WHATS_NEW.to}
+        className={({ isActive }) =>
+          cn(
+            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
             isActive
               ? "bg-primary/10 font-semibold text-primary"
               : "text-foreground hover:bg-muted",
@@ -368,6 +388,19 @@ function SidebarRail({
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-1 border-t pt-3">
+        <NavLink
+          to={SUPPORT.to}
+          aria-label={t(SUPPORT.key)}
+          className={({ isActive }) =>
+            cn(
+              RAIL_BUTTON,
+              isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
+            )
+          }
+        >
+          <LifeBuoy className="h-[18px] w-[18px]" aria-hidden />
+          <RailTip>{t(SUPPORT.key)}</RailTip>
+        </NavLink>
         <NavLink
           to={WHATS_NEW.to}
           aria-label={newsLabel}
@@ -554,10 +587,16 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   const [newOpen, setNewOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const rail = !isLarge || collapsed;
+  const { pathname } = useLocation();
 
   useEffect(() => {
     globalThis.localStorage?.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
   }, [collapsed]);
+
+  // "Ayuda y sugerencias" (specs/042) tells the team which section a message is probably about.
+  useEffect(() => {
+    rememberSection(pathname);
+  }, [pathname]);
 
   // The sections the person hasn't opened yet: fetched in the background so switching never
   // waits on a download. Not under Vitest: a test that mounts the shell shouldn't import every page.
