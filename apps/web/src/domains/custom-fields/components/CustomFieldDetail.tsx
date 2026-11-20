@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -7,7 +7,6 @@ import { formatMoney } from "@finance/money";
 
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { Button } from "@finance/ui/src/shared/ui/button";
-import { buttonClasses } from "@finance/ui/src/shared/ui/button-classes";
 import { useElementWidth } from "../../../shared/lib/useElementWidth";
 import { FormNotice } from "../../../shared/ui/form";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
@@ -280,13 +279,6 @@ export function CustomFieldDetail({
               {t("customFields.detail.pendingHint", { other: t("customFields.values.yes") })}
             </p>
           </div>
-          <Link
-            to={`/transactions?${filterQuery(field.id, "false")}&transferir=1`}
-            className={buttonClasses({ className: cn(asScreen && "h-11 w-full") })}
-          >
-            <ArrowRightLeft className="h-4 w-4" aria-hidden />
-            {t("customFields.cover.action")}
-          </Link>
         </div>
       ) : null}
 

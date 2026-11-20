@@ -110,10 +110,8 @@ describe("CustomFieldsRoute (specs/036)", () => {
     expect(screen.getByRole("link", { name: /Sin valor/ }).getAttribute("href")).toBe(
       `/transactions?cf=${transferido.id}&cfEmpty=true`,
     );
-    // What is still "No" can be transferred: Movimientos opens already selecting them.
-    expect(
-      screen.getByRole("link", { name: i18n.t("customFields.cover.action") }).getAttribute("href"),
-    ).toBe(`/transactions?cf=${transferido.id}&cfv=false&transferir=1`);
+    // Only the bulk "Aplicar" acts on movements: no "Transferir pendientes" shortcut.
+    expect(screen.queryByRole("link", { name: /Transferir pendientes/ })).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: i18n.t("customFields.back") }));
     expect(
       await screen.findByRole("navigation", { name: i18n.t("customFields.listLabel") }),

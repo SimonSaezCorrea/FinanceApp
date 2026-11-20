@@ -47,6 +47,7 @@ function renderBar(props: Partial<React.ComponentProps<typeof BulkAssignBar>> = 
           allFiltered={false}
           target={{ ids: ["t1", "t2"] }}
           count={2}
+          totals={[]}
           filteredTotal={2}
           onSelectAllFiltered={vi.fn()}
           onDone={onDone}
@@ -123,5 +124,30 @@ describe("BulkAssignBar (specs/036, US4)", () => {
     const confirm = screen.getAllByRole("button", { name: i18n.t("customFields.bulk.apply") });
     fireEvent.click(confirm[confirm.length - 1]!);
     await waitFor(() => expect(api.assign).toHaveBeenCalled());
+  });
+
+  it("shows only Gastos when the selection has no income", () => {
+    renderBar({ totals: [{ currency: "CLP", income: "0", expense: "5915" }] });
+    const bar = screen.getByRole("region");
+    expect(bar.textContent).toContain("Gastos");
+    expect(bar.textContent).toContain("$5.915");
+    expect(bar.textContent).not.toContain("Ingresos");
+    expect(bar.textContent).not.toContain("Total");
+  });
+
+  it("shows Total, Ingresos and Gastos when the selection has both", () => {
+    renderBar({ totals: [{ currency: "CLP", income: "10000", expense: "4000" }] });
+    const bar = screen.getByRole("region").textContent ?? "";
+    expect(bar).toContain("Total");
+    expect(bar).toContain("+$6.000");
+    expect(bar).toContain("Ingresos");
+    expect(bar).toContain("$10.000");
+    expect(bar).toContain("Gastos");
+    expect(bar).toContain("$4.000");
+  });
+
+  it("offers no 'Transferir pendientes'", () => {
+    renderBar();
+    expect(screen.queryByRole("button", { name: /Transferir pendientes/ })).toBeNull();
   });
 });

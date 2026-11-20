@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { customFields } from "@finance/contracts";
 
 import type { CustomFieldFilter as Filter } from "../lib/customFieldFilter";
-import { PillSelect } from "./TransactionFiltersBar";
+import { PillSelect } from "./PillSelect";
 
 interface Props {
   fields: readonly customFields.CustomField[];

@@ -1482,7 +1482,18 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
     `CustomFieldFilter` (state in the URL, `lib/customFieldFilter.ts`; arriving with one drops the month),
     `showAsColumn` columns in `TransactionTable`, a selection mode ("Seleccionar", checkboxes, "todos los
     del filtro") with `BulkAssignBar` (confirmation above 20, sonner "Deshacer" 10 s) and
-    `CoverTransferPanel`; the movement form shows the defaults before saving, a duplicate copies the
+    `CoverTransferPanel` (2026-11-19: the bar keeps only type, dates, "Filtros (n)" and
+    "Seleccionar"; account, card, category, the custom-field filter and "inactivas" live in a
+    `SidePanel` opened by "Filtros", shown as removable chips with "Limpiar filtros"
+    [`TransactionFiltersBar`, `PillSelect.tsx`]; `BulkAssignBar` floats sticky at the bottom, above
+    the phone tab bar, shows what the selection adds up to per currency (only Gastos, only Ingresos,
+    or Total · Ingresos · Gastos when both), and the wide table has a header checkbox for the loaded
+    rows; **"Transferir pendientes" is gone from the web** — too specific to one column:
+    `CoverTransferPanel`, the selection bar's button, the column detail's link and the `transferir=1`
+    arrival were removed, i18n `customFields.cover.*` too; the API's
+    `POST /transactions/transfers/cover` and the undo when that transfer is deleted stay, so covers
+    made before still revert; the KPI strip
+    shows one currency at a time with tabs in its header); the movement form shows the defaults before saving, a duplicate copies the
     values, and an edit saves changed values through their own endpoint. The template gets one column
     per field after "ID fik" (`import/lib/templateCustomFields.ts`, keys `cf:<id>`; Movimientos, and
     Traspasos for a field whose scope includes transfers; read by header = field name; pre-filled
@@ -1965,9 +1976,10 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
     (`compression`, `infra/http/compression.ts`'s `useCompression`, in `main.ts` — an e2e that
     builds its own app doesn't need it): `GET /transactions` 221 KB → 14 KB. **Layout shifts:**
     Savings waits for its summary too and reserves the subtitle line (CLS 0.30 → 0); Installments
-    reserves its subtitle; the Movimientos KPI strip renders one row per currency of the person
-    (`preferredCurrency` + `extraCurrencies`, "—" when a currency has no movement) from the first
-    paint and stacks on a phone (CLS 0.15 → 0). **A11y:** the Movimientos/Deudas filter selects have
+    reserves its subtitle; the Movimientos KPI strip renders one cell per currency of the person
+    (`preferredCurrency` + `extraCurrencies`, "Sin movimientos" when a currency has none) from the
+    first paint (CLS 0.15 → 0) — since 2026-11-19 ONE card with the period said once in its header
+    and a column per currency from `lg`, stacked rows below it. **A11y:** the Movimientos/Deudas filter selects have
     names (`transactions.filters.accountLabel`/`cardLabel`, `debts.filters.statusLabel`) and the
     MonthPicker button is named by its visible month + an sr-only "Elegir mes". **Type size:** every
     `text-[10px]`/`[10.5px]`/`[11px]`/`[11.5px]` is now `text-xs sm:text-[Npx]` (12px on a phone,

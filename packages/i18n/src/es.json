@@ -757,7 +757,9 @@
       "income": "Ingresos",
       "expense": "Gastos",
       "balance": "Balance neto",
-      "balanceOf": "Balance de {{month}}"
+      "balanceOf": "Balance de {{month}}",
+      "noMovements": "Sin movimientos",
+      "currencies": "Monedas"
     },
     "filters": {
       "all": "Todos",
@@ -775,7 +777,17 @@
       "to": "Hasta",
       "showInactive": "Incluir cuentas/tarjetas inactivas",
       "accountLabel": "Cuenta",
-      "cardLabel": "Tarjeta"
+      "cardLabel": "Tarjeta",
+      "open": "Filtros",
+      "title": "Filtros",
+      "description": "Lo que elijas se aplica de inmediato.",
+      "customField": "Columna propia",
+      "inactiveChip": "Incluye inactivas",
+      "clearAll": "Limpiar filtros",
+      "show": "Ver {{count}} movimientos",
+      "remove": "Quitar filtro: {{name}}",
+      "active_one": "{{count}} filtro activo",
+      "active_other": "{{count}} filtros activos"
     },
     "table": {
       "noCategory": "Sin categoría",
@@ -3072,6 +3084,7 @@
       "clear": "Quitar filtro"
     },
     "bulk": {
+      "selectAllLoaded": "Seleccionar los visibles",
       "select": "Seleccionar",
       "cancel": "Cancelar",
       "selected_one": "{{count}} seleccionado",
@@ -3097,24 +3110,8 @@
       "undo": "Deshacer",
       "undone": "Cambio deshecho",
       "noFields": "Crea una columna en Columnas propias para marcar movimientos.",
-      "allFilteredExcept": "{{count}} de los {{total}} del filtro"
-    },
-    "cover": {
-      "action": "Transferir pendientes",
-      "title": "Transferir pendientes",
-      "description_one": "Un traspaso por el movimiento elegido; después queda en «{{value}}».",
-      "description_other": "Un traspaso por la suma de los {{count}} movimientos; después quedan en «{{value}}».",
-      "from": "Desde",
-      "to": "Hacia",
-      "amount": "Monto del traspaso",
-      "movements": "Movimientos",
-      "markAs": "Quedan en",
-      "confirm": "Transferir",
-      "done_one": "Traspaso creado: 1 movimiento marcado",
-      "done_other": "Traspaso creado: {{count}} movimientos marcados",
-      "needsBoolean": "Filtra por una columna Sí / No para transferir sus pendientes.",
-      "coveredOnDelete_one": "1 movimiento volverá al valor que tenía antes.",
-      "coveredOnDelete_other": "{{count}} movimientos volverán al valor que tenían antes."
+      "allFilteredExcept": "{{count}} de los {{total}} del filtro",
+      "total": "Total"
     },
     "listLabel": "Tus columnas",
     "count_one": "1 movimiento marcado",

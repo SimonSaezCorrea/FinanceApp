@@ -757,7 +757,9 @@
       "income": "Income",
       "expense": "Expenses",
       "balance": "Net balance",
-      "balanceOf": "Balance for {{month}}"
+      "balanceOf": "Balance for {{month}}",
+      "noMovements": "No movements",
+      "currencies": "Currencies"
     },
     "filters": {
       "all": "All",
@@ -775,7 +777,17 @@
       "to": "To",
       "showInactive": "Include inactive accounts/cards",
       "accountLabel": "Account",
-      "cardLabel": "Card"
+      "cardLabel": "Card",
+      "open": "Filters",
+      "title": "Filters",
+      "description": "What you pick applies right away.",
+      "customField": "Custom column",
+      "inactiveChip": "Includes inactive",
+      "clearAll": "Clear filters",
+      "show": "Show {{count}} movements",
+      "remove": "Remove filter: {{name}}",
+      "active_one": "{{count}} active filter",
+      "active_other": "{{count}} active filters"
     },
     "table": {
       "noCategory": "Uncategorized",
@@ -3072,6 +3084,7 @@
       "clear": "Remove filter"
     },
     "bulk": {
+      "selectAllLoaded": "Select the visible ones",
       "select": "Select",
       "cancel": "Cancel",
       "selected_one": "{{count}} selected",
@@ -3097,24 +3110,8 @@
       "undo": "Undo",
       "undone": "Change undone",
       "noFields": "Create a column in Custom columns to mark movements.",
-      "allFilteredExcept": "{{count}} of the {{total}} in the filter"
-    },
-    "cover": {
-      "action": "Transfer pending",
-      "title": "Transfer pending",
-      "description_one": "One transfer for the chosen movement; it then reads “{{value}}”.",
-      "description_other": "One transfer for the sum of the {{count}} movements; they then read “{{value}}”.",
-      "from": "From",
-      "to": "To",
-      "amount": "Transfer amount",
-      "movements": "Movements",
-      "markAs": "They become",
-      "confirm": "Transfer",
-      "done_one": "Transfer created: 1 movement marked",
-      "done_other": "Transfer created: {{count}} movements marked",
-      "needsBoolean": "Filter by a Yes / No column to transfer its pending movements.",
-      "coveredOnDelete_one": "1 movement will get back the value it had before.",
-      "coveredOnDelete_other": "{{count}} movements will get back the value they had before."
+      "allFilteredExcept": "{{count}} of the {{total}} in the filter",
+      "total": "Total"
     },
     "listLabel": "Your columns",
     "count_one": "1 movement marked",

@@ -55,7 +55,12 @@ interface TransactionTableProps {
   columnFields?: readonly customFields.CustomField[];
   /** Selection mode (bulk actions, specs/036): a checkbox per row, and a tap on a
    * row toggles it instead of opening the detail. */
-  selection?: { selected: ReadonlySet<string>; onToggle: (id: string) => void };
+  selection?: {
+    selected: ReadonlySet<string>;
+    onToggle: (id: string) => void;
+    /** The header checkbox (wide table): ticks every loaded row, or clears them all. */
+    onToggleAll?: () => void;
+  };
 }
 
 /**
@@ -212,7 +217,18 @@ export function TransactionTable({
         <Table ref={setScrollWrapEl} className="table-fixed">
           <THead className="bg-muted/50">
             <TR>
-              {selection ? <TH className="w-10" /> : null}
+              {selection ? (
+                <TH className="w-10">
+                  {selection.onToggleAll ? (
+                    <HeaderCheckbox
+                      checked={txs.length > 0 && txs.every((tx) => selection.selected.has(tx.id))}
+                      indeterminate={txs.some((tx) => selection.selected.has(tx.id))}
+                      onChange={selection.onToggleAll}
+                      label={t("customFields.bulk.selectAllLoaded")}
+                    />
+                  ) : null}
+                </TH>
+              ) : null}
               <TH className="w-8" />
               <TH>{t("transactions.form.description")}</TH>
               {showCategoryColumn ? (
@@ -530,5 +546,26 @@ function EmptyRow() {
       <p className="font-medium">{t("transactions.empty")}</p>
       <p className="text-sm text-muted-foreground">{t("transactions.emptyHint")}</p>
     </div>
+  );
+}
+
+/** The "all loaded rows" checkbox, showing a dash while only some are ticked. */
+function HeaderCheckbox({
+  checked,
+  indeterminate,
+  onChange,
+  label,
+}: Readonly<{ checked: boolean; indeterminate: boolean; onChange: () => void; label: string }>) {
+  return (
+    <input
+      type="checkbox"
+      className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
+      ref={(el) => {
+        if (el) el.indeterminate = indeterminate && !checked;
+      }}
+      checked={checked}
+      onChange={onChange}
+      aria-label={label}
+    />
   );
 }

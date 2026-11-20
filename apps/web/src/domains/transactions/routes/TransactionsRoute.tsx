@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
 import { toast } from "sonner";
 
-import { Button } from "@finance/ui/src/shared/ui/button";
 import { PageHeader } from "../../../shared/ui/page-header";
 import { Segmented } from "../../../shared/ui/segmented";
 import { useAccounts } from "../../accounts/hooks/useAccounts";
@@ -20,11 +19,9 @@ import { useTransactionMutations } from "../hooks/useTransactionMutations";
 import { endOfMonth, isFullMonthRange, startOfMonth } from "../lib/transactionMetrics";
 import type { TransactionViewFilters } from "../lib/transactionMetrics";
 import type { transactions } from "@finance/contracts";
-import { subtractMoney, sumMoney } from "@finance/money";
+import { addMoney, subtractMoney } from "@finance/money";
 import { formatDateRangeLabel } from "../components/DateRangeButton";
 import { BulkAssignBar } from "../components/BulkAssignBar";
-import { CoverTransferPanel } from "../components/CoverTransferPanel";
-import { CustomFieldFilter } from "../components/CustomFieldFilter";
 import { useCustomFields } from "../../custom-fields/hooks/useCustomFields";
 import { NewMovementButton } from "../../movement-templates/components/NewMovementButton";
 import { TemplateFormModal } from "../../movement-templates/components/TemplateFormModal";
@@ -79,26 +76,10 @@ export function TransactionsRoute() {
   const fields = fieldList ?? [];
   const columnFields = fields.filter((f) => f.showAsColumn);
 
-  // Selection mode (specs/036): bulk assignment and "Transferir pendientes".
-  // `transferir=1` (from a column's "Transferir pendientes"): arrive selecting every movement
-  // the field filter shows, so the action is one click away.
-  const arrivesToCover = searchParams.get("transferir") === "1";
-  const [selecting, setSelecting] = useState(arrivesToCover);
+  // Selection mode (specs/036): bulk assignment of a column's value.
+  const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [allFiltered, setAllFiltered] = useState(arrivesToCover);
-  // Read once: drop it from the address so a reload or Back doesn't select again.
-  useEffect(() => {
-    if (!arrivesToCover) return;
-    setSearchParams(
-      (prev) => {
-        const params = new URLSearchParams(prev);
-        params.delete("transferir");
-        return params;
-      },
-      { replace: true },
-    );
-  }, [arrivesToCover, setSearchParams]);
-  const [coverOpen, setCoverOpen] = useState(false);
+  const [allFiltered, setAllFiltered] = useState(false);
   // With "todos los del filtro" on, what the person unticks afterwards: the action covers the
   // filter except these (the unloaded rows stay selected).
   const [exceptIds, setExceptIds] = useState<Set<string>>(new Set());
@@ -167,45 +148,41 @@ export function TransactionsRoute() {
 
   const categoryIds = summaryQuery.data?.categoryIds ?? [];
 
-  // "Transferir pendientes" needs a yes/no field filtered by one of its values; the
-  // movements then take the other one.
-  const coverField =
-    fieldFilter?.mode === "value"
-      ? fields.find((f) => f.id === fieldFilter.fieldId && f.type === "BOOLEAN")
-      : undefined;
-  const coverValue = fieldFilter?.mode === "value" ? fieldFilter.value !== "true" : true;
   const filteredTotal = summaryQuery.data?.total ?? 0;
-  const coverCount = allFiltered ? Math.max(0, filteredTotal - exceptIds.size) : selectedIds.size;
-  const coverAmount = (() => {
-    if (allFiltered) {
-      // The filter's totals less what was unticked (always loaded rows, so known here).
-      const totals = (summaryQuery.data?.currencyTotals ?? []).map((c) => {
-        let { income, expense } = c;
-        for (const tx of visibleTxs) {
-          if (!exceptIds.has(tx.id) || tx.currency !== c.currency) continue;
-          if (tx.type === "INCOME") income = subtractMoney(income, tx.amount);
-          else expense = subtractMoney(expense, tx.amount);
-        }
-        return { currency: c.currency, income, expense };
-      });
-      const left = totals.filter((c) => Number(c.income) !== 0 || Number(c.expense) !== 0);
-      const [only] = left;
-      if (left.length !== 1 || !only) return null;
-      const income = Number(only.income) !== 0;
-      const expense = Number(only.expense) !== 0;
-      if (income === expense) return null;
-      return { value: income ? only.income : only.expense, currency: only.currency };
+  const selectionCount = allFiltered
+    ? Math.max(0, filteredTotal - exceptIds.size)
+    : selectedIds.size;
+  // Income and expense of what is selected, per currency (the floating bar shows them).
+  const selectionTotals = useMemo(() => {
+    const byCurrency = new Map<string, { currency: string; income: string; expense: string }>();
+    const add = (tx: transactions.Transaction, sign: 1 | -1) => {
+      const row = byCurrency.get(tx.currency) ?? {
+        currency: tx.currency,
+        income: "0",
+        expense: "0",
+      };
+      const op = sign === 1 ? addMoney : subtractMoney;
+      byCurrency.set(
+        tx.currency,
+        tx.type === "INCOME"
+          ? { ...row, income: op(row.income, tx.amount) }
+          : { ...row, expense: op(row.expense, tx.amount) },
+      );
+    };
+    if (!allFiltered) {
+      for (const tx of visibleTxs) if (selectedIds.has(tx.id)) add(tx, 1);
+    } else if (!txQuery.hasNextPage) {
+      // Everything is loaded: the rows themselves, less what was unticked.
+      for (const tx of visibleTxs) if (!exceptIds.has(tx.id)) add(tx, 1);
+    } else {
+      // Not all loaded: the filter's own totals, less what was unticked (always loaded rows).
+      for (const c of summaryQuery.data?.currencyTotals ?? []) byCurrency.set(c.currency, { ...c });
+      for (const tx of visibleTxs) if (exceptIds.has(tx.id)) add(tx, -1);
     }
-    const chosen = visibleTxs.filter((tx) => selectedIds.has(tx.id));
-    if (
-      chosen.length === 0 ||
-      new Set(chosen.map((tx) => tx.currency)).size !== 1 ||
-      new Set(chosen.map((tx) => tx.type)).size !== 1
-    ) {
-      return null;
-    }
-    return { value: sumMoney(chosen.map((tx) => tx.amount)), currency: chosen[0]!.currency };
-  })();
+    return [...byCurrency.values()].filter(
+      (c) => Number(c.income) !== 0 || Number(c.expense) !== 0,
+    );
+  }, [allFiltered, selectedIds, exceptIds, visibleTxs, txQuery.hasNextPage, summaryQuery.data]);
   // Every movement the filter shows, without paging: what "todos los del filtro" means.
   const bulkFilter = apiFilters;
   const bulkTarget = allFiltered
@@ -281,20 +258,11 @@ export function TransactionsRoute() {
         title={t("transactions.title")}
         description={periodLabel}
         actions={
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              aria-pressed={selecting}
-              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
-            >
-              {selecting ? t("customFields.bulk.cancel") : t("customFields.bulk.select")}
-            </Button>
-            <NewMovementButton
-              templates={templates}
-              onNew={() => openNew()}
-              onUseTemplate={(id) => openNew(id)}
-            />
-          </div>
+          <NewMovementButton
+            templates={templates}
+            onNew={() => openNew()}
+            onUseTemplate={(id) => openNew(id)}
+          />
         }
       />
 
@@ -310,56 +278,26 @@ export function TransactionsRoute() {
         to={filters.to}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          value={filters.type ?? "ALL"}
-          onChange={handleSegment}
-          options={segmentedOptions}
-          aria-label={t("transactions.filters.all")}
-        />
-
-        <TransactionFiltersBar
-          filters={filters}
-          onChange={changeFilters}
-          accounts={accounts}
-          categoryIds={categoryIds}
-        />
-        <CustomFieldFilter fields={fields} value={fieldFilter} onChange={setFieldFilter} />
-      </div>
-
-      {selecting ? (
-        <BulkAssignBar
-          fields={fields}
-          fieldId={bulkFieldId}
-          onFieldChange={(id) => {
-            setPickedBulkField(id);
-            clearSelection();
-          }}
-          selectedIds={[...selectedIds]}
-          allFiltered={allFiltered}
-          target={bulkTarget}
-          count={coverCount}
-          filteredTotal={filteredTotal}
-          onSelectAllFiltered={() => {
-            setAllFiltered(true);
-            setExceptIds(new Set());
-          }}
-          onDone={clearSelection}
-          onCancel={stopSelecting}
-          extra={
-            coverField ? (
-              <Button
-                variant="accent"
-                size="sm"
-                disabled={coverCount === 0}
-                onClick={() => setCoverOpen(true)}
-              >
-                {t("customFields.cover.action")}
-              </Button>
-            ) : null
-          }
-        />
-      ) : null}
+      <TransactionFiltersBar
+        filters={filters}
+        onChange={changeFilters}
+        accounts={accounts}
+        categoryIds={categoryIds}
+        fields={fields}
+        fieldFilter={fieldFilter}
+        onFieldFilterChange={setFieldFilter}
+        total={filteredTotal}
+        selecting={selecting}
+        onToggleSelecting={() => (selecting ? stopSelecting() : setSelecting(true))}
+        typeSwitch={
+          <Segmented
+            value={filters.type ?? "ALL"}
+            onChange={handleSegment}
+            options={segmentedOptions}
+            aria-label={t("transactions.filters.all")}
+          />
+        }
+      />
 
       {txQuery.isLoading ? (
         <MovementsTableSkeleton showCategoryColumn={false} showTypeColumn={false} />
@@ -402,23 +340,41 @@ export function TransactionsRoute() {
                     if (allFiltered) setExceptIds(toggle(exceptIds));
                     else setSelectedIds(toggle(selectedIds));
                   },
+                  onToggleAll: () => {
+                    const loaded = visibleTxs.map((tx) => tx.id);
+                    const allTicked = allFiltered
+                      ? exceptIds.size === 0
+                      : loaded.length > 0 && loaded.every((id) => selectedIds.has(id));
+                    if (allTicked) clearSelection();
+                    else if (allFiltered) setExceptIds(new Set());
+                    else setSelectedIds(new Set(loaded));
+                  },
                 }
               : undefined
           }
         />
       )}
 
-      {coverField ? (
-        <CoverTransferPanel
-          open={coverOpen}
-          onOpenChange={setCoverOpen}
-          field={coverField}
-          value={coverValue}
+      {selecting ? (
+        <BulkAssignBar
+          fields={fields}
+          fieldId={bulkFieldId}
+          onFieldChange={(id) => {
+            setPickedBulkField(id);
+            clearSelection();
+          }}
+          selectedIds={[...selectedIds]}
+          allFiltered={allFiltered}
           target={bulkTarget}
-          count={coverCount}
-          amount={coverAmount}
-          accounts={accounts}
-          onDone={stopSelecting}
+          count={selectionCount}
+          totals={selectionTotals}
+          filteredTotal={filteredTotal}
+          onSelectAllFiltered={() => {
+            setAllFiltered(true);
+            setExceptIds(new Set());
+          }}
+          onDone={clearSelection}
+          onCancel={stopSelecting}
         />
       ) : null}
 
