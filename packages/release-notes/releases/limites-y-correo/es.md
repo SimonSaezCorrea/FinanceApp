@@ -21,7 +21,6 @@ commits:
   - bf4bb92f
   - c72bb3da
   - 25337007
-  - 8f191431
 ---
 
 ## Seguridad
@@ -60,5 +59,3 @@ commits:
   ahora igual responde en vez de devolverte un error después de esperar.
 - **Sin bucle al volver a entrar**: si abrías mifik con una sesión de hace más de 30 días, la app y
   el sitio se mandaban de uno a otro sin parar. Ahora el sitio te muestra el inicio de sesión.
-- **El tema que elegiste se mantiene**: si usabas mifik en más de un navegador, el tema claro u
-  oscuro podía cambiar solo cada vez que entrabas. Ahora queda el que eliges en Perfil.
