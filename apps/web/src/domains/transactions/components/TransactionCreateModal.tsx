@@ -80,7 +80,7 @@ export function TransactionCreateModal({
    * `initial`/`duplicateFrom`, which always keep the source's own type) —
    * spec 019: `BillingSection` opens straight into "Prepagar" instead of
    * making the user pick it from the switch. */
-  initialMode?: "PREPAY";
+  initialMode?: "PREPAY" | "TRANSFER";
   /** `"compact"` narrows the form when opened from a still-open detail panel;
    * this form stays `"default"` (full-size) even nested — see `nested`. */
   size?: "default" | "compact";

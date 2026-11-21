@@ -115,7 +115,8 @@
       "commitments": "Commitments",
       "goals": "Goals",
       "indicators": "Indicators",
-      "settings": "Settings"
+      "settings": "Settings",
+      "goalsAndIndicators": "Goals and indicators"
     },
     "more": "More",
     "moreSections": "More sections",
@@ -135,7 +136,44 @@
     },
     "support": "Help and feedback",
     "help": "How to use mifik",
-    "helpUnseen": "unread guide"
+    "helpUnseen": "unread guide",
+    "new": "New",
+    "newSheetTitle": "What do you want to record?",
+    "search": "Search or go to…",
+    "pinned": "Pinned",
+    "pin": "Pin {{section}} to the top",
+    "unpin": "Unpin {{section}}",
+    "attentionCount_one": "{{count}} needs attention",
+    "attentionCount_other": "{{count}} need attention",
+    "helpShort": "Guide",
+    "overdue": "Overdue · tap to resolve it",
+    "dueSoon": "Due soon · tap to resolve it",
+    "actions": {
+      "movement": "Movement",
+      "movementHint": "An expense or an income",
+      "transfer": "Transfer",
+      "transferHint": "Between your accounts",
+      "payStatement": "Pay a statement",
+      "payStatementHint": "Of a credit card",
+      "import": "Import a statement file",
+      "importHint": "From your bank's Excel or CSV",
+      "fromTemplate": "From a template",
+      "fromTemplateHint": "A movement you repeat"
+    },
+    "palette": {
+      "title": "Search or go to",
+      "placeholder": "Search for a section, an action or a guide",
+      "today": "For today",
+      "actions": "Actions",
+      "goTo": "Go to",
+      "guides": "Guides",
+      "guide": "Guide: {{section}}",
+      "guideWords": "guide help how guia ayuda",
+      "noResults": "Nothing matches “{{query}}”.",
+      "hintMove": "move",
+      "hintOpen": "open",
+      "hintClose": "close"
+    }
   },
   "theme": {
     "label": "Theme",

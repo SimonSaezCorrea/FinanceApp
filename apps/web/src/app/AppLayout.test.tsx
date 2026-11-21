@@ -19,14 +19,19 @@ vi.mock("../domains/profile/components/ThemeSync", () => ({ ThemeSync: () => nul
 vi.mock("../domains/transactions/components/TransactionCreateModal", () => ({
   TransactionCreateModal: () => null,
 }));
+const attention = vi.hoisted(() => ({
+  items: [] as Record<string, unknown>[],
+  countBySection: {} as Record<string, number>,
+}));
+vi.mock("./nav/useNavAttention", () => ({ useNavAttention: () => attention }));
 vi.mock("@finance/ui/src/shared/lib/useMediaQuery", () => ({
   useMediaQuery: () => viewport.large,
 }));
 
-function renderLayout() {
+function renderLayout(path = "/") {
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <AppLayout>
           <p>content</p>
         </AppLayout>
@@ -106,5 +111,66 @@ describe("AppLayout · logo and leaving", () => {
     viewport.large = false;
     renderLayout();
     expect(screen.getByRole("link", { name: "Ir al Panel" }).getAttribute("href")).toBe("/");
+  });
+});
+
+describe("AppLayout · pinned sections, groups and Nuevo", () => {
+  beforeEach(() => {
+    viewport.large = true;
+    globalThis.localStorage?.clear();
+    auth.user = user(null);
+    attention.items = [];
+    attention.countBySection = {};
+  });
+
+  it("starts with the daily three pinned, and a pinned section is not repeated in its group", () => {
+    renderLayout();
+    expect(screen.getAllByRole("link", { name: /^Cuentas/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Quitar Cuentas de fijados" })).toBeTruthy();
+    // "Tu dinero" only held Cuentas and Movimientos, both pinned: the group disappears.
+    expect(screen.queryByRole("button", { name: /Tu dinero/ })).toBeNull();
+  });
+
+  it("unpinning puts the section back in its group, and the choice is remembered", () => {
+    renderLayout("/accounts");
+    fireEvent.click(screen.getByRole("button", { name: "Quitar Cuentas de fijados" }));
+    expect(screen.getByRole("button", { name: /Tu dinero/ }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Fijar Cuentas arriba" })).toBeTruthy();
+    expect(JSON.parse(globalThis.localStorage.getItem("finance.nav.pinned") ?? "[]")).not.toContain(
+      "/accounts",
+    );
+  });
+
+  it("a closed group with something due says so, and opens on click", () => {
+    attention.countBySection = { "/debts": 2 };
+    renderLayout();
+    const group = screen.getByRole("button", { name: /Compromisos/ });
+    expect(group.getAttribute("aria-expanded")).toBe("false");
+    expect(group.textContent).toContain("2 requieren atención");
+    fireEvent.click(group);
+    expect(screen.getByRole("link", { name: /Deudas/ }).textContent).toContain("2");
+  });
+
+  it("Nuevo opens the actions, and a letter runs one", () => {
+    renderLayout();
+    fireEvent.click(screen.getByRole("button", { name: /^Nuevo/ }));
+    const menu = screen.getByRole("menu", { name: "Nuevo" });
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(5);
+    fireEvent.keyDown(menu, { key: "i" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("Ctrl K opens the palette; typing filters sections, actions and guides", async () => {
+    renderLayout();
+    fireEvent.keyDown(globalThis.window, { key: "k", ctrlKey: true });
+    const box = await screen.findByRole("combobox");
+    fireEvent.change(box, { target: { value: "dolar" } });
+    const list = screen.getByRole("listbox");
+    expect(within(list).getByText("Tipos de cambio")).toBeTruthy();
+    expect(within(list).getByText("Guía: Tipos de cambio")).toBeTruthy();
+    fireEvent.change(box, { target: { value: "zzzz" } });
+    expect(screen.getByText(/Nada coincide/)).toBeTruthy();
   });
 });

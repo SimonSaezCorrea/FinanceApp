@@ -1,28 +1,16 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import {
-  ArrowLeftRight,
-  CircleDollarSign,
-  CopyPlus,
-  CreditCard,
-  HandCoins,
-  LayoutDashboard,
+  ChevronDown,
+  ChevronRight,
   LogOut,
-  type LucideIcon,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
-  PiggyBank,
   Plus,
-  Repeat,
-  SlidersHorizontal,
-  Sparkles,
-  LifeBuoy,
-  CircleHelp,
-  Upload,
-  UserRound,
-  Wallet,
+  Search,
+  Star,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 
@@ -38,88 +26,60 @@ import { cn } from "@finance/ui/src/shared/lib/cn";
 import { getInitials } from "../shared/lib/initials";
 import { LeaveDialog } from "./LeaveDialog";
 import { preloadAllPages } from "./lazyPages";
+import { CommandPalette } from "./nav/CommandPalette";
+import { NewMenu } from "./nav/NewMenu";
+import {
+  CUSTOM_FIELDS,
+  DEBTS,
+  EXCHANGE_RATES,
+  GROUPS,
+  HELP,
+  IMPORT,
+  INSTALLMENTS,
+  isInSection,
+  type NavItem,
+  normalizeQuery,
+  PALETTE_DESTINATIONS,
+  PANEL,
+  PINNABLE,
+  PROFILE,
+  RECURRING,
+  SAVINGS,
+  SUPPORT,
+  TAB_ITEMS,
+  TEMPLATES,
+  WHATS_NEW,
+} from "./nav/navItems";
+import { type NavAttention, useNavAttention } from "./nav/useNavAttention";
+import { type NavAction, type NewMovementMode, useNavActions } from "./nav/useNavActions";
+import { MAX_PINNED, useOpenGroups, usePinnedSections } from "./nav/useNavPrefs";
 import { useMediaQuery } from "@finance/ui/src/shared/lib/useMediaQuery";
 import { BrandLogo } from "@finance/ui/src/shared/ui/brand-logo";
 import { BrandMark } from "@finance/ui/src/shared/ui/brand-mark";
-import { Button } from "@finance/ui/src/shared/ui/button";
 import { keepOpenOnToast } from "@finance/ui/src/shared/ui/overlay";
 
-interface NavItem {
-  to: string;
-  key: string;
-  icon: LucideIcon;
-  end?: boolean;
-}
-
-const PANEL: NavItem = { to: "/", key: "nav.dashboard", icon: LayoutDashboard, end: true };
-const ACCOUNTS: NavItem = { to: "/accounts", key: "accounts.title", icon: Wallet };
-const MOVEMENTS: NavItem = { to: "/transactions", key: "transactions.title", icon: ArrowLeftRight };
-const IMPORT: NavItem = { to: "/import", key: "import.title", icon: Upload };
-const CUSTOM_FIELDS: NavItem = {
-  to: "/custom-fields",
-  key: "nav.customFields",
-  icon: SlidersHorizontal,
-};
-const TEMPLATES: NavItem = { to: "/templates", key: "nav.templates", icon: CopyPlus };
-const INSTALLMENTS: NavItem = { to: "/installments", key: "installments.title", icon: CreditCard };
-const DEBTS: NavItem = { to: "/debts", key: "debts.title", icon: HandCoins };
-const RECURRING: NavItem = { to: "/recurring", key: "recurring.title", icon: Repeat };
-const SAVINGS: NavItem = { to: "/savings", key: "savings.title", icon: PiggyBank };
-/** Novedades (spec 038): not a section of the person's money, so it sits by the profile, with a
- * dot while there is a deploy the account hasn't seen. */
-const WHATS_NEW: NavItem = { to: "/whats-new", key: "nav.whatsNew", icon: Sparkles };
-const SUPPORT: NavItem = { to: "/support", key: "nav.support", icon: LifeBuoy };
-/** "Cómo usar mifik" (spec 043): the usage guide, above "Ayuda y sugerencias". */
-const HELP: NavItem = { to: "/help", key: "nav.help", icon: CircleHelp };
-const EXCHANGE_RATES: NavItem = {
-  to: "/exchange-rates",
-  key: "nav.exchangeRates",
-  icon: CircleDollarSign,
-};
-
-/** Grouped by what each section IS for the user: their money, what they've committed to, their
- * goals, the economic indicators (reference data, not theirs — dólar, UF, and later others), and
- * settings (how the app records their movements, not money itself).
- * Investments is left out until it exists (an item that leads nowhere is daily noise). */
-const GROUPS: { key: string | null; items: NavItem[] }[] = [
-  { key: null, items: [PANEL] },
-  { key: "nav.groups.money", items: [ACCOUNTS, MOVEMENTS, IMPORT] },
-  { key: "nav.groups.commitments", items: [INSTALLMENTS, DEBTS, RECURRING] },
-  { key: "nav.groups.goals", items: [SAVINGS] },
-  { key: "nav.groups.indicators", items: [EXCHANGE_RATES] },
-  { key: "nav.groups.settings", items: [CUSTOM_FIELDS, TEMPLATES] },
-];
-
-/** Phone: four destinations and "+" in the tab bar; everything else in the "Más" sheet. */
-const TAB_ITEMS: NavItem[] = [PANEL, ACCOUNTS, MOVEMENTS];
-const SHEET_ITEMS: NavItem[] = [
-  INSTALLMENTS,
-  DEBTS,
-  RECURRING,
-  SAVINGS,
-  IMPORT,
-  EXCHANGE_RATES,
-  CUSTOM_FIELDS,
-  TEMPLATES,
-  HELP,
-  SUPPORT,
-  WHATS_NEW,
-];
-
-/** Every destination of the shell, for the usage guide's coverage check (spec 043). */
+/** Every destination of the shell, for the usage guide's coverage check (spec 043). Importar and
+ * Plantillas are reached from "Nuevo" and the palette, so they still count. */
 // eslint-disable-next-line react-refresh/only-export-components -- read by the guide's coverage test only
-export const NAV_DESTINATIONS: string[] = [
-  ...GROUPS.flatMap((g) => g.items.map((i) => i.to)),
-  HELP.to,
-  SUPPORT.to,
-  WHATS_NEW.to,
-  "/profile",
+export const NAV_DESTINATIONS: string[] = PALETTE_DESTINATIONS.map((i) => i.to);
+
+/** Phone "Más": the sections that aren't in the tab bar, in tiles by group. */
+const PHONE_GROUPS: { key: string; items: NavItem[] }[] = [
+  { key: "nav.groups.commitments", items: [INSTALLMENTS, DEBTS, RECURRING] },
+  { key: "nav.groups.goalsAndIndicators", items: [SAVINGS, EXCHANGE_RATES] },
+  { key: "nav.groups.settings", items: [CUSTOM_FIELDS, TEMPLATES, IMPORT] },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "finance.sidebarCollapsed";
 
 function readCollapsed(): boolean {
   return globalThis.localStorage?.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+}
+
+/** "Ctrl K" or "⌘K", as the person's keyboard says it. */
+function paletteShortcut(): string {
+  const platform = globalThis.navigator?.platform ?? "";
+  return /Mac|iPhone|iPad/.test(platform) ? "⌘K" : "Ctrl K";
 }
 
 function UserAvatar({
@@ -159,6 +119,15 @@ function AttentionDot({ className }: Readonly<{ className?: string }>) {
   );
 }
 
+/** How many things in a section need a decision: a small warm count beside its name. */
+function CountBadge({ count }: Readonly<{ count: number }>) {
+  return (
+    <span className="ml-auto min-w-[1.25rem] rounded-full bg-accent/15 px-1.5 text-center text-xs font-semibold leading-5 text-accent">
+      {count}
+    </span>
+  );
+}
+
 /** The rail's own label: shown on hover AND on keyboard focus (a native `title` does neither
  * reliably, and never on touch). The control keeps its `aria-label`; this is visual only. */
 function RailTip({ children }: Readonly<{ children: string }>) {
@@ -179,20 +148,103 @@ const RAIL_BUTTON =
 const BRAND_LINK =
   "rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+const ROW =
+  "relative flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors";
+const rowClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    ROW,
+    isActive
+      ? "bg-primary/10 font-semibold text-primary before:absolute before:-left-3 before:bottom-2 before:top-2 before:w-[3px] before:rounded-r before:bg-primary"
+      : "text-foreground hover:bg-muted",
+  );
+
+const FOOTER_ICON =
+  "relative flex h-9 flex-1 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+
 /**
- * The open sidebar: brand + collapse, "Nuevo movimiento", the grouped sections and the user.
- * The active section is a soft fill with a thin mark at the edge, not a solid block competing
- * with the content.
+ * One section row with its star: pin (it moves up to "Fijados") or unpin. The star shows on
+ * hover/focus, and always on a pinned row so it can be taken back.
+ */
+function SectionRow({
+  item,
+  count,
+  pinned,
+  canPin,
+  onTogglePin,
+}: Readonly<{
+  item: NavItem;
+  count: number;
+  pinned: boolean;
+  canPin: boolean;
+  onTogglePin: () => void;
+}>) {
+  const { t } = useTranslation();
+  const Icon = item.icon;
+  const name = t(item.key);
+  return (
+    <div className="group/row relative">
+      <NavLink to={item.to} end={item.end} className={(s) => cn(rowClass(s), "pr-9")}>
+        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        {count > 0 ? (
+          <>
+            <CountBadge count={count} />
+            <span className="sr-only">{` · ${t("nav.attentionCount", { count })}`}</span>
+          </>
+        ) : null}
+      </NavLink>
+      {pinned || canPin ? (
+        <button
+          type="button"
+          onClick={onTogglePin}
+          aria-pressed={pinned}
+          aria-label={pinned ? t("nav.unpin", { section: name }) : t("nav.pin", { section: name })}
+          title={pinned ? t("nav.unpin", { section: name }) : t("nav.pin", { section: name })}
+          className={cn(
+            "absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md transition-opacity hover:bg-muted focus-visible:opacity-100",
+            pinned
+              ? "text-primary opacity-0 group-hover/row:opacity-100"
+              : "text-muted-foreground opacity-0 group-hover/row:opacity-100",
+            count > 0 && "group-hover/row:bg-card",
+          )}
+        >
+          <Star className={cn("h-3.5 w-3.5", pinned && "fill-current")} aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The open sidebar: brand, "Nuevo" + search, the person's pinned sections, the rest in
+ * collapsible groups, and a one-row footer. A pinned section leaves its group (never shows twice)
+ * and a group left empty disappears; a closed group with something due inside shows a warm dot.
  */
 function SidebarOpen({
   onCollapse,
-  onNew,
   onLeave,
-}: Readonly<{ onCollapse?: () => void; onNew: () => void; onLeave: () => void }>) {
+  onSearch,
+  actions,
+  attention,
+}: Readonly<{
+  onCollapse?: () => void;
+  onLeave: () => void;
+  onSearch: () => void;
+  actions: NavAction[];
+  attention: NavAttention;
+}>) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const needsVerification = user?.emailVerified === false;
   const unseenNews = useHasUnseenReleaseNotes();
+  const pins = usePinnedSections();
+  const groups = useOpenGroups();
+  const pinnedItems = pins.pinned
+    .map((to) => PINNABLE.find((i) => i.to === to))
+    .filter((i): i is NavItem => i !== undefined);
+  const count = (item: NavItem) => attention.countBySection[item.to] ?? 0;
+
   return (
     <>
       <div className="flex items-center gap-2 px-1.5 py-2">
@@ -212,95 +264,148 @@ function SidebarOpen({
         ) : null}
       </div>
 
-      <Button className="mt-2 w-full" onClick={onNew}>
-        <Plus className="h-4 w-4" aria-hidden />
-        {t("transactions.new")}
-      </Button>
+      <div className="mt-2 flex flex-col gap-2">
+        <NewMenu
+          actions={actions}
+          renderTrigger={({ open, toggle, menuId }) => (
+            <button
+              type="button"
+              onClick={toggle}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              aria-controls={open ? menuId : undefined}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("nav.new")}
+              <ChevronDown
+                className={cn("ml-auto h-4 w-4 transition-transform", open && "rotate-180")}
+                aria-hidden
+              />
+            </button>
+          )}
+        />
+        <button
+          type="button"
+          onClick={onSearch}
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Control+K Meta+K"
+          className="flex h-9 w-full items-center gap-2 rounded-lg border bg-background px-2.5 text-sm text-muted-foreground transition-colors hover:border-border2 hover:text-foreground"
+        >
+          <Search className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1 text-left">{t("nav.search")}</span>
+          <kbd className="rounded border bg-surface2 px-1.5 py-0.5 font-mono text-[11px]">
+            {paletteShortcut()}
+          </kbd>
+        </button>
+      </div>
 
-      <nav aria-label={t("nav.menu")} className="mt-1 flex flex-1 flex-col">
-        {GROUPS.map((group) => (
-          <div key={group.key ?? "top"} className="flex flex-col gap-0.5">
-            {group.key ? (
-              <p className="px-2.5 pb-1 pt-4 text-xs font-semibold text-muted-foreground">
-                {t(group.key)}
-              </p>
-            ) : (
-              <span className="pt-3" />
-            )}
-            {group.items.map(({ to, key, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    "relative flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-primary/10 font-semibold text-primary before:absolute before:-left-3 before:bottom-2 before:top-2 before:w-[3px] before:rounded-r before:bg-primary"
-                      : "text-foreground hover:bg-muted",
-                  )
-                }
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {t(key)}
-              </NavLink>
-            ))}
-          </div>
+      <nav aria-label={t("nav.menu")} className="mt-3 flex flex-1 flex-col gap-0.5">
+        <p className="flex items-baseline justify-between px-2.5 pb-1 pt-1 text-xs font-semibold text-muted-foreground">
+          {t("nav.pinned")}
+          <span className="font-normal tabular-nums">
+            {pins.pinned.length}/{MAX_PINNED}
+          </span>
+        </p>
+        <NavLink to={PANEL.to} end className={rowClass}>
+          <PANEL.icon className="h-4 w-4 shrink-0" aria-hidden />
+          {t(PANEL.key)}
+        </NavLink>
+        {pinnedItems.map((item) => (
+          <SectionRow
+            key={item.to}
+            item={item}
+            count={count(item)}
+            pinned
+            canPin
+            onTogglePin={() => pins.toggle(item.to)}
+          />
         ))}
+
+        {GROUPS.map((group) => {
+          const items = group.items.filter((i) => !pins.pinned.includes(i.to));
+          if (items.length === 0) return null;
+          const holdsActive = items.some((i) => isInSection(i, pathname));
+          const open = groups.isOpen(group.key, holdsActive);
+          const due = items.reduce((n, i) => n + count(i), 0);
+          const panelId = `nav-group-${group.key.replace(/\W/g, "-")}`;
+          return (
+            <div key={group.key} className="flex flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={() => groups.toggle(group.key, holdsActive)}
+                aria-expanded={open}
+                aria-controls={panelId}
+                className="mt-2 flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <ChevronRight
+                  className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")}
+                  aria-hidden
+                />
+                {t(group.key)}
+                {!open && due > 0 ? (
+                  <>
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+                    <span className="sr-only">{` · ${t("nav.attentionCount", { count: due })}`}</span>
+                  </>
+                ) : null}
+                {!open ? (
+                  <span className="ml-auto font-normal tabular-nums">{items.length}</span>
+                ) : null}
+              </button>
+              {open ? (
+                <div id={panelId} className="flex flex-col gap-0.5">
+                  {items.map((item) => (
+                    <SectionRow
+                      key={item.to}
+                      item={item}
+                      count={count(item)}
+                      pinned={false}
+                      canPin={!pins.full}
+                      onTogglePin={() => pins.toggle(item.to)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
       </nav>
 
-      <NavLink
-        to={HELP.to}
-        className={({ isActive }) =>
-          cn(
-            "mt-4 flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-            isActive
-              ? "bg-primary/10 font-semibold text-primary"
-              : "text-foreground hover:bg-muted",
-          )
-        }
-      >
-        <CircleHelp className="h-4 w-4 shrink-0" aria-hidden />
-        {t(HELP.key)}
-      </NavLink>
-
-      <NavLink
-        to={SUPPORT.to}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-            isActive
-              ? "bg-primary/10 font-semibold text-primary"
-              : "text-foreground hover:bg-muted",
-          )
-        }
-      >
-        <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden />
-        {t(SUPPORT.key)}
-      </NavLink>
-
-      <NavLink
-        to={WHATS_NEW.to}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-            isActive
-              ? "bg-primary/10 font-semibold text-primary"
-              : "text-foreground hover:bg-muted",
-          )
-        }
-      >
-        <span className="relative">
-          <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
-          {unseenNews ? <AttentionDot className="-right-1 -top-1 h-2 w-2" /> : null}
-        </span>
-        {t(WHATS_NEW.key)}
-        {unseenNews ? <span className="sr-only">{` · ${t("nav.whatsNewUnseen")}`}</span> : null}
-      </NavLink>
+      <div className="mt-4 flex items-center gap-1">
+        <NavLink
+          to={WHATS_NEW.to}
+          title={t(WHATS_NEW.key)}
+          className={({ isActive }) => cn(FOOTER_ICON, isActive && "bg-primary/10 text-primary")}
+        >
+          <WHATS_NEW.icon className="h-4 w-4" aria-hidden />
+          {unseenNews ? <AttentionDot className="right-2.5 top-1.5 h-2 w-2" /> : null}
+          <span className="sr-only">
+            {t(WHATS_NEW.key)}
+            {unseenNews ? ` · ${t("nav.whatsNewUnseen")}` : ""}
+          </span>
+        </NavLink>
+        <NavLink
+          to={HELP.to}
+          title={t(HELP.key)}
+          className={({ isActive }) => cn(FOOTER_ICON, isActive && "bg-primary/10 text-primary")}
+        >
+          <HELP.icon className="h-4 w-4" aria-hidden />
+          <span className="sr-only">{t(HELP.key)}</span>
+        </NavLink>
+        <NavLink
+          to={SUPPORT.to}
+          title={t(SUPPORT.key)}
+          className={({ isActive }) => cn(FOOTER_ICON, isActive && "bg-primary/10 text-primary")}
+        >
+          <SUPPORT.icon className="h-4 w-4" aria-hidden />
+          <span className="sr-only">{t(SUPPORT.key)}</span>
+        </NavLink>
+      </div>
 
       <div className="mt-1 flex items-center gap-1 border-t pt-3">
         <NavLink
-          to="/profile"
+          to={PROFILE.to}
           className={({ isActive }) =>
             cn(
               "flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
@@ -345,9 +450,17 @@ function SidebarOpen({
 /** The contracted sidebar: icons only, each with its own label on hover/focus, "+" on top. */
 function SidebarRail({
   onExpand,
-  onNew,
   onLeave,
-}: Readonly<{ onExpand?: () => void; onNew: () => void; onLeave: () => void }>) {
+  onSearch,
+  actions,
+  attention,
+}: Readonly<{
+  onExpand?: () => void;
+  onLeave: () => void;
+  onSearch: () => void;
+  actions: NavAction[];
+  attention: NavAttention;
+}>) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const needsVerification = user?.emailVerified === false;
@@ -358,6 +471,9 @@ function SidebarRail({
   const newsLabel = unseenNews
     ? `${t(WHATS_NEW.key)} · ${t("nav.whatsNewUnseen")}`
     : t(WHATS_NEW.key);
+  const railGroups = [[PANEL], ...GROUPS.map((g) => g.items)];
+  const activeClass = "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary";
+
   return (
     <>
       <Link
@@ -379,88 +495,98 @@ function SidebarRail({
           <RailTip>{t("nav.expand")}</RailTip>
         </button>
       ) : null}
+      <NewMenu
+        actions={actions}
+        side="right"
+        renderTrigger={({ open, toggle, menuId }) => (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={t("nav.new")}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={open ? menuId : undefined}
+            className={cn(
+              RAIL_BUTTON,
+              "mt-1 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
+            )}
+          >
+            <Plus className={cn("h-5 w-5 transition-transform", open && "rotate-45")} aria-hidden />
+            <RailTip>{t("nav.new")}</RailTip>
+          </button>
+        )}
+      />
       <button
         type="button"
-        onClick={onNew}
-        aria-label={t("transactions.new")}
-        className={cn(
-          RAIL_BUTTON,
-          "mt-1 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-        )}
+        onClick={onSearch}
+        aria-label={t("nav.search")}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
+        className={RAIL_BUTTON}
       >
-        <Plus className="h-5 w-5" aria-hidden />
-        <RailTip>{t("transactions.new")}</RailTip>
+        <Search className="h-[18px] w-[18px]" aria-hidden />
+        <RailTip>{`${t("nav.search")} · ${paletteShortcut()}`}</RailTip>
       </button>
 
       <nav aria-label={t("nav.menu")} className="mt-1 flex flex-col items-center gap-1">
-        {GROUPS.map((group, gi) => (
-          <div key={group.key ?? "top"} className="flex flex-col items-center gap-1">
+        {railGroups.map((items, gi) => (
+          <div key={items[0]?.to ?? gi} className="flex flex-col items-center gap-1">
             {gi > 0 ? <span className="my-1 h-px w-7 bg-border" aria-hidden /> : null}
-            {group.items.map(({ to, key, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                aria-label={t(key)}
-                className={({ isActive }) =>
-                  cn(
-                    RAIL_BUTTON,
-                    isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
-                  )
-                }
-              >
-                <Icon className="h-[18px] w-[18px]" aria-hidden />
-                <RailTip>{t(key)}</RailTip>
-              </NavLink>
-            ))}
+            {items.map(({ to, key, icon: Icon, end }) => {
+              const due = attention.countBySection[to] ?? 0;
+              const label =
+                due > 0 ? `${t(key)} · ${t("nav.attentionCount", { count: due })}` : t(key);
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  aria-label={label}
+                  className={({ isActive }) => cn(RAIL_BUTTON, isActive && activeClass)}
+                >
+                  <span className="relative">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                    {due > 0 ? (
+                      <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-card" />
+                    ) : null}
+                  </span>
+                  <RailTip>{label}</RailTip>
+                </NavLink>
+              );
+            })}
           </div>
         ))}
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-1 border-t pt-3">
         <NavLink
+          to={WHATS_NEW.to}
+          aria-label={newsLabel}
+          className={({ isActive }) => cn(RAIL_BUTTON, isActive && activeClass)}
+        >
+          <span className="relative">
+            <WHATS_NEW.icon className="h-[18px] w-[18px]" aria-hidden />
+            {unseenNews ? <AttentionDot className="-right-1 -top-1 h-2 w-2" /> : null}
+          </span>
+          <RailTip>{newsLabel}</RailTip>
+        </NavLink>
+        <NavLink
           to={HELP.to}
           aria-label={t(HELP.key)}
-          className={({ isActive }) =>
-            cn(
-              RAIL_BUTTON,
-              isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
-            )
-          }
+          className={({ isActive }) => cn(RAIL_BUTTON, isActive && activeClass)}
         >
-          <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
+          <HELP.icon className="h-[18px] w-[18px]" aria-hidden />
           <RailTip>{t(HELP.key)}</RailTip>
         </NavLink>
         <NavLink
           to={SUPPORT.to}
           aria-label={t(SUPPORT.key)}
-          className={({ isActive }) =>
-            cn(
-              RAIL_BUTTON,
-              isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
-            )
-          }
+          className={({ isActive }) => cn(RAIL_BUTTON, isActive && activeClass)}
         >
-          <LifeBuoy className="h-[18px] w-[18px]" aria-hidden />
+          <SUPPORT.icon className="h-[18px] w-[18px]" aria-hidden />
           <RailTip>{t(SUPPORT.key)}</RailTip>
         </NavLink>
-        <NavLink
-          to={WHATS_NEW.to}
-          aria-label={newsLabel}
-          className={({ isActive }) =>
-            cn(
-              RAIL_BUTTON,
-              isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
-            )
-          }
-        >
-          <span className="relative">
-            <Sparkles className="h-[18px] w-[18px]" aria-hidden />
-            {unseenNews ? <AttentionDot className="-right-1 -top-1 h-2 w-2" /> : null}
-          </span>
-          <RailTip>{newsLabel}</RailTip>
-        </NavLink>
-        <NavLink to="/profile" aria-label={profileLabel} className={RAIL_BUTTON}>
+        <NavLink to={PROFILE.to} aria-label={profileLabel} className={RAIL_BUTTON}>
           <UserAvatar
             name={user?.name}
             email={user?.email}
@@ -484,24 +610,104 @@ function SidebarRail({
   );
 }
 
-/** Phone: the bottom tab bar (in thumb reach) and the "Más" sheet with the rest. */
-function PhoneNav({ onNew, onLeave }: Readonly<{ onNew: () => void; onLeave: () => void }>) {
+/** A bottom sheet: the phone's "Más" and "Nuevo". */
+function PhoneSheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+}: Readonly<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  children: ReactNode;
+}>) {
+  return (
+    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="fixed inset-0 z-overlay bg-black/50" />
+        <RadixDialog.Content
+          onInteractOutside={keepOpenOnToast}
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-modal flex max-h-[88dvh] flex-col gap-3 overflow-y-auto rounded-t-2xl border-t bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 focus:outline-none"
+        >
+          <span className="mx-auto h-1 w-9 shrink-0 rounded-full bg-border2" aria-hidden />
+          <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>
+          {children}
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
+  );
+}
+
+/** Phone: the bottom tab bar (in thumb reach), "+" with the actions, and "Más" with the rest. */
+function PhoneNav({
+  onLeave,
+  actions,
+  attention,
+}: Readonly<{ onLeave: () => void; actions: NavAction[]; attention: NavAttention }>) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const needsVerification = user?.emailVerified === false;
   const unseenNews = useHasUnseenReleaseNotes();
-  const moreAttention = needsVerification || unseenNews;
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const inSheet = [...SHEET_ITEMS.map((i) => i.to), "/profile"].some((to) =>
-    pathname.startsWith(to),
+  const [newOpen, setNewOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const sheetPaths = [...PHONE_GROUPS.flatMap((g) => g.items), HELP, SUPPORT, WHATS_NEW, PROFILE];
+  const inSheet = sheetPaths.some((i) => isInSection(i, pathname));
+  const sheetDue = PHONE_GROUPS.flatMap((g) => g.items).some(
+    (i) => (attention.countBySection[i.to] ?? 0) > 0,
   );
+  const moreAttention = needsVerification || unseenNews || sheetDue;
+  const urgent = attention.items[0] ?? null;
+
+  const closeMore = () => {
+    setMoreOpen(false);
+    setQuery("");
+  };
+
+  const q = normalizeQuery(query);
+  const hits = q
+    ? [
+        ...actions
+          .filter((a) => normalizeQuery(`${a.label} ${a.keywords}`).includes(q))
+          .map((a) => ({ id: a.id, label: a.label, icon: a.icon, run: a.run, to: null })),
+        ...PALETTE_DESTINATIONS.filter((i) =>
+          normalizeQuery(`${t(i.key)} ${i.keywords ?? ""}`).includes(q),
+        ).map((i) => ({ id: i.to, label: t(i.key), icon: i.icon, run: null, to: i.to })),
+      ]
+    : [];
 
   const tab = (active: boolean) =>
     cn(
       "flex flex-col items-center gap-0.5 rounded-lg py-1 text-xs sm:text-[11px] transition-colors",
       active ? "font-semibold text-primary" : "text-muted-foreground",
     );
+
+  const footerLink = (item: NavItem, dot: boolean) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      onClick={closeMore}
+      className={({ isActive }) =>
+        cn(
+          "relative flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-[11px] transition-colors",
+          isActive ? "text-primary" : "text-muted-foreground",
+        )
+      }
+    >
+      <span className="relative">
+        {item === PROFILE ? (
+          <UserAvatar name={user?.name} email={user?.email} className="h-5 w-5 text-[10px]" />
+        ) : (
+          <item.icon className="h-5 w-5" aria-hidden />
+        )}
+        {dot ? <AttentionDot className="-right-1 -top-0.5 h-2 w-2" /> : null}
+      </span>
+      {t(item === HELP ? "nav.helpShort" : item.key)}
+    </NavLink>
+  );
 
   return (
     <>
@@ -517,12 +723,16 @@ function PhoneNav({ onNew, onLeave }: Readonly<{ onNew: () => void; onLeave: () 
         ))}
         <button
           type="button"
-          onClick={onNew}
-          aria-label={t("transactions.new")}
+          onClick={() => setNewOpen(true)}
+          aria-label={t("nav.new")}
+          aria-haspopup="dialog"
           className="flex justify-center pb-1"
         >
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md transition-transform duration-150 active:scale-95">
-            <Plus className="h-5 w-5" aria-hidden />
+            <Plus
+              className={cn("h-5 w-5 transition-transform duration-200", newOpen && "rotate-45")}
+              aria-hidden
+            />
           </span>
         </button>
         {TAB_ITEMS.slice(2).map(({ to, key, icon: Icon, end }) => (
@@ -549,88 +759,203 @@ function PhoneNav({ onNew, onLeave }: Readonly<{ onNew: () => void; onLeave: () 
         </button>
       </nav>
 
-      <RadixDialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
-        <RadixDialog.Portal>
-          <RadixDialog.Overlay className="fixed inset-0 z-overlay bg-black/50" />
-          <RadixDialog.Content
-            onInteractOutside={keepOpenOnToast}
-            className="fixed inset-x-0 bottom-0 z-modal flex flex-col gap-3 rounded-t-2xl border-t bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 focus:outline-none"
-          >
-            <span className="mx-auto h-1 w-9 rounded-full bg-border2" aria-hidden />
-            <RadixDialog.Title className="sr-only">{t("nav.moreSections")}</RadixDialog.Title>
-            <div className="grid grid-cols-3 gap-2">
-              {[...SHEET_ITEMS, { to: "/profile", key: "profile.title", icon: UserRound }].map(
-                ({ to, key, icon: Icon }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    onClick={() => setMoreOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        // A two-line label ("Columnas propias") stays centred, and every tile keeps one height.
-                        "flex min-h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-3 text-center text-xs font-medium leading-tight transition-colors",
-                        isActive ? "bg-primary/10 text-primary" : "bg-muted text-foreground",
-                      )
-                    }
-                  >
-                    <span className="relative">
-                      <Icon className="h-5 w-5 text-primary" aria-hidden />
-                      {(to === "/profile" && needsVerification) ||
-                      (to === WHATS_NEW.to && unseenNews) ? (
-                        <AttentionDot className="-right-1 -top-0.5" />
-                      ) : null}
-                    </span>
-                    {t(key)}
-                  </NavLink>
-                ),
-              )}
-            </div>
-            <div className="flex items-center gap-2 border-t pt-3">
-              <UserAvatar
-                name={user?.name}
-                email={user?.email}
-                className="h-8 w-8 text-xs"
-                attention={needsVerification}
-              />
-              <span className="min-w-0 flex-1 truncate text-sm">{user?.name || user?.email}</span>
+      <PhoneSheet open={newOpen} onOpenChange={setNewOpen} title={t("nav.new")}>
+        <p className="text-sm font-semibold">{t("nav.newSheetTitle")}</p>
+        <div className="flex flex-col gap-1">
+          {actions.map((action) => {
+            const Icon = action.icon;
+            return (
               <button
+                key={action.id}
                 type="button"
-                aria-haspopup="dialog"
                 onClick={() => {
-                  setMoreOpen(false);
-                  onLeave();
+                  setNewOpen(false);
+                  action.run();
                 }}
-                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors active:bg-muted"
               >
-                <LogOut className="h-4 w-4" aria-hidden />
-                {t("nav.leave.button")}
+                <span
+                  className={cn(
+                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                    action.urgent ? "bg-accent/15 text-accent" : "bg-primary/10 text-primary",
+                  )}
+                >
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{action.label}</span>
+                  <span
+                    className={cn(
+                      "block truncate text-xs",
+                      action.urgent ? "text-accent" : "text-muted-foreground",
+                    )}
+                  >
+                    {action.hint}
+                  </span>
+                </span>
               </button>
+            );
+          })}
+        </div>
+      </PhoneSheet>
+
+      <PhoneSheet
+        open={moreOpen}
+        onOpenChange={(o) => (o ? setMoreOpen(true) : closeMore())}
+        title={t("nav.moreSections")}
+      >
+        <label className="flex h-11 shrink-0 items-center gap-2 rounded-xl border bg-background px-3">
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label={t("nav.search")}
+            placeholder={t("nav.search")}
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+
+        {q ? (
+          hits.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {t("nav.palette.noResults", { query })}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              {hits.map((hit) => {
+                const Icon = hit.icon;
+                const body = (
+                  <>
+                    <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                    <span className="text-sm font-medium">{hit.label}</span>
+                  </>
+                );
+                const cls =
+                  "flex items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors active:bg-muted";
+                return hit.to ? (
+                  <Link key={hit.id} to={hit.to} onClick={closeMore} className={cls}>
+                    {body}
+                  </Link>
+                ) : (
+                  <button
+                    key={hit.id}
+                    type="button"
+                    onClick={() => {
+                      closeMore();
+                      hit.run?.();
+                    }}
+                    className={cls}
+                  >
+                    {body}
+                  </button>
+                );
+              })}
             </div>
-          </RadixDialog.Content>
-        </RadixDialog.Portal>
-      </RadixDialog.Root>
+          )
+        ) : (
+          <>
+            {urgent ? (
+              <Link
+                to={urgent.href}
+                onClick={closeMore}
+                className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2.5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">
+                    {urgent.kind === "statement"
+                      ? t("dashboard.attention.statement", { account: urgent.label })
+                      : urgent.label}
+                  </span>
+                  <span className="block text-xs text-accent">
+                    {urgent.overdue ? t("nav.overdue") : t("nav.dueSoon")}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-accent" aria-hidden />
+              </Link>
+            ) : null}
+
+            {PHONE_GROUPS.map((group) => (
+              <section key={group.key} aria-label={t(group.key)} className="flex flex-col gap-1.5">
+                <p className="text-xs font-semibold text-muted-foreground">{t(group.key)}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {group.items.map(({ to, key, icon: Icon }) => {
+                    const due = attention.countBySection[to] ?? 0;
+                    return (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        onClick={closeMore}
+                        className={({ isActive }) =>
+                          cn(
+                            // A two-line label ("Columnas propias") stays centred, and every tile keeps one height.
+                            "relative flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-xs font-medium leading-tight transition-colors",
+                            isActive ? "bg-primary/10 text-primary" : "bg-muted text-foreground",
+                          )
+                        }
+                      >
+                        <Icon className="h-5 w-5 text-primary" aria-hidden />
+                        {t(key)}
+                        {due > 0 ? (
+                          <span className="absolute right-1.5 top-1.5">
+                            <CountBadge count={due} />
+                            <span className="sr-only">{` · ${t("nav.attentionCount", { count: due })}`}</span>
+                          </span>
+                        ) : null}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
+
+        <div className="flex items-center border-t pt-2">
+          {footerLink(WHATS_NEW, unseenNews)}
+          {footerLink(HELP, false)}
+          {footerLink(SUPPORT, false)}
+          {footerLink(PROFILE, needsVerification)}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              closeMore();
+              onLeave();
+            }}
+            className="flex flex-1 flex-col items-center gap-1 rounded-lg py-2 text-[11px] text-muted-foreground transition-colors"
+          >
+            <LogOut className="h-5 w-5" aria-hidden />
+            {t("nav.leave.button")}
+          </button>
+        </div>
+      </PhoneSheet>
     </>
   );
 }
 
 /**
  * Signed-in shell. Three forms, by viewport (the stage table in `breakpoints.ts`):
- *  - phone (< `sm`): a top bar with the brand, the bottom tab bar and the "Más" sheet;
+ *  - phone (< `sm`): a top bar with the brand and search, the bottom tab bar, "+" and "Más";
  *  - tablet (`sm` to `lg`): the sidebar as a rail of icons, always;
  *  - from `lg`: the open sidebar, which the user can contract to the rail (remembered).
  * Contracting switches at once — no width animation: it's a frequent gesture, and animating
- * the width would slide the whole page. "Nuevo movimiento" is reachable from every form, so the
- * modal lives here.
+ * the width would slide the whole page. "Nuevo" and the Ctrl K palette are reachable from every
+ * form, so the movement modal and the palette live here.
  */
 export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   const { t } = useTranslation();
   const isTablet = useMediaQuery(minWidth("sm"));
   const isLarge = useMediaQuery(minWidth("lg"));
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [newOpen, setNewOpen] = useState(false);
+  const [newMode, setNewMode] = useState<NewMovementMode | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const rail = !isLarge || collapsed;
   const { pathname } = useLocation();
+  const attention = useNavAttention();
+  const openNew = useCallback((mode: NewMovementMode) => setNewMode(mode), []);
+  const actions = useNavActions(attention.items, openNew);
 
   useEffect(() => {
     globalThis.localStorage?.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
@@ -645,8 +970,20 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   // waits on a download. Not under Vitest: a test that mounts the shell shouldn't import every page.
   useEffect(() => (import.meta.env.MODE === "test" ? undefined : preloadAllPages()), []);
 
-  const openNew = () => setNewOpen(true);
+  // Ctrl K / ⌘K opens the palette from anywhere in the app (and closes it again).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    globalThis.addEventListener("keydown", onKey);
+    return () => globalThis.removeEventListener("keydown", onKey);
+  }, []);
+
   const openLeave = () => setLeaveOpen(true);
+  const openSearch = () => setPaletteOpen(true);
 
   return (
     // `app-shell`: the document itself never scrolls here (only <main> does), so
@@ -667,14 +1004,18 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
             {rail ? (
               <SidebarRail
                 onExpand={isLarge ? () => setCollapsed(false) : undefined}
-                onNew={openNew}
                 onLeave={openLeave}
+                onSearch={openSearch}
+                actions={actions}
+                attention={attention}
               />
             ) : (
               <SidebarOpen
                 onCollapse={() => setCollapsed(true)}
-                onNew={openNew}
                 onLeave={openLeave}
+                onSearch={openSearch}
+                actions={actions}
+                attention={attention}
               />
             )}
           </aside>
@@ -686,6 +1027,15 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
               <Link to="/" aria-label={t("nav.goToDashboard")} className={BRAND_LINK}>
                 <BrandLogo className="h-9" title={t("brand.name")} />
               </Link>
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label={t("nav.search")}
+                aria-haspopup="dialog"
+                className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors active:bg-muted"
+              >
+                <Search className="h-5 w-5" aria-hidden />
+              </button>
             </header>
           )}
           <main
@@ -698,8 +1048,20 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
           </main>
         </div>
 
-        {isTablet ? null : <PhoneNav onNew={openNew} onLeave={openLeave} />}
-        <TransactionCreateModal open={newOpen} onOpenChange={setNewOpen} />
+        {isTablet ? null : <PhoneNav onLeave={openLeave} actions={actions} attention={attention} />}
+        <CommandPalette
+          open={paletteOpen}
+          onOpenChange={setPaletteOpen}
+          actions={actions}
+          attention={attention.items}
+        />
+        <TransactionCreateModal
+          open={newMode !== null}
+          onOpenChange={(o) => {
+            if (!o) setNewMode(null);
+          }}
+          initialMode={newMode === "TRANSFER" ? "TRANSFER" : undefined}
+        />
         <LeaveDialog open={leaveOpen} onOpenChange={setLeaveOpen} />
       </div>
     </HelpPanelProvider>

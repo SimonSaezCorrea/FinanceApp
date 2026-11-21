@@ -115,7 +115,8 @@
       "commitments": "Compromisos",
       "goals": "Metas",
       "indicators": "Indicadores",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "goalsAndIndicators": "Metas e indicadores"
     },
     "more": "Más",
     "moreSections": "Más secciones",
@@ -135,7 +136,44 @@
     },
     "support": "Ayuda y sugerencias",
     "help": "Cómo usar mifik",
-    "helpUnseen": "guía sin ver"
+    "helpUnseen": "guía sin ver",
+    "new": "Nuevo",
+    "newSheetTitle": "¿Qué quieres registrar?",
+    "search": "Buscar o ir a…",
+    "pinned": "Fijados",
+    "pin": "Fijar {{section}} arriba",
+    "unpin": "Quitar {{section}} de fijados",
+    "attentionCount_one": "{{count}} requiere atención",
+    "attentionCount_other": "{{count}} requieren atención",
+    "helpShort": "Guía",
+    "overdue": "Vencido · tócalo para resolverlo",
+    "dueSoon": "Vence pronto · tócalo para resolverlo",
+    "actions": {
+      "movement": "Movimiento",
+      "movementHint": "Un gasto o un ingreso",
+      "transfer": "Traspaso",
+      "transferHint": "Entre tus cuentas",
+      "payStatement": "Pagar facturación",
+      "payStatementHint": "De una tarjeta de crédito",
+      "import": "Importar cartola",
+      "importHint": "Desde el Excel o CSV de tu banco",
+      "fromTemplate": "Desde plantilla",
+      "fromTemplateHint": "Un movimiento que repites"
+    },
+    "palette": {
+      "title": "Buscar o ir a",
+      "placeholder": "Busca una sección, una acción o una guía",
+      "today": "Para hoy",
+      "actions": "Acciones",
+      "goTo": "Ir a",
+      "guides": "Guías",
+      "guide": "Guía: {{section}}",
+      "guideWords": "guia ayuda como help",
+      "noResults": "Nada coincide con «{{query}}».",
+      "hintMove": "moverte",
+      "hintOpen": "abrir",
+      "hintClose": "cerrar"
+    }
   },
   "theme": {
     "label": "Tema",
