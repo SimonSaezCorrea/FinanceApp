@@ -1,0 +1,152 @@
+{
+  "accounts/billing": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "accounts/list": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "custom-fields/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "dashboard/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "debts/list": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "exchange-rates/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "import/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "installments/list": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "profile/preferences": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "recurring/list": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "savings/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "support/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "templates/overview": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "transactions/list": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  },
+  "transactions/new": {
+    "desktop": {
+      "width": 1280,
+      "height": 800
+    },
+    "phone": {
+      "width": 780,
+      "height": 1688
+    }
+  }
+}
