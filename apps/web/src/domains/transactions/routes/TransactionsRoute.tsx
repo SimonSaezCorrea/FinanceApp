@@ -255,6 +255,7 @@ export function TransactionsRoute() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        help="transactions"
         title={t("transactions.title")}
         description={periodLabel}
         actions={

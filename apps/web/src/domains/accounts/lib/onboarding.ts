@@ -1,4 +1,5 @@
 import type { accounts } from "@finance/contracts";
+import type { HelpScreen } from "@finance/help";
 
 /**
  * A new account starts with only its cash account (created with the user). Until there is
@@ -33,3 +34,10 @@ export function firstStepsDone(input: {
 export function nextFirstStep(done: FirstStepsDone): FirstStep | null {
   return FIRST_STEPS.find((step) => !done[step]) ?? null;
 }
+
+/** Where each step's "Cómo funciona" opens the usage guide (spec 043). */
+export const FIRST_STEP_HELP: Record<FirstStep, HelpScreen> = {
+  account: "accounts",
+  movement: "transactions",
+  wallet: "dashboard.wallet",
+};

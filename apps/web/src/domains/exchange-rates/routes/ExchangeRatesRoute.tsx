@@ -15,6 +15,7 @@ import { CurrencyList } from "../components/CurrencyList";
 import { summarize } from "../lib/currencySummary";
 import { RateSeriesPanel } from "../components/RateSeriesPanel";
 import { useExchangeRates } from "../hooks/useExchangeRates";
+import { HelpButton } from "../../help/components/HelpButton";
 import { daysBefore, localDay } from "../lib/day";
 
 type Range = "7d" | "30d" | "90d" | "6m" | "1y" | "ytd" | "custom";
@@ -227,7 +228,10 @@ export function ExchangeRatesRoute() {
     return (
       <div ref={shellRef} className="flex items-start gap-8">
         <aside className="flex w-64 shrink-0 flex-col gap-1">
-          <h1 className="px-1 text-2xl font-semibold tracking-tight">{t("exchangeRates.title")}</h1>
+          <div className="flex items-center gap-1 px-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("exchangeRates.title")}</h1>
+            <HelpButton screen="exchange-rates" />
+          </div>
           <p className="mb-3 px-1 text-sm text-muted-foreground">{t("exchangeRates.subtitle")}</p>
           <nav aria-label={t("exchangeRates.picker.label")}>{list}</nav>
         </aside>
@@ -251,7 +255,10 @@ export function ExchangeRatesRoute() {
   return (
     <div ref={shellRef} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="text-sm text-muted-foreground">{t("exchangeRates.title")}</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-sm text-muted-foreground">{t("exchangeRates.title")}</h1>
+          <HelpButton screen="exchange-rates" />
+        </div>
         <button
           type="button"
           aria-expanded={menuOpen}

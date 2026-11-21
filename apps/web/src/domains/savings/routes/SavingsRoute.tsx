@@ -369,6 +369,7 @@ export function SavingsRoute() {
   return (
     <div ref={shellRef} className="flex flex-col gap-6">
       <PageHeader
+        help="savings"
         title={t("savings.title")}
         description={
           // Reserved while loading: the subtitle landing late grew the header a line and pushed

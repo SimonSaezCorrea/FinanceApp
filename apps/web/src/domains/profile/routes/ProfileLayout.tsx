@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation, useMatch } from "react-router";
 
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { PROFILE_PANES_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
+import { HelpButton } from "../../help/components/HelpButton";
 import { ProfileIdentity } from "../components/ProfileIdentity";
 import { ProfileSectionNav } from "../components/ProfileSectionNav";
 import { ProfileSummary } from "../components/ProfileSummary";
@@ -62,9 +63,12 @@ export function ProfileLayout() {
         </div>
       ) : atStart ? (
         <div className="flex flex-col gap-6">
-          <h1 tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
-            {t("profile.title")}
-          </h1>
+          <div className="flex items-center gap-1">
+            <h1 tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
+              {t("profile.title")}
+            </h1>
+            <HelpButton screen="profile" />
+          </div>
           <ProfileIdentity variant="full" />
           <ProfileSummary showQuickSettings={false} />
           <ProfileSectionNav variant="list" statuses={statuses} />

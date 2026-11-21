@@ -65,6 +65,9 @@ export const SupportRoute = lazy(() =>
     default: m.SupportRoute,
   })),
 );
+export const HelpRoute = lazy(() =>
+  import("../domains/help/routes/HelpRoute").then((m) => ({ default: m.HelpRoute })),
+);
 export const PrivacyPolicyRoute = lazy(() =>
   import("../domains/legal/routes/PrivacyPolicyRoute").then((m) => ({
     default: m.PrivacyPolicyRoute,

@@ -43,6 +43,7 @@ import { AccountVisualCard } from "../../accounts/components/AccountVisualCard";
 import { CardTileSkeleton } from "../../accounts/components/CardTileSkeleton";
 import { useWallet, useWalletMutations } from "../hooks/useWallet";
 import { WALLET_MAX } from "../lib/walletDraft";
+import { HelpButton } from "../../help/components/HelpButton";
 import { WalletAddModal } from "./WalletAddModal";
 
 // `[&>*]:max-w-md` caps each CELL: AccountVisualCard no longer caps itself (the
@@ -121,7 +122,10 @@ export function WalletCards({
   return (
     <div className={cn("flex flex-col gap-3", fill && "min-h-0 flex-1")}>
       <div className="flex h-8 shrink-0 items-center justify-between">
-        <span className="text-sm font-medium text-muted-foreground">{t("dashboard.wallet")}</span>
+        <span className="flex items-center gap-0.5">
+          <span className="text-sm font-medium text-muted-foreground">{t("dashboard.wallet")}</span>
+          <HelpButton screen="dashboard.wallet" className="h-8 w-8" />
+        </span>
         {/* Height reserved above so this button's arrival doesn't push the grid
             down. Hidden while loading: whether it belongs depends on whether the
             wallet turns out to have anything pinned. */}

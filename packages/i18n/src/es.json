@@ -133,7 +133,9 @@
       "logout": "Cerrar sesión",
       "logoutHint": "Sales de tu cuenta en este dispositivo."
     },
-    "support": "Ayuda y sugerencias"
+    "support": "Ayuda y sugerencias",
+    "help": "Cómo usar mifik",
+    "helpUnseen": "guía sin ver"
   },
   "theme": {
     "label": "Tema",
@@ -2750,7 +2752,8 @@
         "theme": "Tema",
         "hideBalances": "Ocultar saldos",
         "mfaEnabled": "Verificación en dos pasos",
-        "memberSinceYear": "Miembro desde"
+        "memberSinceYear": "Miembro desde",
+        "helpSeen": "Guías de uso vistas"
       }
     }
   },
@@ -3419,6 +3422,49 @@
       "profile_privacy": "Datos y privacidad",
       "whats-new": "Novedades",
       "other": "Otra parte / no sé"
+    },
+    "helpLink": "¿Buscas cómo se hace algo? Revisa Cómo usar mifik."
+  },
+  "help": {
+    "title": "Cómo usar mifik",
+    "subtitle": "Una guía por cada sección de la app: para qué sirve, qué ves y cómo se hace.",
+    "button": "Cómo funciona {{section}}",
+    "unseen": "guía sin ver",
+    "goToSection": "Ir a {{section}}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "back": "Volver",
+    "contents": "En esta página",
+    "close": "Cerrar la guía",
+    "loadError": "No pudimos cargar esta guía.",
+    "retry": "Reintentar",
+    "openFull": "Abrir en pantalla completa",
+    "groups": {
+      "main": "Inicio",
+      "money": "Tu dinero",
+      "commitments": "Compromisos",
+      "goals": "Metas",
+      "indicators": "Indicadores",
+      "settings": "Configuración",
+      "account": "Tu cuenta"
+    },
+    "sections": {
+      "dashboard": "Panel",
+      "accounts": "Cuentas",
+      "transactions": "Movimientos",
+      "import": "Importar",
+      "installments": "Cuotas",
+      "debts": "Deudas",
+      "recurring": "Gastos fijos",
+      "savings": "Ahorros",
+      "exchange-rates": "Tipos de cambio",
+      "custom-fields": "Columnas propias",
+      "templates": "Plantillas",
+      "profile": "Perfil",
+      "support": "Ayuda y sugerencias"
+    },
+    "firstSteps": {
+      "howItWorks": "Cómo funciona"
     }
   }
 }

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
+import type { HelpScreen } from "@finance/help";
 import { cn } from "@finance/ui/src/shared/lib/cn";
+
+import { HelpButton } from "../../domains/help/components/HelpButton";
 
 interface PageHeaderProps {
   title: string;
@@ -8,10 +11,12 @@ interface PageHeaderProps {
    *  keeps the header from growing a row when the real subtitle lands. */
   description?: ReactNode;
   actions?: ReactNode;
+  /** The screen whose guide its "?" opens (spec 043), shown beside the title. */
+  help?: HelpScreen;
   className?: string;
 }
 
-export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, help, className }: PageHeaderProps) {
   return (
     // No margin of its own: every caller already places this in a `gap-*`
     // flex column alongside its next section — a hardcoded `mb-6` here used
@@ -25,7 +30,10 @@ export function PageHeader({ title, description, actions, className }: PageHeade
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {help ? <HelpButton screen={help} /> : null}
+        </div>
         {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

@@ -311,6 +311,7 @@ export function InstallmentsRoute() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        help="installments"
         title={t("installments.title")}
         description={
           // Reserved while loading, so the count landing late doesn't push the page down.

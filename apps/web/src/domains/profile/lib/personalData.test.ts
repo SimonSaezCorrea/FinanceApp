@@ -39,6 +39,7 @@ function sample(): PersonalData {
       mfaRecoveryCodesRemaining: 8,
       emailVerified: true,
       onboardingClosed: true,
+      helpSeen: ["debts", "savings"],
     },
     emails: [
       {
@@ -188,6 +189,7 @@ describe("personalSheets", () => {
     expect(rows.get(i18n.t("profile.export.fields.identifierType"))).toBe("RUT");
     expect(rows.get(i18n.t("profile.export.fields.mfaEnabled"))).toBe(i18n.t("profile.export.yes"));
     expect(rows.get(i18n.t("profile.export.fields.extraCurrencies"))).toBe("USD");
+    expect(rows.get(i18n.t("profile.export.fields.helpSeen"))).toBe("debts, savings");
 
     const emails = workbook.getWorksheet(i18n.t("profile.export.sheets.emails"))!;
     expect(emails.getRow(2).getCell(2).value).toBe(i18n.t("profile.emails.status.PRIMARY"));

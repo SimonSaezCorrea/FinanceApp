@@ -111,6 +111,7 @@ export function AccountsRoute() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
+        help="accounts"
         title={t("accounts.title")}
         description={
           // Reserved while loading: without it the header grows a line the moment

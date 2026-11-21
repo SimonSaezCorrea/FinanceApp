@@ -44,6 +44,7 @@ import { useElementWidth } from "../shared/lib/useElementWidth";
 import { useMediaQuery } from "@finance/ui/src/shared/lib/useMediaQuery";
 import { Card } from "../shared/ui/card";
 import { Segmented } from "../shared/ui/segmented";
+import { HelpButton } from "../domains/help/components/HelpButton";
 import { ErrorState } from "../shared/ui/states";
 
 /** Content width from which the Panel gets its two-column desktop layout, and below which it
@@ -198,9 +199,12 @@ export function DashboardPage() {
     >
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {firstName ? t("dashboard.greeting", { name: firstName }) : t("dashboard.title")}
-          </h1>
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {firstName ? t("dashboard.greeting", { name: firstName }) : t("dashboard.title")}
+            </h1>
+            <HelpButton screen="dashboard" />
+          </div>
           {/* first-letter only: `capitalize` would give "Martes, 6 De Octubre". */}
           <p className="mt-0.5 text-sm text-muted-foreground first-letter:uppercase">
             {now.toLocaleDateString(i18n.language, {

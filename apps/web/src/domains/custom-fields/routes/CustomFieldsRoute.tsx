@@ -140,6 +140,7 @@ export function CustomFieldsRoute() {
     <div ref={measure} className="flex flex-col gap-6">
       {detailScreen ? null : (
         <PageHeader
+          help="custom-fields"
           title={t("customFields.title")}
           description={t("customFields.subtitle")}
           actions={

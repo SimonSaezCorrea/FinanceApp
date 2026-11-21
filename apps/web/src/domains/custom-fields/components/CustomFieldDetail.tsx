@@ -12,6 +12,7 @@ import { FormNotice } from "../../../shared/ui/form";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
 import { useFieldSummary } from "../hooks/useCustomFields";
 import { ValueRowsSkeleton } from "./CustomFieldsSkeleton";
+import { HelpButton } from "../../help/components/HelpButton";
 import { displayValue } from "../lib/fieldValues";
 
 interface Props {
@@ -163,9 +164,15 @@ export function CustomFieldDetail({
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h2 className={cn("truncate font-bold", asScreen ? "text-2xl" : "text-xl")} tabIndex={-1}>
-            {field.name}
-          </h2>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2
+              className={cn("truncate font-bold", asScreen ? "text-2xl" : "text-xl")}
+              tabIndex={-1}
+            >
+              {field.name}
+            </h2>
+            <HelpButton screen="custom-fields.detail" />
+          </div>
           <p className="text-sm text-muted-foreground">
             {scopeSentence(field, accounts, t, locale)}
             {defaultText ? ` ${t("customFields.scopeText.default", { value: defaultText })}` : null}

@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   LifeBuoy,
+  CircleHelp,
   Upload,
   UserRound,
   Wallet,
@@ -32,6 +33,7 @@ import { useAuth } from "../domains/auth/hooks/useAuth";
 import { ThemeSync } from "../domains/profile/components/ThemeSync";
 import { useHasUnseenReleaseNotes } from "../domains/release-notes/hooks/useReleaseNotes";
 import { TransactionCreateModal } from "../domains/transactions/components/TransactionCreateModal";
+import { HelpPanelProvider } from "../domains/help/hooks/useHelpPanel";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { getInitials } from "../shared/lib/initials";
 import { LeaveDialog } from "./LeaveDialog";
@@ -67,6 +69,8 @@ const SAVINGS: NavItem = { to: "/savings", key: "savings.title", icon: PiggyBank
  * dot while there is a deploy the account hasn't seen. */
 const WHATS_NEW: NavItem = { to: "/whats-new", key: "nav.whatsNew", icon: Sparkles };
 const SUPPORT: NavItem = { to: "/support", key: "nav.support", icon: LifeBuoy };
+/** "Cómo usar mifik" (spec 043): the usage guide, above "Ayuda y sugerencias". */
+const HELP: NavItem = { to: "/help", key: "nav.help", icon: CircleHelp };
 const EXCHANGE_RATES: NavItem = {
   to: "/exchange-rates",
   key: "nav.exchangeRates",
@@ -97,8 +101,19 @@ const SHEET_ITEMS: NavItem[] = [
   EXCHANGE_RATES,
   CUSTOM_FIELDS,
   TEMPLATES,
+  HELP,
   SUPPORT,
   WHATS_NEW,
+];
+
+/** Every destination of the shell, for the usage guide's coverage check (spec 043). */
+// eslint-disable-next-line react-refresh/only-export-components -- read by the guide's coverage test only
+export const NAV_DESTINATIONS: string[] = [
+  ...GROUPS.flatMap((g) => g.items.map((i) => i.to)),
+  HELP.to,
+  SUPPORT.to,
+  WHATS_NEW.to,
+  "/profile",
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "finance.sidebarCollapsed";
@@ -235,10 +250,25 @@ function SidebarOpen({
       </nav>
 
       <NavLink
-        to={SUPPORT.to}
+        to={HELP.to}
         className={({ isActive }) =>
           cn(
             "mt-4 flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+            isActive
+              ? "bg-primary/10 font-semibold text-primary"
+              : "text-foreground hover:bg-muted",
+          )
+        }
+      >
+        <CircleHelp className="h-4 w-4 shrink-0" aria-hidden />
+        {t(HELP.key)}
+      </NavLink>
+
+      <NavLink
+        to={SUPPORT.to}
+        className={({ isActive }) =>
+          cn(
+            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
             isActive
               ? "bg-primary/10 font-semibold text-primary"
               : "text-foreground hover:bg-muted",
@@ -388,6 +418,19 @@ function SidebarRail({
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-1 border-t pt-3">
+        <NavLink
+          to={HELP.to}
+          aria-label={t(HELP.key)}
+          className={({ isActive }) =>
+            cn(
+              RAIL_BUTTON,
+              isActive && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
+            )
+          }
+        >
+          <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
+          <RailTip>{t(HELP.key)}</RailTip>
+        </NavLink>
         <NavLink
           to={SUPPORT.to}
           aria-label={t(SUPPORT.key)}
@@ -608,55 +651,57 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     // `app-shell`: the document itself never scrolls here (only <main> does), so
     // `styles/index.css` drops the page-scrollbar gutter for it.
-    <div className="app-shell flex h-dvh overflow-hidden">
-      <ThemeSync />
-      {isTablet ? (
-        <aside
-          className={cn(
-            "relative z-20 flex h-full shrink-0 flex-col border-r bg-card",
-            // The rail can't scroll: overflow would clip its labels, which stick out to the right.
-            rail
-              ? "w-[4.5rem] items-center gap-1 px-2 py-3"
-              : "scrollbar-thin w-60 overflow-y-auto p-3",
-          )}
-        >
-          {rail ? (
-            <SidebarRail
-              onExpand={isLarge ? () => setCollapsed(false) : undefined}
-              onNew={openNew}
-              onLeave={openLeave}
-            />
-          ) : (
-            <SidebarOpen
-              onCollapse={() => setCollapsed(true)}
-              onNew={openNew}
-              onLeave={openLeave}
-            />
-          )}
-        </aside>
-      ) : null}
+    <HelpPanelProvider>
+      <div className="app-shell flex h-dvh overflow-hidden">
+        <ThemeSync />
+        {isTablet ? (
+          <aside
+            className={cn(
+              "relative z-20 flex h-full shrink-0 flex-col border-r bg-card",
+              // The rail can't scroll: overflow would clip its labels, which stick out to the right.
+              rail
+                ? "w-[4.5rem] items-center gap-1 px-2 py-3"
+                : "scrollbar-thin w-60 overflow-y-auto p-3",
+            )}
+          >
+            {rail ? (
+              <SidebarRail
+                onExpand={isLarge ? () => setCollapsed(false) : undefined}
+                onNew={openNew}
+                onLeave={openLeave}
+              />
+            ) : (
+              <SidebarOpen
+                onCollapse={() => setCollapsed(true)}
+                onNew={openNew}
+                onLeave={openLeave}
+              />
+            )}
+          </aside>
+        ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {isTablet ? null : (
-          <header className="flex shrink-0 items-center gap-2 border-b bg-card px-4 py-3">
-            <Link to="/" aria-label={t("nav.goToDashboard")} className={BRAND_LINK}>
-              <BrandLogo className="h-9" title={t("brand.name")} />
-            </Link>
-          </header>
-        )}
-        <main
-          className={cn(
-            "scrollbar-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
-            !isTablet && "pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))]",
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {isTablet ? null : (
+            <header className="flex shrink-0 items-center gap-2 border-b bg-card px-4 py-3">
+              <Link to="/" aria-label={t("nav.goToDashboard")} className={BRAND_LINK}>
+                <BrandLogo className="h-9" title={t("brand.name")} />
+              </Link>
+            </header>
           )}
-        >
-          <div className="container py-6">{children}</div>
-        </main>
+          <main
+            className={cn(
+              "scrollbar-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden",
+              !isTablet && "pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))]",
+            )}
+          >
+            <div className="container py-6">{children}</div>
+          </main>
+        </div>
+
+        {isTablet ? null : <PhoneNav onNew={openNew} onLeave={openLeave} />}
+        <TransactionCreateModal open={newOpen} onOpenChange={setNewOpen} />
+        <LeaveDialog open={leaveOpen} onOpenChange={setLeaveOpen} />
       </div>
-
-      {isTablet ? null : <PhoneNav onNew={openNew} onLeave={openLeave} />}
-      <TransactionCreateModal open={newOpen} onOpenChange={setNewOpen} />
-      <LeaveDialog open={leaveOpen} onOpenChange={setLeaveOpen} />
-    </div>
+    </HelpPanelProvider>
   );
 }

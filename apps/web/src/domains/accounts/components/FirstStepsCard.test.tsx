@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import i18n from "../../../i18n";
+import { HelpPanelContext } from "../../help/hooks/helpPanelContext";
 import { FirstStepsCard } from "./FirstStepsCard";
 
 function renderCard(done: { account: boolean; movement: boolean; wallet: boolean }) {
@@ -38,5 +39,26 @@ describe("FirstStepsCard", () => {
       </MemoryRouter>,
     );
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("FirstStepsCard — how it works (spec 043)", () => {
+  it.each([
+    [{ account: false, movement: false, wallet: false }, "accounts"],
+    [{ account: true, movement: false, wallet: false }, "transactions"],
+    [{ account: true, movement: true, wallet: false }, "dashboard.wallet"],
+  ] as const)("the pending step opens its guide (%o → %s)", (done, screenKey) => {
+    const openHelp = vi.fn();
+    render(
+      <HelpPanelContext.Provider value={{ openHelp, isSeen: () => true, markSeen: vi.fn() }}>
+        <MemoryRouter>
+          <FirstStepsCard done={done} actions={{}} />
+        </MemoryRouter>
+      </HelpPanelContext.Provider>,
+    );
+    const buttons = screen.getAllByRole("button", { name: i18n.t("help.firstSteps.howItWorks") });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+    expect(openHelp).toHaveBeenCalledWith(screenKey);
   });
 });

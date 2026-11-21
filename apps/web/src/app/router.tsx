@@ -12,6 +12,7 @@ import {
   DashboardPage,
   DebtsRoute,
   ExchangeRatesRoute,
+  HelpRoute,
   ImportRoute,
   InstallmentsRoute,
   NotFoundPage,
@@ -105,6 +106,17 @@ export const router = createBrowserRouter([
             path: "/whats-new",
             element: <ReleaseNotesRoute />,
             handle: handle({ title: "releaseNotes.title" }),
+          },
+          {
+            // Cómo usar mifik (spec 043): the usage guide, one page per section.
+            path: "/help",
+            element: <HelpRoute />,
+            handle: handle({ title: "nav.help" }),
+          },
+          {
+            path: "/help/:section",
+            element: <HelpRoute />,
+            handle: handle({ title: "nav.help" }),
           },
           {
             // Ayuda y sugerencias (specs/042): write to the team and follow what was sent.

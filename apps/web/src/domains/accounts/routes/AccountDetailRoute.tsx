@@ -47,6 +47,7 @@ import { ACCOUNT_ICON } from "../components/accountVisuals";
 import { hasCardsAside } from "../lib/detailLayout";
 import { useAccount, useAccountMutations, useAccounts } from "../hooks/useAccounts";
 import { DeleteAccountConfirm } from "../components/DeleteAccountConfirm";
+import { HelpButton } from "../../help/components/HelpButton";
 import { useCardMutations } from "../hooks/useCards";
 
 export function AccountDetailRoute({ editing = false }: Readonly<{ editing?: boolean }>) {
@@ -171,6 +172,10 @@ export function AccountDetailRoute({ editing = false }: Readonly<{ editing?: boo
                   >
                     {t(`accounts.status.${acc.status}`)}
                   </Badge>
+                  <HelpButton
+                    screen={editing ? "accounts.edit" : `accounts.detail.${activeTab}`}
+                    className="-my-1"
+                  />
                 </h1>
                 <p className="text-sm text-muted-foreground">
                   {t(`accounts.type.${acc.type}`)} · {acc.currency}

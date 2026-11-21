@@ -181,6 +181,8 @@ export function personalSheets(data: PersonalData, t: TFunction) {
       [field("locale"), u.locale],
       [field("theme"), u.theme],
       [field("hideBalances"), yesNo(u.hideBalances)],
+      // The usage-guide sections already opened (spec 043).
+      [field("helpSeen"), (u.helpSeen ?? []).join(", ")],
       [field("mfaEnabled"), yesNo(u.mfaEnabled)],
       [field("memberSinceYear"), u.memberSinceYear],
     ];

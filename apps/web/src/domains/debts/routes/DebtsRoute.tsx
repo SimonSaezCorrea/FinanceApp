@@ -315,6 +315,7 @@ export function DebtsRoute() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        help="debts"
         title={t("debts.title")}
         description={subtitle}
         actions={

@@ -220,6 +220,7 @@ export function RecurringRoute() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        help="recurring"
         title={t("recurring.title")}
         description={subtitle}
         actions={

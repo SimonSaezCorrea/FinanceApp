@@ -1,4 +1,4 @@
-import { Check, Plus, Upload, X } from "lucide-react";
+import { Check, CircleHelp, Plus, Upload, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -7,7 +7,14 @@ import { cn } from "@finance/ui/src/shared/lib/cn";
 import { Button } from "@finance/ui/src/shared/ui/button";
 import { buttonClasses } from "@finance/ui/src/shared/ui/button-classes";
 
-import { FIRST_STEPS, type FirstStep, type FirstStepsDone, nextFirstStep } from "../lib/onboarding";
+import { useHelpPanel } from "../../help/hooks/helpPanelContext";
+import {
+  FIRST_STEP_HELP,
+  FIRST_STEPS,
+  type FirstStep,
+  type FirstStepsDone,
+  nextFirstStep,
+} from "../lib/onboarding";
 
 /**
  * The guided first steps (2026-10-11): create an account → record a movement → build the wallet.
@@ -29,6 +36,7 @@ export function FirstStepsCard({
   className?: string;
 }>) {
   const { t } = useTranslation();
+  const { openHelp } = useHelpPanel();
   const current = nextFirstStep(done);
   if (current === null) return null;
   const completed = FIRST_STEPS.filter((step) => done[step]).length;
@@ -125,6 +133,10 @@ export function FirstStepsCard({
             {t("accounts.onboarding.import")}
           </Link>
         ) : null}
+        <Button variant="ghost" onClick={() => openHelp(FIRST_STEP_HELP[current])}>
+          <CircleHelp className="size-4" aria-hidden />
+          {t("help.firstSteps.howItWorks")}
+        </Button>
       </div>
     </section>
   );

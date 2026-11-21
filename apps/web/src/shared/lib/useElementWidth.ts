@@ -90,3 +90,5 @@ export const TEMPLATES_PANES_MIN_WIDTH = 820;
 export const RELEASE_NOTES_PANES_MIN_WIDTH = 720;
 /** Ayuda y sugerencias (specs/042): "Mis mensajes" beside the form from this width of the page. */
 export const SUPPORT_PANES_MIN_WIDTH = 760;
+/** Cómo usar mifik (spec 043): the index of sections beside the open guide from this width. */
+export const HELP_PANES_MIN_WIDTH = 720;

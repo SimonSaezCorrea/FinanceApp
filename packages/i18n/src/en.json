@@ -133,7 +133,9 @@
       "logout": "Sign out",
       "logoutHint": "Signs you out on this device."
     },
-    "support": "Help and feedback"
+    "support": "Help and feedback",
+    "help": "How to use mifik",
+    "helpUnseen": "unread guide"
   },
   "theme": {
     "label": "Theme",
@@ -1758,7 +1760,7 @@
           "currency": "Currency",
           "openedAt": "Date",
           "dueAt": "Due date",
-          "installments": "Instalments",
+          "installments": "Installments",
           "frequency": "Frequency",
           "every": "Every",
           "account": "Linked account",
@@ -1775,7 +1777,7 @@
           "title": "Description",
           "startDate": "Purchase date",
           "totalPrincipal": "Total amount",
-          "installments": "Instalments",
+          "installments": "Installments",
           "currency": "Currency",
           "frequency": "Frequency",
           "every": "Every",
@@ -2750,7 +2752,8 @@
         "theme": "Theme",
         "hideBalances": "Hide balances",
         "mfaEnabled": "Two-step verification",
-        "memberSinceYear": "Member since"
+        "memberSinceYear": "Member since",
+        "helpSeen": "Usage guides seen"
       }
     }
   },
@@ -3389,7 +3392,7 @@
       "import": "Import",
       "import_statement": "Bank statement",
       "import_template": "Template",
-      "installments": "Instalments",
+      "installments": "Installments",
       "installments_list": "Plan list",
       "installments_form": "Creating or editing a plan",
       "installments_pay": "Paying an instalment",
@@ -3419,6 +3422,49 @@
       "profile_privacy": "Data and privacy",
       "whats-new": "What's new",
       "other": "Somewhere else / not sure"
+    },
+    "helpLink": "Looking for how to do something? See How to use mifik."
+  },
+  "help": {
+    "title": "How to use mifik",
+    "subtitle": "One guide per section of the app: what it is for, what you see and how to do things.",
+    "button": "How {{section}} works",
+    "unseen": "unread guide",
+    "goToSection": "Go to {{section}}",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back",
+    "contents": "On this page",
+    "close": "Close the guide",
+    "loadError": "We could not load this guide.",
+    "retry": "Try again",
+    "openFull": "Open full screen",
+    "groups": {
+      "main": "Home",
+      "money": "Your money",
+      "commitments": "Commitments",
+      "goals": "Goals",
+      "indicators": "Indicators",
+      "settings": "Settings",
+      "account": "Your account"
+    },
+    "sections": {
+      "dashboard": "Dashboard",
+      "accounts": "Accounts",
+      "transactions": "Transactions",
+      "import": "Import",
+      "installments": "Installments",
+      "debts": "Debts",
+      "recurring": "Fixed expenses",
+      "savings": "Savings",
+      "exchange-rates": "Exchange rates",
+      "custom-fields": "Custom columns",
+      "templates": "Templates",
+      "profile": "Profile",
+      "support": "Help and feedback"
+    },
+    "firstSteps": {
+      "howItWorks": "How it works"
     }
   }
 }

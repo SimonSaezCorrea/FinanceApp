@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import type { support } from "@finance/contracts";
@@ -151,7 +151,17 @@ export function SupportRoute() {
 
   return (
     <div ref={ref} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <PageHeader title={t("support.title")} description={withBrand(t("support.subtitle"))} />
+      <PageHeader
+        help="support"
+        title={t("support.title")}
+        description={withBrand(t("support.subtitle"))}
+      />
+      <Link
+        to="/help"
+        className="-mt-3 self-start text-sm text-primary underline-offset-4 hover:underline"
+      >
+        {withBrand(t("support.helpLink"))}
+      </Link>
       {wide ? (
         <div className="grid grid-cols-[minmax(0,18rem)_minmax(0,1fr)] items-start gap-6">
           {mine}

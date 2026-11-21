@@ -133,7 +133,11 @@ export function ImportRoute() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("import.title")} description={t("import.pageDescription")} />
+      <PageHeader
+        help="import"
+        title={t("import.title")}
+        description={t("import.pageDescription")}
+      />
 
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-chip text-muted-foreground">

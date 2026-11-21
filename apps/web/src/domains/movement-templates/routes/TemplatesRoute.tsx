@@ -94,6 +94,7 @@ export function TemplatesRoute() {
     <div ref={measure} className="flex flex-col gap-6">
       {detailScreen ? null : (
         <PageHeader
+          help="templates"
           title={t("templates.title")}
           description={t("templates.subtitle")}
           actions={
