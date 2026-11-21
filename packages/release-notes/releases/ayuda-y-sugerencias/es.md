@@ -5,7 +5,7 @@ commits:
   - 2ef1d04b
 ---
 
-## Ayuda y sugerencias
+## Nuevo
 
 - **Un lugar para escribirnos**: "Ayuda y sugerencias" en la barra lateral (en el teléfono, en
   "Más") y en Perfil. Elige si es soporte, una idea, un pedido de cambio, un error u otra cosa.

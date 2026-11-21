@@ -3,7 +3,7 @@ title: Write to us from the app
 summary: Ask for help, share an idea or report an error, and follow what you sent.
 ---
 
-## Help and feedback
+## New
 
 - **A place to write to us**: "Help and feedback" in the sidebar (on a phone, under "More") and in
   Profile. Choose whether it is support, an idea, a change request, an error or something else.

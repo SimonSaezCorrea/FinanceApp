@@ -1,4 +1,23 @@
 <!--
+Sync Impact Report — 2026-11-21 (amendment 2.14.0)
+- Version change: 2.13.0 → 2.14.0 (MINOR: a shared package and two dev dependencies are added).
+- RECORDED (Technology & Operational Constraints): source-only package **`@finance/help`** (spec 043):
+  the usage guide (Guía de uso de mifik) as one Markdown page per app section and language
+  (`packages/help/pages/<section>/{es,en}.md`) plus real screenshots in four variants
+  (`shots/<section>/<name>/{desktop,phone}-{light,dark}.webp` + `shots/manifest.json`). ONE parser and
+  renderer (`marked`) for the public site (`/es/ayuda/`, `/en/help/`) and the app (`/help` and a "?"
+  side panel on each screen), so both say the same thing. Entries: `@finance/help` (light registry),
+  `/render`, `/lazy` (app), `/site` (public site), `/slugs.mjs` (astro.config). Its catalog test
+  refuses incomplete content (a missing translation, screenshot variant or anchor) naming the file.
+- RECORDED (dev-only dependencies of `@finance/help`): **`playwright`** (Chromium) and **`sharp`**
+  (PNG → WebP) for `pnpm help:shots`, which captures the screenshots from the app running on THIS
+  machine with the demo account only; it refuses any address that is not localhost. Neither reaches
+  a build.
+- RECORDED (Principle VII, form a): `User.helpSeenSections` (migration
+  `20261121024237_help_seen_sections`, expand only) + `POST /auth/me/help/seen` — one conditional
+  `array_append` UPDATE, never a read-modify-save of the array.
+- Templates: none changed.
+
 Sync Impact Report — 2026-11-20 (amendment 2.13.0)
 - Version change: 2.12.0 → 2.13.0 (MINOR: a table is added and a retention exception is recorded).
 - AMENDED Principle VI title and Principle VIII: 39 → 41 tables — `movement-template` (specs/037)
@@ -2192,7 +2211,8 @@ identificador adivinable o no.
     (`app.mifik.cl`, `noindex`), redirecting every signed-out visit to the public site's panel.
   - `packages/*` — shared **contracts** (zod schemas + types), **money** (`decimal.js`),
     config, and the source-only **`ui`** (design system), **`client`** (API client, WebAuthn, auth
-    calls, `safeReturnPath`) and **`i18n`** (shared catalogs). One-way deps: apps → packages;
+    calls, `safeReturnPath`), **`i18n`** (shared catalogs) and **`help`** (the usage guide: Markdown
+    pages + screenshots + their one renderer, spec 043). One-way deps: apps → packages;
     `api ↛ web`; `landing ↛ web/api`; `web ↛ landing`.
   - **Testing:** **Vitest** across apps and packages.
 - **Architecture norms (NON-NEGOTIABLE, enforced):**
@@ -2450,4 +2470,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.13.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-11-20
+**Version**: 2.14.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-11-21

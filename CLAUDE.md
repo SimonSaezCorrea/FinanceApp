@@ -31,6 +31,7 @@ Package manager is **pnpm**; the monorepo is orchestrated by **Turborepo** (root
 - `pnpm test:integration:local [vitest args]` — the API's integration + e2e tiers against a DISPOSABLE Postgres (`docker-compose.test.yml`: port 5433, tmpfs, project `fik-test`), same steps as CI's api job (build the API's packages, `migrate deploy`, migration drift check, catalogue seed, tests), torn down at the end; the dev DB is never touched (`scripts/test-integration-local.sh`). Args replace the default paths, e.g. `pnpm test:integration:local test/e2e/domains/debt`. Requires Docker; secrets come from `apps/api/.env`
 - `pnpm typecheck` — `tsc --noEmit` per package
 - **Git hooks (Husky, installed by `pnpm install`'s `prepare`)**: `pre-commit` refuses a commit on `main`, a staged real `.env` (only `.env.example`), and `apps/api/prisma/schema.prisma` without a staged `migrations/` change, then runs `lint-staged` (`.lintstagedrc.json`: Prettier `--write` on staged files) and `check:boundaries`; `commit-msg` requires Conventional Commits (`feat|fix|docs|test|ci|chore|perf|refactor|style|build|revert`, optional scope, header ≤ 120; `Merge`/`Revert`/`fixup!` pass); `pre-push` refuses pushing to `main` a commit not already on `origin/dev` (or on the `dev` being pushed with it), then runs `turbo run lint typecheck --affected` against the upstream (no tests — CI runs them). Hook files are LF (`.gitattributes`). Bypass: `--no-verify`.
+- `pnpm help:shots [section…]` — retake the usage guide's screenshots (spec 043) from the app running locally with the DEMO data only (never a database with real people's data); see the guide's bullet below
 - `pnpm check:boundaries` — enforce import boundaries (`scripts/check-boundaries.mjs`)
 - **Security audits** (2026-11-09): the `security-audit` skill is `cloudflare/security-audit-skill` vendored byte-for-byte in `.claude/skills/security-audit/` (pinned commit in its `SOURCE`; excluded from Prettier). Its reports go to `.security/run-<N>/`, **ignored by Git** because the repo is public and a report can describe an unfixed vulnerability; publish only after the fix is deployed (or through a private GitHub Security Advisory). Its validators refuse to run on Windows (no no-follow file protection): run them in `node:22-slim` with `--network none --read-only`
 - CI (`.github/workflows/ci.yml`) also gates on `pnpm format:check`, `turbo run lint` and **`pnpm audit --audit-level=high`** — advisories are fixed with `pnpm.overrides` in the root `package.json` (today: `postcss`, `brace-expansion`, `fast-uri` [^3.1.9], `find-my-way`, `deepmerge-ts`, `moment` [via `date-holidays`], `vite` [GHSA-587h-7wmj-h5pm, also reaches the API through `unplugin-swc>unplugin`], `exceljs>uuid` [the node build; the browser one ships its own bundled copy and only calls `v4`], `multer` [GHSA-q7qp-rjg7-q26m], `body-parser` [GHSA-27r3-jxmh-p828], `undici` [GHSA-xjj6-f33q-929c, via astro>unifont], `qs` [GHSA-6pq8-jhm2-2vcw], `postcss-selector-parser@6` → `^6.1.5` and `glob@13` → `^14.0.2` [GHSA-3g3m-2fjr-6pw4, via @sentry/bundler-plugins], 2026-11-07; `minimatch@10` → `^11.0.1` [GHSA-g3hv-75wg-m249, via eslint/typescript-eslint/@nestjs/cli, dev only; 3.x/5.x copies are outside the affected range], 2026-11-08; `vitest` is `^5.0.3` everywhere [@vitest/mocker GHSA-qxg6-89mg-rqv8, GHSA-xp26-3454-mjgp]; `zod` itself is `^4.6.6` in `api`/`contracts` [GHSA-mrhx-c7xc-m3w5]) or, when a finding genuinely doesn't apply to this app, added to `pnpm.auditConfig.ignoreGhsas` with a reason — (**GHSA-rj75-hqrm-r3gf**, `postcss-selector-parser`, was ignored that way until 6.1.5 shipped the fix inside Tailwind 3's `^6.1.2` range; it is an override now). Left as they are (below `high`, no fix that fits): `deepmerge` [GHSA-gcqx-w48m-w2h4, low, no patched version; via `date-holidays-parser`, which merges its own static holiday data, and `@nestjs/cli`] (Dependabot alert dismissed as tolerable risk, 2026-11-08). CI runs a **`postgres:16-alpine` service** so `test:integration`/`test:e2e` hit a real DB (`prisma migrate deploy` before the tests, then `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`, which fails when `schema.prisma` changed without its migration); `DATABASE_URL` is declared in `turbo.json`'s `test` task `env` because Turborepo hides undeclared env vars from tasks
@@ -1987,6 +1988,46 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
     (LCP ~5 s on the throttled mobile profile, mostly the data waterfall). A Lighthouse run against
     `vite preview` in VS Code can report "charset too late": the Console Ninja extension injects a
     script ahead of `<meta charset>` — not the build.
+- **Guía de uso "Cómo usar mifik"** (spec 043, 2026-11-21): source-only package **`@finance/help`**
+  (`packages/help`). One Markdown page per app section and language, `pages/<section>/{es,en}.md`
+  (13 sections: `HELP_SECTION_IDS` in `@finance/contracts/help-sections`, zod-free): frontmatter
+  `title`/`description` (≤ 160), the five `##` `{#purpose}`/`{#overview}`/`{#how}`/`{#good-to-know}`/
+  `{#related}` in that order, every `###` with its own `{#id}` (same ids in es and en), screenshots as
+  `![alt](shot:<section>/<name>)` and links between pages as `[x](help:<section>#<anchor>)`; raw HTML,
+  other images and other protocols are refused naming the file (`src/parse.ts`). Screenshots live in
+  `shots/<section>/<name>/{desktop,phone}-{light,dark}.webp` + `shots/manifest.json` (sizes), taken by
+  **`pnpm help:shots [section…]`** (`scripts/capture.mjs` + `shots.config.mjs`; dev-only deps
+  **`playwright`** + **`sharp`**; Chromium once with `pnpm --filter @finance/help exec playwright install
+chromium`): it signs in as the DEMO account (RUT 123456785) against the app on localhost only,
+  desktop 1280×800 / phone 390×844 @2x, light and dark, clock stopped at `fixedTime`, WebP q80; a
+  re-run with the same data leaves no diff. **Never run it against a database with real people's
+  data**: use a seeded database (e.g. `docker compose -f docker-compose.test.yml up -d` on 5433 +
+  `migrate deploy` + `prisma:seed`, API started with that `DATABASE_URL`). ONE renderer
+  (`renderHelpBody`, `marked`) for both surfaces, only the `help:` hrefs differ; a screenshot is a
+  `<figure class="help-shot">` with a light and a dark `<picture>` (phone `<source>` up to 639px),
+  `packages/ui/src/styles/help.css` hides the other theme's, so one variant downloads. Entries:
+  `@finance/help` (registry: `HELP_SECTIONS`, `HELP_SCREENS` = screen → section#anchor, neighbours;
+  light, what the shell imports), `/render` (parser, renderer, screenshots, catalog), `/lazy`
+  (`loadHelpPage`, app: one chunk per page), `/site` (`helpCatalog`, public site: every page at build,
+  verified as a set — a missing translation/variant/anchor or an orphan screenshot throws naming the
+  file, failing `pnpm test` and the site build) and `/slugs.mjs` (slugs + `helpSitemapPairs` for
+  astro.config). **Site**: `/es/ayuda/`, `/en/help/` (`LOCALIZED_SLUGS.help`) and one page per section
+  (`src/pages/[lang]/[help]/{index,[section]}.astro`; JSON-LD CollectionPage/TechArticle; CTA in a
+  `data-access-slot`; no script of its own), footer link, `/llms.txt`. **App**: `/help` and
+  `/help/:section` (`domains/help/routes/HelpRoute`, two panes from `HELP_PANES_MIN_WIDTH` 720),
+  nav item "Cómo usar mifik" above "Ayuda y sugerencias" (sidebar, rail, "Más"); a **"?"**
+  (`HelpButton screen=…`, `PageHeader help=…`) on every section and on the account detail tabs/edit,
+  Profile subsections, a custom column's detail and the wallet, opening `HelpPanel` (a `SidePanel`
+  from `HelpPanelProvider` in `AppLayout`, at the screen's anchor, URL untouched; `help:` links open
+  inside it with "volver"); `HelpArticle` is loaded with `React.lazy` so `marked` and the screenshot
+  URLs never reach the first load. A soft dot marks a section whose guide the person hasn't opened:
+  **`User.helpSeenSections`** (`text[]`, migration `20261121024237_help_seen_sections`) +
+  **`POST /auth/me/help/seen`** `{section}` (204, `auth.markHelpSeenRequestSchema`, form (a): ONE
+  conditional `array_append` UPDATE via `UserRepositoryPort.addHelpSeen`, never a saved aggregate),
+  `CurrentUser.helpSeen` (optional); optimistic in the web, a failed save lets the dot return. The
+  first-steps card has "Cómo funciona" for the pending step; "Descargar mis datos" includes the guides
+  seen. `helpCoverage.test.ts` fails when a screen loses its "?" or a nav destination has no guide
+  (`HELP_EXCLUDED_NAV`). i18n `help.*`, `nav.help`, `landing.help.*`, `landing.meta.help.*`.
 - **Novedades by version** (spec 038, versions 2026-11-03): what changed, written for people, in
   `packages/release-notes/releases/<slug>/{es,en}.md` (no date in the folder or the file; `commits:`
   in es.md lists the feat/fix it covers, checked on every push to main by `scripts/check.mjs`). A
@@ -2009,7 +2050,7 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
   version's heading in the app and on the site ("v1.4" becomes a label above it) and shows in the
   versions list. `check.mjs` refuses the push/CI on main while the version being deployed (records
   in no tag) has none (`missingVersionTitle`); without one a version still renders as `v1.N`.
-- **`packages/`** — `contracts` (zod schemas + inferred types = the API contract; one module per domain; built to dist CJS + `import` condition → src for Vite; zod-free entry points `@finance/contracts/http` [`API_BASE_PATH`, `IDEMPOTENCY_HEADER`], `@finance/contracts/auth-rules` [RUT check digit, age, guardian threshold] and `@finance/contracts/exchange-rate-rules` [`isCarried`, `rateOn`, specs/033] for pages that must stay small), `money` (`decimal.js`: money helpers, `equalPrincipalSchedule`, interest; `@finance/money/rate-format` = `formatRate`/`formatRateChange`/`formatPercentChange` with no `decimal.js`, specs/033), `config` (shared `tsconfig.base.json`), and three **source-only** packages (specs/031) imported by path: **`ui`** (Tailwind preset, `src/styles/fik.css` tokens, `prepaint.mjs` theme script, `breakpoints.ts`, `src/shared/{ui,lib}` primitives incl. the overlay family and `DateField` — the app's own calendar, moved from `apps/web` on 2026-10-14 so the sign-up's birth date uses it too [`max`, `openTo="years"`, `defaultMonth`, `todayShortcut`, `variant="bare"`; Escape closes the calendar, never the dialog around it], `ThemeProvider`), **`client`** (`configureClient({baseUrl})`, `apiFetch`/`ApiRequestError`/`resetAuthRefresh`, `authApi`, `passkeyApi`, WebAuthn helpers, `safeReturnPath` — the ONE return-path rule) and **`i18n`** (the shared es/en catalogs, `createI18n`, `LANGUAGES` in `src/languages.ts`, parity test). One-way deps: `apps → packages`; `api ↛ web/landing`; `web ↛ landing`; `landing ↛ web/api/db`; `packages ↛ apps` (enforced by `check:boundaries`).
+- **`packages/`** — `contracts` (zod schemas + inferred types = the API contract; one module per domain; built to dist CJS + `import` condition → src for Vite; zod-free entry points `@finance/contracts/http` [`API_BASE_PATH`, `IDEMPOTENCY_HEADER`], `@finance/contracts/auth-rules` [RUT check digit, age, guardian threshold] and `@finance/contracts/exchange-rate-rules` [`isCarried`, `rateOn`, specs/033] for pages that must stay small), `money` (`decimal.js`: money helpers, `equalPrincipalSchedule`, interest; `@finance/money/rate-format` = `formatRate`/`formatRateChange`/`formatPercentChange` with no `decimal.js`, specs/033), `config` (shared `tsconfig.base.json`), and three **source-only** packages (specs/031) imported by path: **`ui`** (Tailwind preset, `src/styles/fik.css` tokens, `prepaint.mjs` theme script, `breakpoints.ts`, `src/shared/{ui,lib}` primitives incl. the overlay family and `DateField` — the app's own calendar, moved from `apps/web` on 2026-10-14 so the sign-up's birth date uses it too [`max`, `openTo="years"`, `defaultMonth`, `todayShortcut`, `variant="bare"`; Escape closes the calendar, never the dialog around it], `ThemeProvider`), **`client`** (`configureClient({baseUrl})`, `apiFetch`/`ApiRequestError`/`resetAuthRefresh`, `authApi`, `passkeyApi`, WebAuthn helpers, `safeReturnPath` — the ONE return-path rule) **`i18n`** (the shared es/en catalogs, `createI18n`, `LANGUAGES` in `src/languages.ts`, parity test) and **`help`** (the usage guide, spec 043, see its bullet). One-way deps: `apps → packages`; `api ↛ web/landing`; `web ↛ landing`; `landing ↛ web/api/db`; `packages ↛ apps` (enforced by `check:boundaries`).
 - **Auth:** backend issues **JWT access+refresh tokens in httpOnly cookies** (`domains/auth`); every auth cookie is `Secure` unless ALL `CORS_ORIGIN` origins are plain `http://` on loopback (`origins.config.ts`'s `requiresSecureCookies`, 2026-10-10) — secure by default, never tied to `NODE_ENV`, so a deployment that forgets `NODE_ENV=production` still sends them over HTTPS only; `JwtAuthGuard` validates the access cookie **and** (per-request DB check) that the account's `status` is still `ACTIVE`, rejecting `DISABLED` accounts (`ACCOUNT_DISABLED`) even with an otherwise-valid token. Every endpoint is scoped to the authenticated `userId`. The frontend `AuthProvider`/`useAuth` + `RequireAuth` gate routes.
   - **profile** (specs/008, folded into the `auth` domain — no separate backend module, `User` already lives there): `User` gains `preferredCurrency` (CLP/USD/CLF — las tres del MVP; `CLF` es la UF), `locale` (es/en), `dateFormat`, `theme` (dark/light/system — same preference the sidebar `ThemeToggle` controls, now persisted per-user in addition to `localStorage`), `status` (`UserStatus`: ACTIVE/DISABLED), `createdAt` (→ contract's derived `memberSinceYear`). Endpoints: `PATCH /auth/me` (name/email, unique-email race guarded by catching Prisma `P2002` in addition to the pre-check), `POST /auth/me/password` (current+new, bcrypt), `PATCH /auth/me/preferences`, `POST /auth/me/deactivate` (requires re-entering the password; soft-disables the account — no data is deleted; clears cookies like `logout`). Frontend: new `domains/profile` (route `/profile`, reached by clicking the sidebar user block), `ThemeSync` component reconciles the shared theme preference between `localStorage` and the backend. New error codes `INVALID_CURRENT_PASSWORD`, `ACCOUNT_DISABLED`. 2FA switch + the 3 notification switches shown in the design are **intentionally inert** (local UI state only, no backend capability yet).
     Amendment (personal info): `User` also gains `countryId` (FK → `Country`, `onDelete: SetNull`), `addressStreet`/`addressCity`/`addressRegion`/`addressPostalCode` (all free text), `birthDate`, `identifierType` (`IdentifierType`: RUT/DNI/PASSPORT/OTHER) + `identifierValue`. All optional, purely informational (no billing/KYC flow consumes them yet). `identifierValue` is check-digit validated (`isValidRut`, módulo 11) only when `identifierType === "RUT"` — other types have no universal format to validate. The contract exposes both `birthDate` (ISO date string, for the edit form) and a derived `age`; the Profile view only ever renders `age` (hiding the exact date is a UI choice, not an API one). `packages/contracts` gained its own Vitest suite (`"test": "vitest run"`) for this validator — it previously had none.
@@ -2923,7 +2964,7 @@ This repo uses **GitHub Spec Kit** for feature work. Structure lives in `.specif
   whole lifecycle end to end (crafts the specify prompt with the user, runs each
   command in order, holds review gates, asks when unsure). Don't run `implement`
   without an approved spec/plan/tasks chain.
-- **Project principles** live in `.specify/memory/constitution.md` (**v2.13.0**). It supersedes
+- **Project principles** live in `.specify/memory/constitution.md` (**v2.14.0**). It supersedes
   ad-hoc practices; honor it in every plan and implementation.
 - **Constitution v2.3.4 (2026-09-25) — `category` table-domain added** (global catalogue +
   `categoryId` FKs; Principle VIII's table count corrected to 29). See the `category` bullet above.
@@ -2990,7 +3031,22 @@ This repo uses **GitHub Spec Kit** for feature work. Structure lives in `.specif
 
 <!-- SPECKIT START -->
 
-Current plan (042 — implementado): specs/042-support-messages/plan.md
+Current plan (043 — implementado, pendiente de revisión del contenido): specs/043-usage-guide/plan.md
+(Guía de uso de mifik: paquete de fuente nuevo `@finance/help` con una página Markdown por sección
+[13] e idioma, capturas reales en 4 variantes [escritorio/teléfono × claro/oscuro] generadas por
+`pnpm help:shots` [Playwright + sharp, solo dev, contra la app local con el usuario demo], un solo
+parser/renderer para el sitio [`/es/ayuda/`, `/en/help/`] y la app [`/help`, "?" en cada pantalla
+que abre un panel lateral anclado, enlaces desde primeros pasos]; `User.helpSeenSections` +
+`POST /auth/me/help/seen` para la marca de guía no vista. Ver research.md R1–R10.
+**Verificado** (2026-11-21): `@finance/help` [32, catálogo real completo: 26 páginas, 15 capturas × 4],
+contracts, api unit de `user` + integración/e2e de `user` contra Postgres desechable [48 archivos, 173],
+web [126 archivos, 848: help, accounts, app, support, profile, i18n y las 13 secciones], landing
+[160 unit + 187 de build], typecheck/lint (0 errores), `format:check`, `check:boundaries`, `prisma migrate
+diff` sin diferencias; re-capturar una sección deja los archivos idénticos. **Pendiente**: registro de
+Novedades (necesita el hash del commit), Lighthouse móvil, revisión del contenido por el dueño y la prueba
+con una persona nueva (SC-006).)
+
+Prior plan (042 — implementado): specs/042-support-messages/plan.md
 (Formulario de soporte y sugerencias: tabla-dominio `support-message`, `POST`/`GET`/`DELETE
 /support/messages`, límite 5/24 h sobre las reservas de idempotencia, aviso al equipo después del
 commit con reintento, retención por clase [Producto anónimo, Ayuda borrada], web `/support` con
