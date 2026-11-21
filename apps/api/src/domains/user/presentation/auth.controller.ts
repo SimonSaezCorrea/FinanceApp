@@ -55,6 +55,7 @@ import { VerifyStepUpPasskeyCommand } from "../application/commands/verify-step-
 import { VerifyStepUpCommand } from "../application/commands/verify-step-up.command";
 import { CloseOnboardingCommand } from "../application/commands/close-onboarding.command";
 import { MarkReleaseNotesSeenCommand } from "../application/commands/mark-release-notes-seen.command";
+import { MarkHelpSeenCommand } from "../application/commands/mark-help-seen.command";
 import { ForgotPasswordCommand } from "../application/commands/forgot-password.command";
 import { RemoveUserEmailCommand } from "../application/commands/remove-user-email.command";
 import { RequestEmailChangeCommand } from "../application/commands/request-email-change.command";
@@ -632,6 +633,18 @@ export class AuthController {
     body: auth.MarkReleaseNotesSeenRequest,
   ): Promise<void> {
     return this.commandBus.execute(new MarkReleaseNotesSeenCommand(user.id, body.version));
+  }
+
+  /** Usage guide (spec 043): the person opened a section's guide; its dot goes away everywhere. */
+  @Post("me/help/seen")
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard)
+  markHelpSeen(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(auth.markHelpSeenRequestSchema))
+    body: auth.MarkHelpSeenRequest,
+  ): Promise<void> {
+    return this.commandBus.execute(new MarkHelpSeenCommand(user.id, body.section));
   }
 
   // --- Account emails (specs/032) -------------------------------------------------------------

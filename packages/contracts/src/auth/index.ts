@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { MINOR_GUARDIAN_THRESHOLD_AGE, calculateAgeFromBirthDate, isValidRut } from "./rules";
 import { rowId } from "../common/row-id";
+import { HELP_SECTION_IDS } from "../help-sections";
 import { identifierTypeSchema } from "../reference";
 
 export * from "./rules";
@@ -168,6 +169,9 @@ export const currentUserSchema = z.object({
   /** The newest Novedades version the person saw (spec 038, `1.2`); null = none. Optional so
    * the app still reads an API that predates it (the app deploys first). */
   releaseNotesSeenVersion: z.string().nullable().optional(),
+  /** The usage-guide sections (spec 043) whose guide the person already opened. Optional so the
+   * app still reads an API that predates it; an unknown value is ignored by the app. */
+  helpSeen: z.array(z.string()).optional(),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
 
@@ -180,6 +184,10 @@ export const markReleaseNotesSeenRequestSchema = z
   .object({ version: releaseVersionSchema })
   .strict();
 export type MarkReleaseNotesSeenRequest = z.infer<typeof markReleaseNotesSeenRequestSchema>;
+
+/** `POST /auth/me/help/seen` (spec 043): the usage-guide section whose guide was just opened. */
+export const markHelpSeenRequestSchema = z.object({ section: z.enum(HELP_SECTION_IDS) }).strict();
+export type MarkHelpSeenRequest = z.infer<typeof markHelpSeenRequestSchema>;
 
 /** `email` is not editable here (specs/032): changing it goes through `POST /auth/me/emails`,
  * which leaves the new address pending until confirmed. `.strict()` so sending it is a

@@ -47,6 +47,7 @@ import { SendSecurityNoticeListener } from "./application/listeners/send-securit
 import { ListUserEmailsQueryHandler } from "./application/queries/list-user-emails.handler";
 import { CloseOnboardingHandler } from "./application/commands/close-onboarding.handler";
 import { MarkReleaseNotesSeenHandler } from "./application/commands/mark-release-notes-seen.handler";
+import { MarkHelpSeenHandler } from "./application/commands/mark-help-seen.handler";
 import { ChangePasswordHandler } from "./application/commands/change-password.handler";
 import { CloseExpiredSessionsHandler } from "./application/commands/close-expired-sessions.handler";
 import { CloseSessionHandler } from "./application/commands/close-session.handler";
@@ -133,6 +134,7 @@ const commandHandlers = [
   SendStepUpEmailCodeHandler,
   CloseOnboardingHandler,
   MarkReleaseNotesSeenHandler,
+  MarkHelpSeenHandler,
 ];
 
 const queryHandlers = [

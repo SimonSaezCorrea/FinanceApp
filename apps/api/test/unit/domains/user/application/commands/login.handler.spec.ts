@@ -62,6 +62,7 @@ function fakeRepo(overrides: Partial<UserRepositoryPort> = {}): UserRepositoryPo
     save: vi.fn(),
     saveWithTx: vi.fn(),
     saveFields: vi.fn().mockResolvedValue(undefined),
+    addHelpSeen: vi.fn().mockResolvedValue(undefined),
     findByIdForUpdateWithTx: vi.fn(),
     countryName: vi.fn(),
     findByIdentifierValue: vi.fn(),
@@ -106,6 +107,7 @@ function makeHandler(
     findByIdForUpdateWithTx: vi.fn().mockResolvedValue(user),
     saveWithTx: vi.fn().mockResolvedValue(undefined),
     saveFields: vi.fn().mockResolvedValue(undefined),
+    addHelpSeen: vi.fn().mockResolvedValue(undefined),
   });
   const prisma = {
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn({})),

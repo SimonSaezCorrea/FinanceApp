@@ -74,6 +74,7 @@ function rowToProps(row: Row, mfaEncryptionKey: string): UserProps {
     emailVerifiedAt: row.emailVerified,
     onboardingClosedAt: row.onboardingClosedAt,
     releaseNotesSeenVersion: row.releaseNotesSeenVersion,
+    helpSeenSections: row.helpSeenSections,
   };
 }
 
@@ -159,6 +160,16 @@ export class PrismaUserRepository implements UserRepositoryPort, UserContactPort
       // `AuthService.updateProfile`'s `P2002` catch).
       rethrowUniqueViolation(err);
     }
+  }
+
+  async addHelpSeen(userId: string, section: string): Promise<void> {
+    // One conditional statement: a repeat matches no row, and two concurrent marks of different
+    // sections each append their own (the row lock serialises them, the second re-reads the array).
+    await this.prisma.$executeRaw`
+      UPDATE "user"
+      SET "helpSeenSections" = array_append(COALESCE("helpSeenSections", ARRAY[]::text[]), ${section})
+      WHERE "id" = ${userId}
+        AND NOT (${section} = ANY(COALESCE("helpSeenSections", ARRAY[]::text[])))`;
   }
 
   async saveFields(user: User, fields: readonly UserWriteField[], tx?: unknown): Promise<void> {

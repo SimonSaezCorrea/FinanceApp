@@ -19,6 +19,8 @@ model User {
   onboardingClosedAt      DateTime?
   /// Newest Novedades version the person saw (spec 038, `1.2`); null = none. Only moves forward.
   releaseNotesSeenVersion String?
+  /// Usage-guide sections (spec 043) whose guide the person opened; only grows. Max 13 values.
+  helpSeenSections        String[]        @default([])
   image                   String?
   passwordHash            String?
   preferredCurrency       String          @default("CLP")

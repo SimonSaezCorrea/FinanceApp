@@ -104,4 +104,10 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ version }),
     }),
+  /** Usage guide (spec 043): the person opened the guide of a section. */
+  markHelpSeen: (section: string) =>
+    apiFetch<void>("/auth/me/help/seen", {
+      method: "POST",
+      body: JSON.stringify({ section }),
+    }),
 };

@@ -20,6 +20,11 @@
       "import": "./src/auth/rules.ts",
       "default": "./dist/auth/rules.js"
     },
+    "./help-sections": {
+      "types": "./dist/help-sections.d.ts",
+      "import": "./src/help-sections.ts",
+      "default": "./dist/help-sections.js"
+    },
     "./exchange-rate-rules": {
       "types": "./dist/exchange-rates/rules.d.ts",
       "import": "./src/exchange-rates/rules.ts",

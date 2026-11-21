@@ -69,6 +69,7 @@ function fakeRepo(overrides: Partial<UserRepositoryPort> = {}): UserRepositoryPo
     save: vi.fn().mockResolvedValue(undefined),
     saveWithTx: vi.fn().mockResolvedValue(undefined),
     saveFields: vi.fn().mockResolvedValue(undefined),
+    addHelpSeen: vi.fn().mockResolvedValue(undefined),
     findByIdForUpdateWithTx: vi.fn(),
     countryName: vi.fn().mockResolvedValue(null),
     findByIdentifierValue: vi.fn(),

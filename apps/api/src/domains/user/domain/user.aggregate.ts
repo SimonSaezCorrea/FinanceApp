@@ -72,6 +72,9 @@ export interface UserProps {
   onboardingClosedAt?: Date | null;
   /** The newest Novedades version the person saw (spec 038, `1.2`); null/absent = none. */
   releaseNotesSeenVersion?: string | null;
+  /** Usage-guide sections (spec 043) whose guide the person opened. Written only by
+   * `UserRepositoryPort.addHelpSeen` (an atomic append), never by `save`. */
+  helpSeenSections?: string[];
 }
 
 /** `email` is not part of a profile edit (specs/032): it changes only by confirming a pending
@@ -543,6 +546,7 @@ export class User {
       hideBalances: this.props.hideBalances,
       onboardingClosed: this.onboardingClosed,
       releaseNotesSeenVersion: this.releaseNotesSeenVersion,
+      helpSeen: [...(this.props.helpSeenSections ?? [])],
       extraCurrencies: this.props.extraCurrencies,
       budgetAlertThreshold: this.props.budgetAlertThreshold,
       mfaEnabled: this.props.mfaEnabled,

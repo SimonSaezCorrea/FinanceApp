@@ -63,6 +63,7 @@ function setup(userProps: UserProps, passkeyCount = 0, mfaCodes = fakeMfaCodes()
     save: vi.fn(),
     saveWithTx: vi.fn().mockResolvedValue(undefined),
     saveFields: vi.fn().mockResolvedValue(undefined),
+    addHelpSeen: vi.fn().mockResolvedValue(undefined),
     // Each lock re-reads a fresh copy, like the real row lock would.
     findByIdForUpdateWithTx: vi.fn(async () => User.fromPersistence({ ...userProps })),
     countryName: vi.fn(),

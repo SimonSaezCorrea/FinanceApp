@@ -34,6 +34,10 @@ export interface UserRepositoryPort {
    * security state it read — login and MFA counters, lockouts, the password or the second factor
    * changed meanwhile by a locked write. `tx` runs it inside the caller's transaction. */
   saveFields(user: User, fields: readonly UserWriteField[], tx?: unknown): Promise<void>;
+  /** Adds a usage-guide section to `helpSeenSections` (spec 043) in ONE conditional UPDATE
+   * (`array_append … WHERE NOT (section = ANY(…))`): repeating it changes nothing, and two
+   * concurrent marks of different sections both stay — never read, modify and save the array. */
+  addHelpSeen(userId: string, section: string): Promise<void>;
   /** `SELECT ... FOR UPDATE` inside the caller's transaction — a second concurrent call for the
    * SAME id blocks until the first transaction commits, instead of both reading the
    * pre-mutation row and one silently clobbering the other's write. What actually closes the
