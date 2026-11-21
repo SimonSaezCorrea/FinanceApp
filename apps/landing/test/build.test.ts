@@ -623,6 +623,92 @@ describe("public site build", () => {
     });
   });
 
+  // Spec 043: the usage guide, one page per app section, from packages/help.
+  describe("usage guide (spec 043)", () => {
+    const INDEX = { es: "ayuda", en: "help" } as const;
+    const SECTIONS = {
+      es: [
+        "panel",
+        "cuentas",
+        "movimientos",
+        "importar",
+        "cuotas",
+        "deudas",
+        "gastos-fijos",
+        "ahorros",
+        "tipos-de-cambio",
+        "columnas-propias",
+        "plantillas",
+        "perfil",
+        "ayuda-y-sugerencias",
+      ],
+      en: [
+        "dashboard",
+        "accounts",
+        "transactions",
+        "import",
+        "installments",
+        "debts",
+        "fixed-expenses",
+        "savings",
+        "exchange-rates",
+        "custom-columns",
+        "templates",
+        "profile",
+        "help-and-feedback",
+      ],
+    } as const;
+    const modules = (html: string) => html.match(/<script type="module"/g)?.length ?? 0;
+
+    for (const lang of LANGS) {
+      const other = lang === "es" ? "en" : "es";
+
+      it(`/${lang}/${INDEX[lang]}/ lists the 13 sections with its metadata and pair`, () => {
+        const html = htmlOf(lang, INDEX[lang]);
+        expect(title(html)).toMatch(/· mifik$/);
+        expect(description(html)?.length).toBeGreaterThan(40);
+        expect(html).toContain(`<link rel="canonical" href="${SITE}/${lang}/${INDEX[lang]}/"`);
+        expect(html).toContain(`hreflang="${other}" href="${SITE}/${other}/${INDEX[other]}/"`);
+        for (const slug of SECTIONS[lang])
+          expect(html).toContain(`href="/${lang}/${INDEX[lang]}/${slug}/"`);
+      });
+
+      SECTIONS[lang].forEach((slug, i) => {
+        it(`/${lang}/${INDEX[lang]}/${slug}/ has its metadata, pair, screenshots and sign-up`, () => {
+          const path = `${INDEX[lang]}/${slug}`;
+          const html = htmlOf(lang, path);
+          const pair = `${INDEX[other]}/${SECTIONS[other][i]}`;
+          expect(html).toMatch(new RegExp(`<html[^>]* lang="${lang}"`));
+          expect(title(html)).toMatch(/· mifik$/);
+          expect(description(html)?.length).toBeGreaterThan(40);
+          expect(html).toContain(`<link rel="canonical" href="${SITE}/${lang}/${path}/"`);
+          expect(html).toContain(`hreflang="${other}" href="${SITE}/${other}/${pair}/"`);
+          expect(html).toMatch(/<figure class="help-shot"><picture class="help-shot__light">/);
+          expect(html).toMatch(/<picture class="help-shot__dark">/);
+          expect(html).toMatch(/<img [^>]*loading="lazy"/);
+          expect(html).toContain("data-access-slot");
+          // No script of its own: the same modules as any other page of the site.
+          expect(modules(html)).toBe(modules(htmlOf(lang, "about")));
+        });
+      });
+
+      it(`every /${lang}/ footer links to the guide`, () => {
+        expect(htmlOf(lang, "about")).toContain(`href="/${lang}/${INDEX[lang]}/"`);
+      });
+    }
+
+    it("is in the sitemap with its real language pairs and in /llms.txt", () => {
+      const files = readdirSync(DIST).filter((f) => /^sitemap-\d+\.xml$/.test(f));
+      const xml = files.map((f) => readFileSync(join(DIST, f), "utf8")).join("\n");
+      expect(xml).toContain(`<loc>${SITE}/es/ayuda/cuotas/</loc>`);
+      expect(xml).toContain(`hreflang="en-US" href="${SITE}/en/help/installments/"`);
+      expect(xml).not.toContain(`${SITE}/en/ayuda/`);
+      const llms = readFileSync(join(DIST, "llms.txt"), "utf8");
+      expect(llms).toContain(`${SITE}/es/ayuda/cuotas/`);
+      expect(llms).toContain(`${SITE}/en/help/installments/`);
+    });
+  });
+
   it("serves the Spanish home at the root and redirects the old addresses", () => {
     expect(readFileSync(join(DIST, "index.html"), "utf8")).not.toContain('http-equiv="refresh"');
     expect(readFileSync(join(DIST, "es", "index.html"), "utf8")).toMatch(

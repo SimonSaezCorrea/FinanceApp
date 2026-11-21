@@ -31,7 +31,8 @@
       "copyright": "© {{year}} mifik",
       "llms": "For AI assistants",
       "editorial": "How we write",
-      "releaseNotes": "What's new"
+      "releaseNotes": "What's new",
+      "help": "Help"
     },
     "home": {
       "eyebrow": "Personal finance in Chile",
@@ -384,6 +385,10 @@
         "description": "What changed in mifik in each version: new features, improvements, fixes and changes, with the day they were released.",
         "versionTitle": "What's new in mifik v{{version}} · mifik",
         "versionDescription": "What mifik v{{version}} brought, released on {{date}}: {{titles}}."
+      },
+      "help": {
+        "title": "User guide: how to use each section · mifik",
+        "description": "mifik usage guide with real screenshots: accounts, transactions, installments, debts, savings and every section of the app, step by step."
       }
     },
     "access": {
@@ -543,6 +548,29 @@
       "title": "What's new",
       "lead": "What changed in mifik in each version, written for people.",
       "empty": "No updates recorded yet."
+    },
+    "help": {
+      "title": "How to use mifik",
+      "lead": "One guide per section of the app: what it is for, what you see and how to do things, with real screenshots.",
+      "breadcrumb": "Help",
+      "toc": "On this page",
+      "previous": "Previous",
+      "next": "Next",
+      "backToIndex": "See every section",
+      "groups": {
+        "main": "Home",
+        "money": "Your money",
+        "commitments": "Commitments",
+        "goals": "Goals",
+        "indicators": "Indicators",
+        "settings": "Settings",
+        "account": "Your account"
+      },
+      "cta": {
+        "title": "Try it in mifik",
+        "body": "Create your free account and follow the guide with your own data.",
+        "action": "Create account"
+      }
     }
   }
 }

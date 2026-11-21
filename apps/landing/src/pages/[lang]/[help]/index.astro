@@ -1,0 +1,85 @@
+---
+import { sectionsByGroup } from "@finance/help";
+
+import { HERO_TITLE } from "../../../domains/landing/components/bits";
+import { helpPageOf, helpPath } from "../../../domains/help/lib/load";
+import { t } from "../../../i18n";
+import PageLayout from "../../../layouts/PageLayout.astro";
+import { type Language, LANGUAGES, LOCALIZED_SLUGS, pagePath } from "../../../lib/language";
+
+/** How to use mifik (spec 043): `/es/ayuda/`, `/en/help/` — every section, grouped as the app's
+ * navigation groups them. */
+export function getStaticPaths() {
+  return LANGUAGES.map((lang) => ({ params: { lang, help: LOCALIZED_SLUGS.help[lang] } }));
+}
+
+const lang = Astro.params.lang as Language;
+const groups = sectionsByGroup().map(({ group, sections }) => ({
+  group,
+  pages: sections.map((s) => ({ page: helpPageOf(s.id, lang), href: helpPath(lang, s.id) })),
+}));
+
+const site = (Astro.site?.toString() ?? "http://localhost:4321/").replace(/\/+$/, "");
+const url = `${site}${pagePath(lang, "help")}`;
+const all = groups.flatMap((g) => g.pages);
+const structuredData = JSON.stringify([
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: t(lang, "landing.help.title"),
+    url,
+    inLanguage: lang === "es" ? "es-CL" : "en-US",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: all.map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${site}${p.href}`,
+        name: p.page.title,
+      })),
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "mifik", item: `${site}${pagePath(lang, "home")}` },
+      { "@type": "ListItem", position: 2, name: t(lang, "landing.help.breadcrumb"), item: url },
+    ],
+  },
+]).replace(/</g, "\\u003c");
+---
+
+<PageLayout lang={lang} page="help">
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+
+  <section aria-labelledby="help-title" class="flex flex-col gap-10 py-10 lg:py-16">
+    <div class="flex max-w-[60ch] flex-col gap-3">
+      <h1 id="help-title" tabindex="-1" class={HERO_TITLE}>{t(lang, "landing.help.title")}</h1>
+      <p class="text-lg leading-relaxed text-muted-foreground">{t(lang, "landing.help.lead")}</p>
+    </div>
+
+    {
+      groups.map(({ group, pages }) => (
+        <section aria-labelledby={`help-group-${group}`} class="flex flex-col gap-4">
+          <h2 id={`help-group-${group}`} class="text-sm font-semibold text-muted-foreground">
+            {t(lang, `landing.help.groups.${group}`)}
+          </h2>
+          <ul class="grid gap-4 md:grid-cols-2">
+            {pages.map(({ page, href }) => (
+              <li>
+                <a
+                  href={href}
+                  class="flex h-full flex-col gap-2 rounded-2xl border bg-card p-5 transition-colors hover:border-primary/50 sm:p-6"
+                >
+                  <span class="text-lg font-semibold tracking-tight">{page.title}</span>
+                  <span class="text-sm leading-relaxed text-muted-foreground">{page.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </section>
+</PageLayout>

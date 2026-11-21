@@ -4,6 +4,7 @@ import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 
+import { helpSitemapPairs } from "@finance/help/slugs.mjs";
 import { versionSlug } from "@finance/release-notes/scripts/version-rules.mjs";
 import { resolveVersions } from "@finance/release-notes/scripts/versions.mjs";
 import { releaseVersions } from "@finance/release-notes/vite-plugin.mjs";
@@ -29,6 +30,8 @@ const LOCALIZED_PAIRS = [
   { es: "/es/guias/", en: "/en/guides/" },
   { es: "/es/como-escribimos/", en: "/en/how-we-write/" },
   { es: "/es/novedades/", en: "/en/whats-new/" },
+  // The usage guide (spec 043): its index and one page per section of the app.
+  ...helpSitemapPairs(),
   // Every guide written in both languages (spec 035), read from its frontmatter slug.
   ...guideSitemapPairs(fileURLToPath(new URL("./src/content/guides", import.meta.url))),
   // Every older Novedades version (spec 038; the newest is /novedades/ itself), from git tags.

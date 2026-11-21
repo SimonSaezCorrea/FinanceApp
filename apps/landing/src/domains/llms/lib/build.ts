@@ -1,5 +1,7 @@
 import { sortForIndex } from "../../guides/lib/guides";
 import { loadGuides } from "../../guides/lib/load";
+import { HELP_SECTIONS } from "@finance/help";
+import { helpPageOf, helpPath } from "../../help/lib/load";
 import { t } from "../../../i18n";
 import { APP_URL } from "../../../lib/config";
 import { buildRatesSnapshot } from "../../../lib/exchangeRates";
@@ -13,6 +15,7 @@ const LISTED: readonly Page[] = [
   "ufValue",
   "dollarRate",
   "guides",
+  "help",
   "editorial",
   "releaseNotes",
   "about",
@@ -48,6 +51,17 @@ export async function buildLlmsText(site: URL | undefined): Promise<string> {
         url: `${origin}${guide.path}`,
         description: guide.description,
       })),
+    },
+    {
+      heading: `${t(lang, "landing.help.title")} (${lang})`,
+      links: HELP_SECTIONS.map((s) => {
+        const page = helpPageOf(s.id, lang);
+        return {
+          title: page.title,
+          url: `${origin}${helpPath(lang, s.id)}`,
+          description: page.description,
+        };
+      }),
     },
   ]);
 

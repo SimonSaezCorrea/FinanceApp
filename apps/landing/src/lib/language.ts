@@ -17,6 +17,7 @@ export const PAGES = [
   "guides",
   "editorial",
   "releaseNotes",
+  "help",
   "ai",
 ] as const;
 export type Page = (typeof PAGES)[number];
@@ -26,7 +27,7 @@ export const RATE_PAGES = { ufValue: "CLF", dollarRate: "USD" } as const;
 export type RatePage = keyof typeof RATE_PAGES;
 
 /** The pages whose slug is in the page's own language. */
-export type LocalizedPage = RatePage | "guides" | "editorial" | "releaseNotes";
+export type LocalizedPage = RatePage | "guides" | "editorial" | "releaseNotes" | "help";
 
 /** Slug per language of the localized pages. Same pairs as `LOCALIZED_PAIRS` in astro.config.mjs. */
 export const LOCALIZED_SLUGS: Record<LocalizedPage, Record<Language, string>> = {
@@ -37,6 +38,8 @@ export const LOCALIZED_SLUGS: Record<LocalizedPage, Record<Language, string>> = 
   editorial: { es: "como-escribimos", en: "how-we-write" },
   // What changed in each deploy (spec 038).
   releaseNotes: { es: "novedades", en: "whats-new" },
+  // How to use mifik (spec 043): one page per section of the app.
+  help: { es: "ayuda", en: "help" },
 };
 
 export function isLocalizedPage(page: Page): page is LocalizedPage {

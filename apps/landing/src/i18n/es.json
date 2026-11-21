@@ -31,7 +31,8 @@
       "copyright": "© {{year}} mifik",
       "llms": "Para asistentes de IA",
       "editorial": "Cómo escribimos",
-      "releaseNotes": "Novedades"
+      "releaseNotes": "Novedades",
+      "help": "Ayuda"
     },
     "home": {
       "eyebrow": "Finanzas personales en Chile",
@@ -384,6 +385,10 @@
         "description": "Qué cambió en mifik en cada versión: funciones nuevas, mejoras, correcciones y cambios, con la fecha en que se publicaron.",
         "versionTitle": "Novedades de mifik v{{version}} · mifik",
         "versionDescription": "Qué trajo mifik v{{version}}, publicada el {{date}}: {{titles}}."
+      },
+      "help": {
+        "title": "Guía de uso: cómo usar cada sección · mifik",
+        "description": "Guía de uso de mifik con capturas reales: cuentas, movimientos, cuotas, deudas, ahorros y cada sección de la app, paso a paso."
       }
     },
     "access": {
@@ -543,6 +548,29 @@
       "title": "Novedades",
       "lead": "Lo que cambió en mifik en cada versión, escrito para personas.",
       "empty": "Todavía no hay novedades registradas."
+    },
+    "help": {
+      "title": "Cómo usar mifik",
+      "lead": "Una guía por cada sección de la app: para qué sirve, qué ves y cómo se hace, con capturas reales.",
+      "breadcrumb": "Ayuda",
+      "toc": "En esta página",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "backToIndex": "Ver todas las secciones",
+      "groups": {
+        "main": "Inicio",
+        "money": "Tu dinero",
+        "commitments": "Compromisos",
+        "goals": "Metas",
+        "indicators": "Indicadores",
+        "settings": "Configuración",
+        "account": "Tu cuenta"
+      },
+      "cta": {
+        "title": "Pruébalo en mifik",
+        "body": "Crea tu cuenta gratis y sigue la guía con tus propios datos.",
+        "action": "Crear cuenta"
+      }
     }
   }
 }

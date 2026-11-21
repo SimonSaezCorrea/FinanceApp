@@ -1,0 +1,147 @@
+---
+import { HELP_SECTIONS, neighbours, type HelpSectionId } from "@finance/help";
+import { brandHtml } from "@finance/ui/src/shared/lib/brand";
+
+import { HERO_TITLE } from "../../../domains/landing/components/bits";
+import { helpBodyHtml, helpPageOf, helpPath } from "../../../domains/help/lib/load";
+import { t } from "../../../i18n";
+import PageLayout from "../../../layouts/PageLayout.astro";
+import { APP_URL } from "../../../lib/config";
+import { type Language, LANGUAGES, LOCALIZED_SLUGS, pagePath } from "../../../lib/language";
+
+/**
+ * One page of the usage guide (spec 043): `/es/ayuda/cuotas/`, `/en/help/installments/`. The body
+ * is the SAME HTML the app shows (one renderer, `@finance/help`), only `help:` links point at the
+ * site. No script of its own: it reads the same with JavaScript off.
+ */
+export function getStaticPaths() {
+  return LANGUAGES.flatMap((lang) =>
+    HELP_SECTIONS.map((s) => ({
+      params: { lang, help: LOCALIZED_SLUGS.help[lang], section: s.slug[lang] },
+      props: { section: s.id },
+    })),
+  );
+}
+
+const lang = Astro.params.lang as Language;
+const { section } = Astro.props as { section: HelpSectionId };
+const page = helpPageOf(section, lang);
+const html = helpBodyHtml(page);
+const { previous, next } = neighbours(section);
+const paths = Object.fromEntries(LANGUAGES.map((l) => [l, helpPath(l, section)])) as Record<
+  Language,
+  string
+>;
+const indexPath = pagePath(lang, "help");
+const tocSections = page.anchors.filter((a) => a.level === 2);
+
+const site = (Astro.site?.toString() ?? "http://localhost:4321/").replace(/\/+$/, "");
+const url = `${site}${paths[lang]}`;
+const structuredData = JSON.stringify([
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: page.title,
+    description: page.description,
+    inLanguage: lang === "es" ? "es-CL" : "en-US",
+    about: { "@type": "SoftwareApplication", name: "mifik", applicationCategory: "FinanceApplication" },
+    publisher: { "@type": "Organization", name: "mifik", url: `${site}/`, logo: `${site}/favicon.svg` },
+    mainEntityOfPage: url,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "mifik", item: `${site}${pagePath(lang, "home")}` },
+      { "@type": "ListItem", position: 2, name: t(lang, "landing.help.breadcrumb"), item: `${site}${indexPath}` },
+      { "@type": "ListItem", position: 3, name: page.title, item: url },
+    ],
+  },
+]).replace(/</g, "\\u003c");
+
+const button =
+  "inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] sm:w-auto";
+---
+
+<PageLayout
+  lang={lang}
+  page="help"
+  paths={paths}
+  title={`${page.title} · ${t(lang, "landing.help.title")} · mifik`}
+  description={page.description}
+>
+  <script slot="head" type="application/ld+json" set:html={structuredData} />
+
+  <div class="mx-auto flex max-w-[46rem] flex-col gap-8 pb-16 pt-8 sm:pt-10 lg:pt-14">
+    <header class="flex flex-col gap-3">
+      <a href={indexPath} class="self-start text-sm font-medium text-primary underline-offset-4 hover:underline">
+        {t(lang, "landing.help.breadcrumb")}
+      </a>
+      <h1 id="help-title" tabindex="-1" class={HERO_TITLE}>{page.title}</h1>
+      <p class="text-lg leading-relaxed text-muted-foreground">{page.description}</p>
+    </header>
+
+    <nav aria-label={t(lang, "landing.help.toc")}>
+      <details class="group rounded-xl border bg-card">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          {t(lang, "landing.help.toc")}
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <ol class="flex list-decimal flex-col gap-1.5 border-t px-4 py-3 pl-9 text-sm">
+          {tocSections.map((a) => (
+            <li>
+              <a href={`#${a.id}`} class="text-primary underline-offset-4 hover:underline">{a.title}</a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </nav>
+
+    <!-- Our own Markdown through the shared renderer (raw HTML is refused by its parser). -->
+    <article data-help-body class="prose-fik flex flex-col gap-5" set:html={html} />
+
+    <nav aria-label={t(lang, "landing.help.title")} class="grid grid-cols-2 gap-3 border-t pt-6">
+      {
+        previous ? (
+          <a href={helpPath(lang, previous.id)} rel="prev" class="flex flex-col gap-0.5 rounded-xl border p-4 text-sm hover:bg-muted">
+            <span class="text-xs text-muted-foreground">{t(lang, "landing.help.previous")}</span>
+            <span class="font-medium">{helpPageOf(previous.id, lang).title}</span>
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next ? (
+          <a href={helpPath(lang, next.id)} rel="next" class="flex flex-col items-end gap-0.5 rounded-xl border p-4 text-right text-sm hover:bg-muted">
+            <span class="text-xs text-muted-foreground">{t(lang, "landing.help.next")}</span>
+            <span class="font-medium">{helpPageOf(next.id, lang).title}</span>
+          </a>
+        ) : null
+      }
+    </nav>
+
+    <section aria-labelledby="help-cta-title" class="flex flex-col items-start gap-4 rounded-2xl border bg-surface2 p-6 sm:p-8">
+      <div class="flex flex-col gap-2">
+        <h2 id="help-cta-title" class="text-xl font-semibold tracking-tight" set:html={brandHtml(t(lang, "landing.help.cta.title"))} />
+        <p class="text-base leading-relaxed text-muted-foreground">{t(lang, "landing.help.cta.body")}</p>
+      </div>
+      <div data-access-slot class="flex w-full sm:w-auto">
+        <a href="?acceso=registro" data-access="registro" rel="nofollow" class={button}>
+          {t(lang, "landing.help.cta.action")}
+        </a>
+        <template data-app-template>
+          <a href={APP_URL + "/"} data-go-app data-checking-label={t(lang, "landing.nav.appChecking")} class={button}>
+            {t(lang, "landing.nav.goToApp")}
+          </a>
+        </template>
+      </div>
+    </section>
+
+    <a href={indexPath} class="self-start text-sm font-medium text-primary underline-offset-4 hover:underline">
+      {t(lang, "landing.help.backToIndex")}
+    </a>
+  </div>
+</PageLayout>
