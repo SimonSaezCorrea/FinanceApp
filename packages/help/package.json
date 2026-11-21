@@ -1,0 +1,42 @@
+{
+  "name": "@finance/help",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Guía de uso de mifik (spec 043): one Markdown page per app section and language, with real screenshots in four variants, read by the public site and the app. Source-only.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./render": "./src/render-entry.ts",
+    "./lazy": "./src/lazy-entry.ts",
+    "./site": "./src/site-entry.ts",
+    "./slugs.mjs": {
+      "types": "./slugs.d.mts",
+      "default": "./slugs.mjs"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "shots": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@finance/contracts": "workspace:*",
+    "marked": "^16.4.2"
+  },
+  "devDependencies": {
+    "@finance/config": "workspace:*",
+    "@types/node": "^26.1.2",
+    "@typescript-eslint/eslint-plugin": "^8.71.0",
+    "@typescript-eslint/parser": "^8.71.0",
+    "eslint": "^10.11.0",
+    "jsdom": "^25.0.1",
+    "playwright": "^1.65.1",
+    "sharp": "^0.35.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.3"
+  }
+}

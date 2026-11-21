@@ -1,0 +1,22 @@
+/* Screenshots of the usage guide (spec 043): each figure carries a light and a dark <picture>; the
+   one for the other theme is hidden, and a lazy image inside `display: none` is never downloaded,
+   so only one variant is fetched. `data-theme` is always resolved to light/dark by the pre-paint. */
+.help-shot {
+  margin: 1.25rem 0;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background: hsl(var(--card));
+}
+.help-shot picture {
+  display: block;
+}
+.help-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+:root[data-theme="dark"] .help-shot__light,
+:root:not([data-theme="dark"]) .help-shot__dark {
+  display: none;
+}

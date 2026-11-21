@@ -1,0 +1,101 @@
+import { Marked, Renderer, type Token, type Tokens } from "marked";
+
+import type { HelpHeading, HelpPage } from "./parse";
+import type { HelpTarget } from "./sections";
+
+/**
+ * Spec 043 — the ONE renderer of a guide page, used by the public site and the app alike: only the
+ * `help:` hrefs differ between them (`linkHref`), so the two can never say different things (SC-003).
+ */
+
+export interface ShotSize {
+  width: number;
+  height: number;
+}
+
+export interface ShotSources {
+  light: { desktop: string; phone: string };
+  dark: { desktop: string; phone: string };
+  size: { desktop: ShotSize; phone: ShotSize };
+}
+
+export interface RenderOptions {
+  /** Where `help:<section>#<anchor>` leads on this surface. */
+  linkHref(target: HelpTarget): string;
+  /** The URLs and sizes of a screenshot. */
+  shot(id: string): ShotSources;
+}
+
+/** The phone screenshot is used up to the app's phone breakpoint (`sm` − 1). */
+export const PHONE_MEDIA = "(max-width: 639px)";
+
+function attr(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function picture(theme: "light" | "dark", sources: ShotSources, alt: string): string {
+  const urls = sources[theme];
+  const { desktop, phone } = sources.size;
+  return (
+    `<picture class="help-shot__${theme}">` +
+    `<source media="${PHONE_MEDIA}" srcset="${attr(urls.phone)}" width="${phone.width}" height="${phone.height}">` +
+    `<img src="${attr(urls.desktop)}" width="${desktop.width}" height="${desktop.height}" alt="${attr(alt)}" loading="lazy" decoding="async">` +
+    `</picture>`
+  );
+}
+
+/** The figure of one screenshot: a light and a dark picture, CSS hides the other theme's. */
+export function shotFigure(sources: ShotSources, alt: string): string {
+  return `<figure class="help-shot">${picture("light", sources, alt)}${picture("dark", sources, alt)}</figure>\n`;
+}
+
+function shotOf(token: Token): { id: string; alt: string } | null {
+  if (token.type !== "image") return null;
+  const image = token as Tokens.Image;
+  const match = /^shot:(.+)$/.exec(image.href);
+  return match ? { id: match[1]!, alt: image.text.trim() } : null;
+}
+
+/** The body of a page as HTML (headings with their ids, shots as figures, help: links resolved). */
+export function renderHelpBody(page: HelpPage, options: RenderOptions): string {
+  const renderer = new Renderer();
+  renderer.heading = function (token) {
+    const id = (token as HelpHeading).id;
+    const inner = this.parser.parseInline(token.tokens);
+    return `<h${token.depth}${id ? ` id="${attr(id)}"` : ""}>${inner}</h${token.depth}>\n`;
+  };
+  renderer.paragraph = function (token) {
+    // A paragraph holding nothing but a screenshot becomes the figure itself (no <p> around it).
+    const content = token.tokens.filter((t) => !(t.type === "text" && !t.raw.trim()));
+    const shot = content.length === 1 ? shotOf(content[0]!) : null;
+    if (shot) return shotFigure(options.shot(shot.id), shot.alt);
+    return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;
+  };
+  renderer.image = function (token) {
+    const shot = shotOf(token);
+    if (!shot) return "";
+    return shotFigure(options.shot(shot.id), shot.alt);
+  };
+  renderer.link = function (token) {
+    const inner = this.parser.parseInline(token.tokens);
+    const help = /^help:([a-z0-9-]+)(?:#([a-z0-9-]+))?$/.exec(token.href);
+    if (help) {
+      const target: HelpTarget = help[2]
+        ? { section: help[1] as HelpTarget["section"], anchor: help[2] }
+        : { section: help[1] as HelpTarget["section"] };
+      const href = options.linkHref(target);
+      return `<a href="${attr(href)}" data-help-link="${attr(help[1]!)}${help[2] ? `#${attr(help[2])}` : ""}">${inner}</a>`;
+    }
+    return `<a href="${attr(token.href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+  };
+  renderer.html = function () {
+    return "";
+  };
+
+  const marked = new Marked({ gfm: true, renderer });
+  return marked.parser(structuredClone(page.body)) as string;
+}
