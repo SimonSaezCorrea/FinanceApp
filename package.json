@@ -50,8 +50,17 @@
       "undici": "^8.12.2",
       "qs": "^6.16.1",
       "postcss-selector-parser@6": "^6.1.5",
-      "glob@13": "^14.0.2",
-      "minimatch@10": "^11.0.1"
+      "glob@13": "^14.0.6",
+      "minimatch@10": "^11.0.8",
+      "glob@14": "^14.0.6",
+      "minimatch@11": "^11.0.8",
+      "effect": "^3.22.1",
+      "react-router": "^8.5.1",
+      "cross-spawn": "^7.1.1",
+      "ws": "^8.23.0",
+      "unzipper": "^0.12.4",
+      "terser": "^5.51.3",
+      "css-what": "^8.1.0"
     },
     "auditConfig": {
       "ignoreGhsas": [
