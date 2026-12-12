@@ -15,7 +15,7 @@ export const customFieldValueSchema = z.union([z.boolean(), z.string().max(200)]
 export type CustomFieldValue = z.infer<typeof customFieldValueSchema>;
 
 /** Most custom fields one person can have (specs/036); repeated here so `common` stays free of
- * the `customFields` module. Kept equal to `CUSTOM_FIELD_MAX_FIELDS` by a test. */
+ * the `customFields` module. Kept at least `CUSTOM_FIELD_MAX_FIELDS` by a test (people who had more fields before the limit keep them). */
 export const CUSTOM_FIELD_VALUES_MAX_KEYS = 20;
 
 /**

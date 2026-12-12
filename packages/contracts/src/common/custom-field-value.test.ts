@@ -10,8 +10,9 @@ import {
 const id = (i: number) => `01890a5d-ac96-774b-bcce-${String(i).padStart(12, "0")}`;
 
 describe("customFieldValuesMap", () => {
-  it("allows as many keys as a person can have fields", () => {
-    expect(CUSTOM_FIELD_VALUES_MAX_KEYS).toBe(CUSTOM_FIELD_MAX_FIELDS);
+  it("allows at least as many keys as a person can create fields", () => {
+    // Someone who had more fields before the limit dropped keeps them, so the cap stays above it.
+    expect(CUSTOM_FIELD_VALUES_MAX_KEYS).toBeGreaterThanOrEqual(CUSTOM_FIELD_MAX_FIELDS);
   });
 
   it("refuses a map with more keys than fields can exist (security run-4)", () => {

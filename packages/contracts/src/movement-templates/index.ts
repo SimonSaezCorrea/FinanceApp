@@ -14,7 +14,7 @@ import { transactionType } from "../transactions/index";
  */
 
 /** At most this many templates per person (a technical cap, not a paid feature). */
-export const MOVEMENT_TEMPLATE_MAX = 50;
+export const MOVEMENT_TEMPLATE_MAX = 5;
 export const MOVEMENT_TEMPLATE_NAME_MAX = 60;
 
 /** Two names are the same template name when this is equal — same rule as custom

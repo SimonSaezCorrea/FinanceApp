@@ -91,7 +91,7 @@ describe("TemplatesRoute (specs/037)", () => {
     expect(screen.getByText("−$450.000")).toBeTruthy();
     expect(screen.getByText(i18n.t("templates.freeAmount"))).toBeTruthy();
     expect(screen.getAllByText("Gasto · Corriente").length).toBe(2);
-    expect(screen.getByText(i18n.t("templates.limit", { count: 2, max: 50 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("templates.limit", { count: 2, max: 5 }))).toBeTruthy();
   });
 
   it("opens a template as its own screen with the movement it records", async () => {
