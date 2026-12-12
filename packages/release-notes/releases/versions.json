@@ -18,5 +18,9 @@
   "1.5": {
     "es": "Una barra más simple, Movimientos más ordenados, un lugar para escribirnos y una guía de uso",
     "en": "A simpler sidebar, tidier Movements, a place to write to us and a usage guide"
+  },
+  "1.6": {
+    "es": "Las categorías, en orden alfabético",
+    "en": "Categories in alphabetical order"
   }
 }
