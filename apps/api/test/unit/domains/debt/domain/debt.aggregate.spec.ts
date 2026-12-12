@@ -132,6 +132,32 @@ describe("Debt.nextInstallmentAmount / pendingAmount", () => {
   });
 });
 
+describe("Debt payment date", () => {
+  const paidOn = new Date("2026-01-10T00:00:00.000Z");
+
+  it("settle() stamps settledAt with the date it is given", () => {
+    const debt = makeDebt();
+    debt.settle({ transactionId: "tx1", accountId: "acc1", amount: debt.pendingAmount() }, paidOn);
+    expect(debt.toContract().settledAt).toBe(paidOn.toISOString());
+  });
+
+  it("a payment that covers everything settles the debt on the given date", () => {
+    const debt = makeDebt({ totalInstallments: 1, paidInstallments: 0 });
+    debt.registerPayment(
+      { transactionId: "tx1", accountId: "acc1", amount: debt.pendingAmount() },
+      paidOn,
+    );
+    expect(debt.toContract().settledAt).toBe(paidOn.toISOString());
+  });
+
+  it("defaults to now when no date is given", () => {
+    const before = Date.now();
+    const debt = makeDebt();
+    debt.settle();
+    expect(new Date(debt.toContract().settledAt!).getTime()).toBeGreaterThanOrEqual(before);
+  });
+});
+
 describe("Debt payment record round-trip", () => {
   it("settle() records the payment; unsettle() returns and clears it", () => {
     const debt = makeDebt();

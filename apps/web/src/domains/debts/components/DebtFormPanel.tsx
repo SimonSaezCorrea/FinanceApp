@@ -19,12 +19,15 @@ import {
 } from "../../../shared/ui/form";
 import { FormSurface } from "@finance/ui/src/shared/ui/overlay";
 import { Segmented } from "../../../shared/ui/segmented";
+import { localDateInput, localDay } from "../lib/debtDates";
 
 export interface DebtFormValue {
   direction: debts.DebtDirection;
   counterparty: string;
   amount: string;
   currency: string;
+  /** The day the debt was contracted (`YYYY-MM-DD`, local) — never in the future. */
+  openedAt: string;
   /** The FIRST instalment's due date (or the single payment's date) —
    * `debtSchedule` reads this the same way. */
   dueAt: string;
@@ -206,6 +209,13 @@ export function DebtFormPanel({
             options={accountOptions}
           />
 
+          <FormDateField
+            label={t("debts.form.openedAt")}
+            value={value.openedAt}
+            onChange={(openedAt) => onChange({ openedAt })}
+            max={localDateInput(new Date())}
+          />
+
           <FormCounterField
             label={t("debts.form.installments")}
             min={1}
@@ -278,7 +288,7 @@ export function DebtFormPanel({
  * `paymentAccountId` defaults to the caller's own choice (e.g. the first
  * account in that currency) — see `DebtsRoute.openCreate`. */
 export function emptyDebtForm(
-  _today: string,
+  today: string,
   currency = "CLP",
   paymentAccountId = "",
 ): DebtFormValue {
@@ -287,6 +297,7 @@ export function emptyDebtForm(
     counterparty: "",
     amount: "",
     currency,
+    openedAt: today,
     dueAt: "",
     totalInstallments: 1,
     frequency: "MONTHLY",
@@ -304,6 +315,7 @@ export function debtFormFrom(debt: debts.Debt, _today?: string): DebtFormValue {
     counterparty: debt.counterparty,
     amount: debt.principal,
     currency: debt.currency,
+    openedAt: localDay(debt.openedAt),
     dueAt: debt.dueAt ? debt.dueAt.slice(0, 10) : "",
     totalInstallments: debt.totalInstallments,
     frequency: debt.frequency,

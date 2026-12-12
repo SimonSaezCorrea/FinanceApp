@@ -120,7 +120,8 @@ export class SettleDebtHandler extends BaseIdempotentCommandHandler<
       const transactionId = generateRowId();
       // `debt.settle()` validates/mutates FIRST — a `DEBT_ALREADY_SETTLED` here
       // must leave no transaction/balance change behind.
-      debt.settle({ transactionId, accountId: account.id, amount });
+      const paidAt = command.input.paidAt ? new Date(command.input.paidAt) : new Date();
+      debt.settle({ transactionId, accountId: account.id, amount }, paidAt);
 
       const snap = debt.snapshot();
       await this.transactions.createWithTx(tx, {
@@ -130,7 +131,7 @@ export class SettleDebtHandler extends BaseIdempotentCommandHandler<
         type,
         amount,
         currency: account.currency,
-        occurredAt: command.input.paidAt ? new Date(command.input.paidAt) : new Date(),
+        occurredAt: paidAt,
         categoryId: await this.categories.idForSystemCode("DEBTS"),
         description: snap.title ? `${snap.counterparty} · ${snap.title}` : snap.counterparty,
         debtId: command.id,
