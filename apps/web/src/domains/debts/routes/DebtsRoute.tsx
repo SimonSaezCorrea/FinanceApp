@@ -32,6 +32,7 @@ import { DebtsSkeleton } from "../components/DebtsSkeleton";
 import { useDebtMutations } from "../hooks/useDebtMutations";
 import { useDebts } from "../hooks/useDebts";
 import { amountToInput } from "../../../shared/lib/amountInput";
+import { localDateInput, startOfLocalDay } from "../lib/debtDates";
 import {
   calcRemaining,
   isOpen,
@@ -44,7 +45,7 @@ import { useLinkedSelection } from "../../../shared/lib/useLinkedSelection";
 type DebtDirFilter = "ALL" | "OWED_TO_YOU" | "YOU_OWE" | "OVERDUE";
 type StatusFilter = "active" | "settled" | "writtenOff" | "all";
 
-const todayInput = () => new Date().toISOString().slice(0, 10);
+const todayInput = () => localDateInput(new Date());
 
 export function DebtsRoute() {
   const { t, i18n } = useTranslation();
@@ -79,6 +80,7 @@ export function DebtsRoute() {
   const [payAccountId, setPayAccountId] = useState("");
   // What actually arrived/left — editable, prefilled with the instalment's rest.
   const [payAmount, setPayAmount] = useState("");
+  const [payPaidAt, setPayPaidAt] = useState(todayInput);
   const [writeOffId, setWriteOffId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -183,6 +185,7 @@ export function DebtsRoute() {
     );
     const suggested = nextPaymentAmount(debt);
     setPayAmount(amountToInput(suggested === "0.0000" ? calcRemaining(debt) : suggested));
+    setPayPaidAt(todayInput());
     setPayingId(debt.id);
   }
 
@@ -195,7 +198,14 @@ export function DebtsRoute() {
       {
         id: payingDebt.id,
         idempotencyKey: crypto.randomUUID(),
-        body: { accountId: payAccountId, amount: payAmount },
+        body: {
+          accountId: payAccountId,
+          amount: payAmount,
+          // Today means "now"; another day is that day (the movement and the debt are dated by it).
+          ...(payPaidAt && payPaidAt !== todayInput()
+            ? { paidAt: startOfLocalDay(payPaidAt) }
+            : {}),
+        },
       },
       {
         onSuccess: () => {
@@ -252,6 +262,7 @@ export function DebtsRoute() {
       counterparty: formValue.counterparty.trim(),
       principal: formValue.amount.trim(),
       currency: formValue.currency.trim().toUpperCase(),
+      openedAt: startOfLocalDay(formValue.openedAt || todayInput()),
       // Optional: empty = no due date (sent as null on an edit, so clearing it sticks).
       dueAt: formValue.dueAt
         ? new Date(`${formValue.dueAt}T00:00:00`).toISOString()
@@ -281,7 +292,7 @@ export function DebtsRoute() {
     }
 
     create.mutate(
-      { ...body, dueAt: body.dueAt ?? undefined, openedAt: new Date().toISOString() },
+      { ...body, dueAt: body.dueAt ?? undefined },
       {
         onSuccess: () => {
           toast.success(t("debts.created"));
@@ -405,6 +416,8 @@ export function DebtsRoute() {
         onPayAccountChange={setPayAccountId}
         amount={payAmount}
         onAmountChange={setPayAmount}
+        paidAt={payPaidAt}
+        onPaidAtChange={setPayPaidAt}
         onOpenChange={(open) => {
           if (!open) setPayingId(null);
         }}

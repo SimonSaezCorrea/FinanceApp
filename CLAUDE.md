@@ -1126,6 +1126,7 @@ now)`** walks back `SERIES_DAYS` (30) from the hero: a day's point is the hero m
     `20261012120000_debt_partial_payments_write_off`. i18n `debts.writeOff.*`,
     `debts.pay.amount{Hint,Short,TooHigh}`. Not done: writing off from the template, and undoing more
     than the last payment with its money.
+    Amendment (the debt's date and the payment's date, 2026-12-12): `Debt.openedAt` (the day it was contracted) and `paidAt` on `register-payment`/`settle` already existed in the API, but the form always sent `openedAt: now` and the pay panel never sent `paidAt`. Now `DebtFormPanel` has "Fecha de la deuda" (local day, never future, edit too) and `DebtPayPanel` "Fecha del pago" (today by default = no `paidAt`; another day = its local start), `Debt.settle()`/`registerPayment()` take that date as `settledAt` (the movement was already dated by it), the detail panel shows "Fecha de la deuda" and "Pagada el". Local-day helpers in `debts/lib/debtDates.ts`. No migration.
   - **savings-goal / savings-entry** (specs/018, 2026-09-07, "Ahorros con progreso real"):
     `SavingsGoal` gains **`notes`** and a two-state lifecycle — **`closedAt`** (`null` = abierta) +
     **`closeDestination`** (`SavingsGoalCloseDestination`: `WITHDRAW_TO_ACCOUNT`/`FREE_SAVINGS`/

@@ -302,12 +302,12 @@ export class Debt {
    * (`pendingAmount()`'s worth, moved on `payment.accountId`) — recorded so
    * `unsettle()` can reverse it. Omitted by a caller with nothing to move
    * (kept optional so the aggregate's own unit tests can call this bare). */
-  settle(payment?: DebtPaymentRecord): void {
+  settle(payment?: DebtPaymentRecord, at: Date = new Date()): void {
     if (this.props.settledAt !== null) throw new DebtAlreadySettledError();
     if (this.props.writtenOffAt !== null) throw new DebtWrittenOffError();
     const amount = toMoney(payment?.amount ?? this.pendingAmount());
     this.setPaid(toMoney(this.paidSoFar()).plus(amount));
-    this.props.settledAt = new Date();
+    this.props.settledAt = at; // when it was paid (what the person said), now by default
     if (payment) this.recordPayment(payment);
   }
 
@@ -329,7 +329,7 @@ export class Debt {
    * auto-settles once the last installment is registered. `payment`, when
    * given, is the real movement this call produced (`nextInstallmentAmount()`'s
    * worth) — recorded so `undoPayment()` can reverse it. */
-  registerPayment(payment?: DebtPaymentRecord): void {
+  registerPayment(payment?: DebtPaymentRecord, at: Date = new Date()): void {
     if (this.props.settledAt !== null) throw new DebtAlreadySettledError();
     if (this.props.writtenOffAt !== null) throw new DebtWrittenOffError();
     const pending = toMoney(this.pendingAmount());
@@ -338,7 +338,7 @@ export class Debt {
     if (amount.lte(0)) throw new InvalidDebtPaymentAmountError();
     if (amount.gt(pending)) throw new DebtPaymentExceedsPendingError();
     this.setPaid(toMoney(this.paidSoFar()).plus(amount));
-    if (amount.eq(pending)) this.props.settledAt = new Date();
+    if (amount.eq(pending)) this.props.settledAt = at;
     if (payment) this.recordPayment(payment);
   }
 

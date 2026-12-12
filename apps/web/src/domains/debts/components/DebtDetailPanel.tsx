@@ -206,7 +206,17 @@ export function DebtDetailPanel({
               </span>
             </DetailRow>
           ) : null}
+          <DetailRow
+            label={t("debts.detail.openedAt")}
+            value={formatDebtDate(d.openedAt, i18n.language)}
+          />
           <DetailRow label={t("debts.detail.due")} value={dueValue} />
+          {d.settledAt ? (
+            <DetailRow
+              label={t("debts.detail.settledAt")}
+              value={formatDebtDate(d.settledAt, i18n.language)}
+            />
+          ) : null}
           <DetailRow label={t("debts.detail.note")} value={d.notes ?? "—"} />
         </div>
 

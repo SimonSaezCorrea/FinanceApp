@@ -11,9 +11,11 @@ import {
 } from "../../../shared/lib/amountInput";
 import { useLastNonNull } from "../../../shared/lib/useLastNonNull";
 import { DetailRow } from "@finance/ui/src/shared/ui/detail-row";
+import { FormDateField } from "../../../shared/ui/form";
 import { FormSurface } from "@finance/ui/src/shared/ui/overlay";
 import { SearchableSelect } from "@finance/ui/src/shared/ui/searchable-select";
 import { calcRemaining, coveredInstallments, dueInfo, nextPaymentAmount } from "../lib/debtMetrics";
+import { localDateInput } from "../lib/debtDates";
 import { debtSchedule } from "../lib/debtSchedule";
 
 interface DebtPayPanelProps {
@@ -30,6 +32,9 @@ interface DebtPayPanelProps {
    * pending, more counts toward the next instalments. */
   readonly amount: string;
   readonly onAmountChange: (amount: string) => void;
+  /** The day the money moved (`YYYY-MM-DD`, local) — today by default, never in the future. */
+  readonly paidAt: string;
+  readonly onPaidAtChange: (day: string) => void;
   readonly onOpenChange: (open: boolean) => void;
   readonly onConfirm: () => void;
   readonly submitting?: boolean;
@@ -49,6 +54,8 @@ export function DebtPayPanel({
   onPayAccountChange,
   amount,
   onAmountChange,
+  paidAt,
+  onPaidAtChange,
   onOpenChange,
   onConfirm,
   submitting = false,
@@ -111,7 +118,7 @@ export function DebtPayPanel({
           : t("debts.pay.subtitleSingle", { concept: d.title ?? "" })
       }
       submitLabel={hasInstallments ? t("debts.card.registerPayment") : t("debts.card.markPaid")}
-      canSubmit={payAccountId !== "" && validAmount}
+      canSubmit={payAccountId !== "" && paidAt !== "" && validAmount}
       submitting={submitting}
       onSubmit={onConfirm}
     >
@@ -176,6 +183,12 @@ export function DebtPayPanel({
               aria-label={t("debts.pay.account")}
             />
           </DetailRow>
+          <FormDateField
+            label={t("debts.pay.paidAt")}
+            value={paidAt}
+            onChange={onPaidAtChange}
+            max={localDateInput(new Date())}
+          />
         </div>
 
         <div className="flex flex-col gap-2 rounded-md border bg-background p-3">

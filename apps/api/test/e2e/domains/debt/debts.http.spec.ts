@@ -216,6 +216,34 @@ describe("Debts HTTP (e2e)", () => {
     expect(accountRes.body.currentBalance).toBe("0.0000");
   });
 
+  it("dates the payment with the day the person gave", async () => {
+    const paidAt = "2026-02-03T12:00:00.000Z";
+    const res = await request(app.getHttpServer())
+      .post(`/api/v1/debts/${debtId}/settle`)
+      .set("Cookie", cookies)
+      .set("Idempotency-Key", randomUUID())
+      .send({ accountId, paidAt });
+    expect(res.status).toBe(204);
+
+    const debtRes = await request(app.getHttpServer())
+      .get(`/api/v1/debts/${debtId}`)
+      .set("Cookie", cookies);
+    expect(debtRes.body.settledAt).toBe(paidAt);
+
+    const txRes = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${debtRes.body.lastPaymentTransactionId}`)
+      .set("Cookie", cookies);
+    expect(txRes.status).toBe(200);
+    expect(txRes.body.occurredAt).toBe(paidAt);
+
+    // Leave the chain as the next case expects it (open debt, balance restored).
+    await request(app.getHttpServer())
+      .post(`/api/v1/debts/${debtId}/unsettle`)
+      .set("Cookie", cookies)
+      .set("Idempotency-Key", randomUUID())
+      .expect(200);
+  });
+
   it("returns DEBT_NOT_SETTLED when unsettling an already-open debt", async () => {
     const res = await request(app.getHttpServer())
       .post(`/api/v1/debts/${debtId}/unsettle`)

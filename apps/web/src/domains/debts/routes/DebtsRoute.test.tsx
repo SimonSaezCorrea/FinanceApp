@@ -153,6 +153,8 @@ describe("DebtsRoute", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: i18n.t("common.saveChanges") })).toBeDefined(),
     );
+    // The date the debt was contracted can be edited too.
+    expect(screen.getByLabelText(i18n.t("debts.form.openedAt"))).toBeDefined();
   });
 
   it("pays a different amount than the instalment: what is typed is what is sent", async () => {
@@ -167,6 +169,8 @@ describe("DebtsRoute", () => {
     fireEvent.click(screen.getByRole("button", { name: i18n.t("debts.card.registerPayment") }));
 
     const input = await screen.findByLabelText(i18n.t("debts.pay.amount"));
+    // The payment can be dated: the row is there, and today (the default) sends no `paidAt`.
+    expect(screen.getByText(i18n.t("debts.pay.paidAt"))).toBeDefined();
     expect((input as HTMLInputElement).value).toBe("400");
     fireEvent.change(input, { target: { value: "399" } });
     expect(screen.getByText(/pendientes de esta cuota/)).toBeDefined();

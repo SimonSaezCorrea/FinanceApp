@@ -18,6 +18,8 @@ interface Props {
   clearable?: boolean;
   /** What an empty field reads as (default "Elegir fecha"). */
   placeholder?: string;
+  /** Latest pickable day (`YYYY-MM-DD`), e.g. today for something that already happened. */
+  max?: DateValue;
   className?: string;
 }
 
@@ -32,6 +34,7 @@ export function FormDateField({
   disabled,
   clearable = false,
   placeholder,
+  max,
   className,
 }: Readonly<Props>) {
   return (
@@ -45,6 +48,7 @@ export function FormDateField({
         disabled={disabled}
         clearable={clearable}
         placeholder={placeholder}
+        max={max}
         aria-label={label}
       />
     </DetailRow>
