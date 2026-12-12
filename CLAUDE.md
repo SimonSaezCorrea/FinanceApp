@@ -1442,7 +1442,7 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
     `scopeRestrictAccounts` + `scopeAccountIds` [not a FK; deleting an account removes it from every
     scope in the same transaction, and a scope left with none applies to NOTHING, `scopeBroken`],
     `scopeCardKinds` [a movement without a card doesn't match]; empty = no restriction),
-    `defaultValue`, `showAsColumn`, `sortOrder`; ≤ 20 per person (`CUSTOM_FIELD_LIMIT_REACHED`); the
+    `defaultValue`, `showAsColumn`, `sortOrder`; ≤ 3 per person (`CUSTOM_FIELD_LIMIT_REACHED`; templates ≤ 5, `MOVEMENT_TEMPLATE_LIMIT_REACHED`; since 2026-12-12 — a person who already had more keeps them, only creating is refused); the
     type locks once a movement holds a value (`CUSTOM_FIELD_TYPE_LOCKED`). The rules are the
     contract's pure functions (`customFields.parseFieldValue`/`fieldAppliesTo`/`fieldShowsFor`/
     `normalizeFieldName`, `packages/contracts/src/custom-fields/rules.ts`), used by the `CustomField`

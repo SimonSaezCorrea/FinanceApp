@@ -33,7 +33,7 @@ In Transactions, tap **Select**, tick the ones you want and choose the value on 
 
 ## Good to know {#good-to-know}
 
-- You can have up to 20 columns.
+- You can have up to 3 columns.
 - A column's type can't change once a transaction has a value.
 - A read-only transaction (from an instalment or a payment) can still be tagged.
 

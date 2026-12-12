@@ -6,6 +6,8 @@ import cookieParser from "cookie-parser";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { movementTemplates } from "@finance/contracts";
+
 import { AppModule } from "../../../../src/app.module";
 import { AllExceptionsFilter } from "../../../../src/infra/http/all-exceptions.filter";
 import { PrismaService } from "../../../../src/infra/prisma/prisma.service";
@@ -273,13 +275,13 @@ describe("Movement templates HTTP (e2e)", () => {
     expect(again.status).toBe(404);
   });
 
-  it("refuses the 51st template", async () => {
+  it("refuses a template past the limit", async () => {
     const existing = await prisma.movementTemplate.count({
       where: { user: { email: emails[0]! } },
     });
     const user = await prisma.user.findFirstOrThrow({ where: { email: emails[0]! } });
     await prisma.movementTemplate.createMany({
-      data: Array.from({ length: 50 - existing }, (_, i) => ({
+      data: Array.from({ length: movementTemplates.MOVEMENT_TEMPLATE_MAX - existing }, (_, i) => ({
         userId: user.id,
         name: `Relleno ${i}`,
         nameKey: `relleno ${i}`,

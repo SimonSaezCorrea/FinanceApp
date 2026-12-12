@@ -33,7 +33,7 @@ En Movimientos, toca **Seleccionar**, marca los que quieras y elige el valor en 
 
 ## Conviene saber {#good-to-know}
 
-- Puedes tener hasta 20 columnas.
+- Puedes tener hasta 3 columnas.
 - El tipo de una columna no se puede cambiar una vez que un movimiento tiene un valor.
 - Un movimiento de solo lectura (de una cuota o un pago) igual se puede marcar.
 
