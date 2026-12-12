@@ -86,7 +86,7 @@ export const GROUPS: NavGroup[] = [
   { key: "nav.groups.commitments", items: [INSTALLMENTS, DEBTS, RECURRING] },
   { key: "nav.groups.goals", items: [SAVINGS] },
   { key: "nav.groups.indicators", items: [EXCHANGE_RATES] },
-  { key: "nav.groups.settings", items: [CUSTOM_FIELDS] },
+  { key: "nav.groups.settings", items: [CUSTOM_FIELDS, TEMPLATES, IMPORT] },
 ];
 
 /** Sections that can be pinned: every group item. */
@@ -96,8 +96,6 @@ export const PINNABLE: NavItem[] = GROUPS.flatMap((g) => g.items);
 export const PALETTE_DESTINATIONS: NavItem[] = [
   PANEL,
   ...PINNABLE,
-  IMPORT,
-  TEMPLATES,
   PROFILE,
   HELP,
   SUPPORT,
