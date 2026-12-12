@@ -19,8 +19,8 @@
     "test:e2e": "vitest run test/e2e"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1108.0",
-    "@aws-sdk/s3-request-presigner": "^3.1108.0",
+    "@aws-sdk/client-s3": "^3.1167.0",
+    "@aws-sdk/s3-request-presigner": "^3.1167.0",
     "@finance/contracts": "workspace:*",
     "@finance/money": "workspace:*",
     "@nestjs/common": "^12.1.1",
@@ -67,7 +67,7 @@
     "express": "^5.2.1",
     "prisma": "^7.10.0",
     "supertest": "^7.3.0",
-    "tsx": "^4.23.1",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.0.3"
