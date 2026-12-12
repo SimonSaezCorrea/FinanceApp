@@ -2,7 +2,7 @@
 title: Categorías en orden alfabético
 summary: Al elegir una categoría, la lista ahora sale ordenada de la A a la Z.
 commits:
-  - 0af54794
+  - 1e66d58f
 ---
 
 ## Mejoras
