@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EventBus } from "@nestjs/cqrs";
 
+import { movementTemplates } from "@finance/contracts";
+
 import { CustomField } from "../../../../../src/domains/custom-field/domain/custom-field.aggregate";
 import { CreateMovementTemplateHandler } from "../../../../../src/domains/movement-template/application/commands/create-movement-template.handler";
 import { CreateMovementTemplateCommand } from "../../../../../src/domains/movement-template/application/commands/movement-template.commands";
@@ -131,15 +133,15 @@ describe("CreateMovementTemplateHandler", () => {
   }
 
   it("creates below the limit", async () => {
-    const { h, repo } = handler(49);
+    const { h, repo } = handler(movementTemplates.MOVEMENT_TEMPLATE_MAX - 1);
     const out = await h.execute(new CreateMovementTemplateCommand("u1", full));
     expect(out.name).toBe("Bencina");
     expect(out.customFields).toEqual({ [FIELD]: false });
     expect(repo.create).toHaveBeenCalledOnce();
   });
 
-  it("refuses the 51st template", async () => {
-    const { h, repo } = handler(50);
+  it("refuses a template past the limit", async () => {
+    const { h, repo } = handler(movementTemplates.MOVEMENT_TEMPLATE_MAX);
     await expect(h.execute(new CreateMovementTemplateCommand("u1", full))).rejects.toMatchObject({
       code: "MOVEMENT_TEMPLATE_LIMIT_REACHED",
       httpStatus: 409,

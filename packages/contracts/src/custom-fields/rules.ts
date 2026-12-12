@@ -34,7 +34,7 @@ export interface MovementShape {
 
 export const CUSTOM_FIELD_NAME_MAX = 40;
 export const CUSTOM_FIELD_TEXT_MAX = 200;
-export const CUSTOM_FIELD_MAX_FIELDS = 20;
+export const CUSTOM_FIELD_MAX_FIELDS = 3;
 export const CUSTOM_FIELD_MAX_OPTIONS = 50;
 /** How many movements one bulk assignment (or one "Transferir pendientes") may touch. */
 export const CUSTOM_FIELD_ASSIGNMENT_MAX = 5000;
