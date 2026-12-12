@@ -262,6 +262,17 @@ UPDATE "recurring-expense" SET label = 'Gasto fijo ' || substr(md5(id), 1, 4), n
 UPDATE "movement-template" SET description = CASE WHEN description IS NULL THEN NULL ELSE 'Movimiento' END,
   observation = NULL, emisor = NULL, receptor = NULL, lugar = NULL;
 UPDATE "transaction-field-value" SET "textValue" = CASE WHEN "textValue" IS NULL THEN NULL ELSE 'texto' END;
+UPDATE "transaction-field-value" SET "coverPreviousValue" = NULL;
+UPDATE "savings-entry" SET title = CASE WHEN title IS NULL THEN NULL ELSE 'Aporte' END, note = NULL;
+UPDATE "movement-template" SET name = 'Plantilla ' || substr(md5(id), 1, 6),
+  "nameKey" = 'plantilla ' || substr(md5(id), 1, 6), "customFieldValues" = '{}'::jsonb;
+UPDATE "custom-field" SET name = 'Columna ' || substr(md5(id), 1, 6),
+  "nameKey" = 'columna ' || substr(md5(id), 1, 6),
+  options = COALESCE((SELECT jsonb_agg(jsonb_set(o, '{label}', to_jsonb('Opción ' || ord)) ORDER BY ord)
+    FROM jsonb_array_elements(options::jsonb) WITH ORDINALITY AS t(o, ord)), '[]'::jsonb),
+  "defaultValue" = CASE WHEN type = 'TEXT' THEN NULL ELSE "defaultValue" END;
+UPDATE "bank-account" SET name = COALESCE(NULLIF(institution, ''), 'Cuenta') || ' ' || substr(md5(id), 1, 4);
+UPDATE "card-account" SET name = 'Tarjeta ' || substr(md5(id), 1, 4);
 `;
 
   const sql = `
@@ -290,6 +301,18 @@ ${textScrub}
           + (SELECT count(*) FROM "user-email" WHERE address NOT LIKE '%@example.test')
           + (SELECT count(*) FROM "user" WHERE phone IS NOT NULL);`,
   );
+  const textLeft = KEEP_TEXT
+    ? "0"
+    : psql(
+        TARGET,
+        `SELECT (SELECT count(*) FROM "transaction" WHERE description IS NOT NULL AND description <> 'Movimiento' OR observation IS NOT NULL OR emisor IS NOT NULL OR receptor IS NOT NULL OR lugar IS NOT NULL)
+              + (SELECT count(*) FROM "debt" WHERE notes IS NOT NULL OR counterparty NOT LIKE 'Persona %')
+              + (SELECT count(*) FROM "savings-entry" WHERE note IS NOT NULL)
+              + (SELECT count(*) FROM "movement-template" WHERE name NOT LIKE 'Plantilla %' OR "customFieldValues"::text <> '{}')
+              + (SELECT count(*) FROM "custom-field" WHERE name NOT LIKE 'Columna %')
+              + (SELECT count(*) FROM "card-account" WHERE name NOT LIKE 'Tarjeta %');`,
+      );
+  if (textLeft !== "0") throw new Error(`quedaron ${textLeft} textos libres sin anonimizar`);
   if (leftovers !== "0") throw new Error(`quedaron ${leftovers} datos personales sin anonimizar`);
 
   console.log(`  ✓ ${ids.length} usuarios anonimizados.`);

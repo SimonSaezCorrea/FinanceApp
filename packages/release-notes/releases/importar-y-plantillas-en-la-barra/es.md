@@ -5,7 +5,7 @@ commits:
   - 2633dcb6
 ---
 
-## Arreglos
+## Correcciones
 
 - Importar y Plantillas vuelven a verse en la barra lateral, dentro de Configuración, y se pueden
   fijar con la estrella. También siguen en el botón Nuevo y en la búsqueda (Ctrl K).
