@@ -44,7 +44,7 @@ export function SavingsGoalDetailPanel({
 
   const now = new Date();
   const status = goalStatus(g, now);
-  const visual = goalVisual(g.id, g.color);
+  const visual = goalVisual(g.id, g.color, g.icon ?? null);
   const Icon = visual.icon;
   const pct = goalPct(g.savedAmount, g.targetAmount);
   const closeable = isGoalCloseable(status);

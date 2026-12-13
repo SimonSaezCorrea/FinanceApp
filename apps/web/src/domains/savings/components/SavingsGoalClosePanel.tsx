@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import type { accounts as accountsContract, savings } from "@finance/contracts";
 import { formatMoney } from "@finance/money";
 
-import { accountMetaLine } from "../../accounts/lib/accountMeta";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { useLastNonNull } from "../../../shared/lib/useLastNonNull";
 import { FormDateField, FormSelectField } from "../../../shared/ui/form";
@@ -40,7 +39,7 @@ export function SavingsGoalClosePanel({
   complete,
   value,
   onChange,
-  accounts,
+  accounts: _accounts,
   otherOpenGoals,
   onSubmit,
   submitting = false,
@@ -53,19 +52,12 @@ export function SavingsGoalClosePanel({
   if (g === null || v === null) return null;
   const money = (val: string) => formatMoney(val, { locale: i18n.language, currency: g.currency });
 
-  const accountOptions = accounts
-    .filter((a) => a.currency === g.currency && a.type !== "CREDIT_CARD")
-    .map((a) => ({
-      value: a.id,
-      label: a.name,
-      description: accountMetaLine(a, (type) => t(`accounts.type.${type}`)),
-    }));
   const targetGoalOptions = otherOpenGoals
     .filter((og) => og.currency === g.currency)
     .map((og) => ({ value: og.id, label: og.title }));
 
   const canSubmit =
-    (v.destination === "WITHDRAW_TO_ACCOUNT" && v.accountId.trim().length > 0) ||
+    v.destination === "WITHDRAW_TO_ACCOUNT" ||
     (v.destination === "TRANSFER_TO_GOAL" && v.targetGoalId.trim().length > 0) ||
     v.destination === "FREE_SAVINGS";
 
@@ -130,16 +122,6 @@ export function SavingsGoalClosePanel({
           ) : null}
         </div>
 
-        {v.destination === "WITHDRAW_TO_ACCOUNT" ? (
-          <FormSelectField
-            id="close-account"
-            label={t("debts.form.account")}
-            value={v.accountId}
-            onChange={(accountId) => onChange({ accountId })}
-            options={accountOptions}
-            placeholder={t("savings.entry.accountPlaceholder")}
-          />
-        ) : null}
         {v.destination === "TRANSFER_TO_GOAL" ? (
           <FormSelectField
             id="close-target-goal"

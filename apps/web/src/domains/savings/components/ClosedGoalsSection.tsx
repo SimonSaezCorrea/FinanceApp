@@ -24,8 +24,7 @@ function destinationLabel(
   allGoals: savings.SavingsGoal[],
 ): string {
   if (goal.closeDestination === "WITHDRAW_TO_ACCOUNT") {
-    const account = accounts.find((a) => a.id === goal.closeAccountId);
-    return t("savings.closedBlock.destinationWithdraw", { account: account?.name ?? "" });
+    return t("savings.closedBlock.destinationWithdraw");
   }
   if (goal.closeDestination === "TRANSFER_TO_GOAL") {
     const target = allGoals.find((g) => g.id === goal.closeTargetGoalId);

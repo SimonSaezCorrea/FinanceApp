@@ -19,6 +19,7 @@ function rowToProps(row: SavingsGoalRow): SavingsGoalProps {
     deadline: row.deadline,
     notes: row.notes,
     color: row.color as SavingsGoalProps["color"],
+    icon: row.icon as SavingsGoalProps["icon"],
     closedAt: row.closedAt,
     closeDestination: row.closeDestination,
     closeAccountId: row.closeAccountId,
@@ -65,6 +66,7 @@ export class PrismaSavingsGoalRepository implements SavingsGoalRepositoryPort {
       deadline: plan.deadline,
       notes: plan.notes,
       color: plan.color,
+      icon: plan.icon,
     };
     const row = await client.savingsGoal.create({ data });
     return SavingsGoal.fromPersistence(rowToProps(row));
@@ -88,6 +90,7 @@ export class PrismaSavingsGoalRepository implements SavingsGoalRepositoryPort {
       deadline: snap.deadline,
       notes: snap.notes,
       color: snap.color,
+      icon: snap.icon,
       closedAt: snap.closedAt,
       closeDestination: snap.closeDestination,
       closeAccountId: snap.closeAccountId,

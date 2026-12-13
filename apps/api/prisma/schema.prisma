@@ -1248,6 +1248,8 @@ model SavingsGoal {
   /// decides it instead (`goalVisual.ts`). The icon is always automatic;
   /// only the color is ever user-chosen.
   color              String?
+  /// User-picked icon key (one of `SavingsGoalIcon`) — `null` = automatic (hash of the id).
+  icon               String?
   /// `null` = the goal is open. Set together with `closeDestination` by
   /// `CloseSavingsGoalHandler`; both cleared by `ReopenSavingsGoalHandler`.
   closedAt           DateTime?

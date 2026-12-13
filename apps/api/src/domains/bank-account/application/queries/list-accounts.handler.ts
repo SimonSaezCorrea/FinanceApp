@@ -13,6 +13,10 @@ import {
   type InstallmentPlanRepositoryPort,
 } from "../../../installment-plan/domain/ports/installment-plan.repository.port";
 import {
+  SAVINGS_ENTRY_REPOSITORY,
+  type SavingsEntryRepositoryPort,
+} from "../../../savings-entry/domain/ports/savings-entry.repository.port";
+import {
   TRANSACTION_SUMS_REPOSITORY,
   type TransactionSumsRepositoryPort,
 } from "../../../transaction/domain/ports/transaction-sums.repository.port";
@@ -36,6 +40,7 @@ export class ListAccountsQueryHandler extends BaseQueryHandler<
     @Inject(TRANSACTION_SUMS_REPOSITORY) private readonly sumsRepo: TransactionSumsRepositoryPort,
     @Inject(INSTALLMENT_PLAN_REPOSITORY) private readonly plansRepo: InstallmentPlanRepositoryPort,
     @Inject(CREDIT_STATEMENT_LOOKUP) private readonly statements: CreditStatementLookupPort,
+    @Inject(SAVINGS_ENTRY_REPOSITORY) private readonly savingsEntries: SavingsEntryRepositoryPort,
   ) {
     super();
   }
@@ -55,6 +60,14 @@ export class ListAccountsQueryHandler extends BaseQueryHandler<
     query: ListAccountsQuery,
     rows: BankAccount[],
   ): Promise<accounts.BankAccount[]> {
-    return accountsToDtos(this.sumsRepo, query.userId, rows, this.plansRepo, this.statements);
+    const dtos = await accountsToDtos(
+      this.sumsRepo,
+      query.userId,
+      rows,
+      this.plansRepo,
+      this.statements,
+    );
+    const reserved = await this.savingsEntries.reservedByAccount(query.userId);
+    return dtos.map((d) => ({ ...d, savingsReservations: reserved.get(d.id) ?? [] }));
   }
 }

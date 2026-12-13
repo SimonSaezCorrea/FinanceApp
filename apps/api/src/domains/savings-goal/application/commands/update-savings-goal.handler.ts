@@ -59,6 +59,7 @@ export class UpdateSavingsGoalHandler extends BaseCommandHandler<
           : {}),
         ...(input.notes !== undefined ? { notes: input.notes ?? null } : {}),
         ...(input.color !== undefined ? { color: input.color ?? null } : {}),
+        ...(input.icon !== undefined ? { icon: input.icon ?? null } : {}),
       },
       hasEntries,
     );

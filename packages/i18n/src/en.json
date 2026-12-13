@@ -322,7 +322,11 @@
       "billingDueLabel": "Due",
       "billingOverdue": "Overdue",
       "statementShowMore": "Show more",
-      "statementShown": "Showing {{shown}} of {{total}}"
+      "statementShown": "Showing {{shown}} of {{total}}",
+      "reserved": "Set aside for goals",
+      "available": "Available",
+      "reservedFree": "Free savings",
+      "reservedGoal": "Goal"
     },
     "filter": {
       "label": "Filter by status",
@@ -1323,48 +1327,48 @@
     "total": {
       "label": "Committed per month"
     },
+    "view": {
+      "label": "View",
+      "list": "List",
+      "calendar": "Calendar"
+    },
+    "table": {
+      "search": "Search expense…",
+      "all": "All",
+      "name": "Name",
+      "frequency": "Frequency",
+      "account": "Account",
+      "next": "Next charge",
+      "amount": "Amount",
+      "perMonth": "Per month",
+      "active": "Active",
+      "actions": "Actions",
+      "noMatch": "No fixed expense matches your search.",
+      "overdue": "overdue",
+      "lastPayment": "Last payment {{date}}",
+      "pausedSince": "Paused since {{date}}",
+      "show": "Show",
+      "hide": "Hide"
+    },
+    "calendar": {
+      "prev": "Previous month",
+      "next": "Next month",
+      "today": "Today",
+      "pending": "Upcoming",
+      "charged": "Already charged",
+      "monthTotal": "This month",
+      "none": "No charges this month",
+      "charges_one": "{{count}} charge",
+      "charges_other": "{{count}} charges",
+      "chargedAmount": "Charged {{amount}}",
+      "pendingAmount": "Upcoming {{amount}}",
+      "upcoming": "Upcoming charges",
+      "noUpcoming": "No upcoming charges"
+    },
     "autoGeneration": {
       "message": "Movements are generated automatically on each due date."
     },
     "groups": {
-      "view": {
-        "label": "View",
-        "list": "List",
-        "calendar": "Calendar"
-      },
-      "table": {
-        "search": "Search expense…",
-        "all": "All",
-        "name": "Name",
-        "frequency": "Frequency",
-        "account": "Account",
-        "next": "Next charge",
-        "amount": "Amount",
-        "perMonth": "Per month",
-        "active": "Active",
-        "actions": "Actions",
-        "noMatch": "No fixed expense matches your search.",
-        "overdue": "overdue",
-        "lastPayment": "Last payment {{date}}",
-        "pausedSince": "Paused since {{date}}",
-        "show": "Show",
-        "hide": "Hide"
-      },
-      "calendar": {
-        "prev": "Previous month",
-        "next": "Next month",
-        "today": "Today",
-        "pending": "Upcoming",
-        "charged": "Already charged",
-        "monthTotal": "This month",
-        "none": "No charges this month",
-        "charges_one": "{{count}} charge",
-        "charges_other": "{{count}} charges",
-        "chargedAmount": "Charged {{amount}}",
-        "pendingAmount": "Upcoming {{amount}}",
-        "upcoming": "Upcoming charges",
-        "noUpcoming": "No upcoming charges"
-      },
       "WEEKLY": "Weekly",
       "MONTHLY": "Monthly",
       "YEARLY": "Yearly",
@@ -1463,7 +1467,7 @@
     "deletedGoal": "Goal deleted",
     "delete": {
       "goalDescription": "The goal «{{title}}» will be deleted. Its recorded contributions aren't removed: they start counting as free savings.",
-      "entryDescription": "This contribution of {{amount}} will be deleted. The movement and the account's balance are reversed."
+      "entryDescription": "This {{amount}} contribution will be deleted. The money stays in the account and becomes available again."
     },
     "total": {
       "label": "Saved",
@@ -1517,7 +1521,7 @@
       "closedOn": "Closed on {{date}} · {{destination}}",
       "reopen": "Reopen",
       "pctOf": "{{pct}}% of {{amount}}",
-      "destinationWithdraw": "Withdrawn to {{account}}",
+      "destinationWithdraw": "Money released in the account",
       "destinationFree": "Moved to free savings",
       "destinationTransfer": "Transferred to {{goal}}"
     },
@@ -1595,7 +1599,33 @@
       "currencyLockedHint": "The currency is fixed once the goal has any contributions.",
       "leaveConfirm": "Leave without saving?",
       "leaveConfirmDescription": "You have unsaved changes on this goal. Leaving now will discard them.",
-      "leaveDiscard": "Discard changes"
+      "leaveDiscard": "Discard changes",
+      "iconLabel": "Icon",
+      "iconAuto": "Automatic",
+      "iconNames": {
+        "home": "Home",
+        "shield": "Shield",
+        "plane": "Trip",
+        "laptop": "Laptop",
+        "graduation-cap": "Studies",
+        "car": "Car",
+        "gift": "Gift",
+        "heart": "Heart",
+        "backpack": "Backpack",
+        "shopping-bag": "Shopping",
+        "sparkles": "Sparkles",
+        "piggy-bank": "Piggy bank",
+        "umbrella": "Umbrella",
+        "bike": "Bike",
+        "camera": "Camera",
+        "music": "Music",
+        "gamepad": "Games",
+        "book-open": "Books",
+        "briefcase": "Work",
+        "baby": "Baby",
+        "palmtree": "Vacation",
+        "wrench": "Tools"
+      }
     },
     "entry": {
       "eyebrow": "Add contribution",
@@ -1607,11 +1637,11 @@
       "titleFieldLabelOptional": "Title (optional)",
       "titleFieldPlaceholder": "What's this contribution for?",
       "dateLabel": "Contribution date",
-      "accountLabel": "Source account",
+      "accountLabel": "Account holding the money",
       "accountPlaceholder": "Choose an account",
       "noteLabel": "Note",
       "notePlaceholder": "Note (optional)",
-      "noteWithGoal": "Adds to the goal's progress and is recorded as a transfer movement.",
+      "noteWithGoal": "Adds to the goal's progress. The money stays in the account, set aside: your balance does not drop.",
       "noteWithoutGoal": "Recorded as free savings; you can assign it to a goal later.",
       "submit": "Add contribution",
       "registered": "Contribution added",
@@ -1628,8 +1658,8 @@
       "summaryIncomplete": "This goal is past due without being completed. Closing it removes it from your open goals and monthly pace.",
       "accumulatedLabel": "Amount saved",
       "destinationLabel": "DESTINATION OF THE AMOUNT",
-      "withdraw": "Withdraw to an account",
-      "withdrawHint": "The amount leaves the goal and enters your account as a real deposit.",
+      "withdraw": "Release the money",
+      "withdrawHint": "The reservation ends and the money becomes available in its account. Your balance does not change.",
       "free": "Move to free savings",
       "freeHint": "The amount starts counting as savings with no goal assigned.",
       "transfer": "Transfer to another goal",

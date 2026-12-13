@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fakeTransactionSumsRepo } from "../../../../support/fake-ports";
+import { fakeSavingsEntryRepo, fakeTransactionSumsRepo } from "../../../../support/fake-ports";
 
 import { GetAccountQueryHandler } from "../../../../../../src/domains/bank-account/application/queries/get-account.handler";
 import { GetAccountQuery } from "../../../../../../src/domains/bank-account/application/queries/get-account.query";
@@ -118,6 +118,7 @@ describe("GetAccountQueryHandler", () => {
         carriedOverOwed: vi.fn(async () => new Map()),
         transferInfoFor: vi.fn(async () => new Map()),
       },
+      fakeSavingsEntryRepo(),
     );
 
     const dto = await handler.execute(new GetAccountQuery("u1", "acc_1"));
@@ -138,6 +139,7 @@ describe("GetAccountQueryHandler", () => {
         carriedOverOwed: vi.fn(async () => new Map()),
         transferInfoFor: vi.fn(async () => new Map()),
       },
+      fakeSavingsEntryRepo(),
     );
 
     await expect(handler.execute(new GetAccountQuery("u1", "missing"))).rejects.toThrow(

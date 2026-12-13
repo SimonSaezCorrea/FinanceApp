@@ -322,7 +322,11 @@
       "billingDueLabel": "Vence",
       "billingOverdue": "Vencida",
       "statementShowMore": "Mostrar más",
-      "statementShown": "Mostrando {{shown}} de {{total}}"
+      "statementShown": "Mostrando {{shown}} de {{total}}",
+      "reserved": "Reservado en metas",
+      "available": "Disponible",
+      "reservedFree": "Ahorro libre",
+      "reservedGoal": "Meta"
     },
     "filter": {
       "label": "Filtrar por estado",
@@ -1323,48 +1327,48 @@
     "total": {
       "label": "Comprometido al mes"
     },
+    "view": {
+      "label": "Vista",
+      "list": "Lista",
+      "calendar": "Calendario"
+    },
+    "table": {
+      "search": "Buscar gasto…",
+      "all": "Todos",
+      "name": "Nombre",
+      "frequency": "Frecuencia",
+      "account": "Cuenta",
+      "next": "Próximo cobro",
+      "amount": "Monto",
+      "perMonth": "Por mes",
+      "active": "Activo",
+      "actions": "Acciones",
+      "noMatch": "Ningún gasto fijo coincide con tu búsqueda.",
+      "overdue": "vencido",
+      "lastPayment": "Último pago {{date}}",
+      "pausedSince": "Pausado desde {{date}}",
+      "show": "Ver",
+      "hide": "Ocultar"
+    },
+    "calendar": {
+      "prev": "Mes anterior",
+      "next": "Mes siguiente",
+      "today": "Hoy",
+      "pending": "Por cobrar",
+      "charged": "Ya cobrado",
+      "monthTotal": "Este mes",
+      "none": "Sin cobros este mes",
+      "charges_one": "{{count}} cobro",
+      "charges_other": "{{count}} cobros",
+      "chargedAmount": "Cobrado {{amount}}",
+      "pendingAmount": "Por cobrar {{amount}}",
+      "upcoming": "Próximos cobros",
+      "noUpcoming": "Sin cobros próximos"
+    },
     "autoGeneration": {
       "message": "Los movimientos se generan automáticamente en cada vencimiento."
     },
     "groups": {
-      "view": {
-        "label": "Vista",
-        "list": "Lista",
-        "calendar": "Calendario"
-      },
-      "table": {
-        "search": "Buscar gasto…",
-        "all": "Todos",
-        "name": "Nombre",
-        "frequency": "Frecuencia",
-        "account": "Cuenta",
-        "next": "Próximo cobro",
-        "amount": "Monto",
-        "perMonth": "Por mes",
-        "active": "Activo",
-        "actions": "Acciones",
-        "noMatch": "Ningún gasto fijo coincide con tu búsqueda.",
-        "overdue": "vencido",
-        "lastPayment": "Último pago {{date}}",
-        "pausedSince": "Pausado desde {{date}}",
-        "show": "Ver",
-        "hide": "Ocultar"
-      },
-      "calendar": {
-        "prev": "Mes anterior",
-        "next": "Mes siguiente",
-        "today": "Hoy",
-        "pending": "Por cobrar",
-        "charged": "Ya cobrado",
-        "monthTotal": "Este mes",
-        "none": "Sin cobros este mes",
-        "charges_one": "{{count}} cobro",
-        "charges_other": "{{count}} cobros",
-        "chargedAmount": "Cobrado {{amount}}",
-        "pendingAmount": "Por cobrar {{amount}}",
-        "upcoming": "Próximos cobros",
-        "noUpcoming": "Sin cobros próximos"
-      },
       "WEEKLY": "Semanales",
       "MONTHLY": "Mensuales",
       "YEARLY": "Anuales",
@@ -1463,7 +1467,7 @@
     "deletedGoal": "Meta eliminada",
     "delete": {
       "goalDescription": "Se eliminará la meta «{{title}}». Sus aportes ya registrados no se borran: pasan a contarse como ahorro libre.",
-      "entryDescription": "Se eliminará este aporte de {{amount}}. El movimiento y el saldo de la cuenta se revierten."
+      "entryDescription": "Se eliminará este aporte de {{amount}}. El dinero sigue en la cuenta y queda disponible de nuevo."
     },
     "total": {
       "label": "Ahorrado",
@@ -1517,7 +1521,7 @@
       "closedOn": "Cerrada el {{date}} · {{destination}}",
       "reopen": "Reabrir",
       "pctOf": "{{pct}}% de {{amount}}",
-      "destinationWithdraw": "Retirado a {{account}}",
+      "destinationWithdraw": "Dinero liberado en la cuenta",
       "destinationFree": "Pasado a ahorro libre",
       "destinationTransfer": "Traspasado a {{goal}}"
     },
@@ -1595,7 +1599,33 @@
       "currencyLockedHint": "La moneda queda fija una vez que la meta tiene aportes.",
       "leaveConfirm": "¿Volver sin guardar?",
       "leaveConfirmDescription": "Tienes cambios sin guardar en esta meta. Si vuelves ahora se perderán.",
-      "leaveDiscard": "Descartar cambios"
+      "leaveDiscard": "Descartar cambios",
+      "iconLabel": "Ícono",
+      "iconAuto": "Automático",
+      "iconNames": {
+        "home": "Casa",
+        "shield": "Escudo",
+        "plane": "Viaje",
+        "laptop": "Notebook",
+        "graduation-cap": "Estudios",
+        "car": "Auto",
+        "gift": "Regalo",
+        "heart": "Corazón",
+        "backpack": "Mochila",
+        "shopping-bag": "Compras",
+        "sparkles": "Destellos",
+        "piggy-bank": "Alcancía",
+        "umbrella": "Paraguas",
+        "bike": "Bicicleta",
+        "camera": "Cámara",
+        "music": "Música",
+        "gamepad": "Videojuegos",
+        "book-open": "Libros",
+        "briefcase": "Trabajo",
+        "baby": "Bebé",
+        "palmtree": "Vacaciones",
+        "wrench": "Herramientas"
+      }
     },
     "entry": {
       "eyebrow": "Registrar aporte",
@@ -1607,11 +1637,11 @@
       "titleFieldLabelOptional": "Título (opcional)",
       "titleFieldPlaceholder": "¿Para qué es este aporte?",
       "dateLabel": "Fecha del aporte",
-      "accountLabel": "Cuenta de origen",
+      "accountLabel": "Cuenta donde está el dinero",
       "accountPlaceholder": "Elige una cuenta",
       "noteLabel": "Nota",
       "notePlaceholder": "Nota (opcional)",
-      "noteWithGoal": "Suma al progreso de la meta y queda como movimiento de traspaso.",
+      "noteWithGoal": "Suma al progreso de la meta. El dinero sigue en la cuenta, reservado: no baja tu saldo.",
       "noteWithoutGoal": "Queda registrado como ahorro libre; puedes asignarlo a una meta después.",
       "submit": "Registrar aporte",
       "registered": "Aporte registrado",
@@ -1628,8 +1658,8 @@
       "summaryIncomplete": "Esta meta venció sin completarse. Al cerrarla deja de aparecer en las metas abiertas y en el ritmo mensual.",
       "accumulatedLabel": "Monto acumulado",
       "destinationLabel": "DESTINO DEL MONTO",
-      "withdraw": "Retirar a una cuenta",
-      "withdrawHint": "El monto sale de la meta y entra a tu cuenta como un ingreso real.",
+      "withdraw": "Liberar el dinero",
+      "withdrawHint": "La reserva termina y el dinero queda disponible en su cuenta. Tu saldo no cambia.",
       "free": "Pasar a ahorro libre",
       "freeHint": "El monto pasa a contarse como ahorro sin meta asignada.",
       "transfer": "Traspasar a otra meta",

@@ -4025,10 +4025,8 @@ async function seedFullUser(passwordHash: string) {
   }
 
   // --- Savings goals + entries ---
-  // Every contribution is real money: an EXPENSE on its source account
-  // (`checking`), linked back via `Transaction.savingsEntryId` — mirrors how a
-  // real `CreateSavingsEntryHandler` call would leave the data (see specs/018).
-  let savingsNetFlow = 0;
+  // A contribution is a RESERVATION inside its source account (`checking`): the money
+  // never leaves it, so there is no movement and no balance change.
   async function contributeToGoal(
     goalId: string | null,
     amount: string,
@@ -4036,7 +4034,7 @@ async function seedFullUser(passwordHash: string) {
     title?: string,
     note?: string,
   ) {
-    const entry = await prisma.savingsEntry.create({
+    return prisma.savingsEntry.create({
       data: {
         userId: javier.id,
         savingsGoalId: goalId,
@@ -4048,22 +4046,6 @@ async function seedFullUser(passwordHash: string) {
         bankAccountId: checking.id,
       },
     });
-    const tx = await prisma.transaction.create({
-      data: {
-        userId: javier.id,
-        bankAccountId: checking.id,
-        type: "EXPENSE",
-        amount: dec(amount),
-        currency: "CLP",
-        occurredAt: contributedAt,
-        categoryId: cat("Ahorro"),
-        description: title ?? (goalId ? "Aporte a meta de ahorro" : "Aporte a ahorro libre"),
-        savingsEntryId: entry.id,
-      },
-    });
-    await prisma.savingsEntry.update({ where: { id: entry.id }, data: { transactionId: tx.id } });
-    savingsNetFlow -= Number(amount);
-    return entry;
   }
 
   const japan = await prisma.savingsGoal.create({
@@ -4140,38 +4122,13 @@ async function seedFullUser(passwordHash: string) {
     new Date("2026-06-01T08:00:00Z"),
     "Ahorro para el curso",
   );
-  const withdrawalTx = await prisma.transaction.create({
-    data: {
-      userId: javier.id,
-      bankAccountId: checking.id,
-      type: "INCOME",
-      amount: dec("600000.0000"),
-      currency: "CLP",
-      occurredAt: new Date("2026-07-02T08:00:00Z"),
-      categoryId: cat("Ahorro"),
-      description: "Retiro de meta «Curso de inglés»",
-      savingsGoalId: englishCourse.id,
-    },
-  });
-  savingsNetFlow += 600000;
   await prisma.savingsGoal.update({
     where: { id: englishCourse.id },
     data: {
       closedAt: new Date("2026-07-02T08:00:00Z"),
       closeDestination: "WITHDRAW_TO_ACCOUNT",
-      closeAccountId: checking.id,
-      closeTransactionId: withdrawalTx.id,
-      closeAmount: dec("600000.0000"),
     },
   });
-
-  if (savingsNetFlow !== 0) {
-    const acc = await prisma.bankAccount.findUniqueOrThrow({ where: { id: checking.id } });
-    await prisma.bankAccount.update({
-      where: { id: checking.id },
-      data: { currentBalance: acc.currentBalance.plus(dec(savingsNetFlow.toFixed(4))) },
-    });
-  }
 
   // --- Recurring expenses (subscriptions, rent, periodic payments) ---
   //

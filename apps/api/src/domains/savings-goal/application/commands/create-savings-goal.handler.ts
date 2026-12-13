@@ -49,6 +49,7 @@ export class CreateSavingsGoalHandler extends BaseCommandHandler<
       deadline: input.deadline ? new Date(input.deadline) : undefined,
       notes: input.notes,
       color: input.color,
+      icon: input.icon,
     });
     return { plan };
   }

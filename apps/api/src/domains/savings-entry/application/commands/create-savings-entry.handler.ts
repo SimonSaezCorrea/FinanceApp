@@ -2,18 +2,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { savings } from "@finance/contracts";
-import { subtractMoney } from "@finance/money";
 
-import {
-  CATEGORY_LOOKUP,
-  type CategoryLookupPort,
-} from "../../../category/domain/ports/category-lookup.port";
 import type { HandleResult } from "../../../../infra/cqrs/base-command.handler";
 import {
   BaseIdempotentCommandHandler,
   type CompleteFn,
 } from "../../../../infra/cqrs/base-idempotent-command.handler";
-import { generateRowId } from "../../../../infra/id/generate-row-id";
 import {
   IDEMPOTENCY_RECORD_REPOSITORY,
   type IdempotencyRecordRepositoryPort,
@@ -25,11 +19,6 @@ import {
   BANK_ACCOUNT_REPOSITORY,
   type BankAccountRepositoryPort,
 } from "../../../bank-account/domain/ports/bank-account.repository.port";
-import { MovementPolicy } from "../../../transaction/domain/movement-policy";
-import {
-  TRANSACTION_WRITER_REPOSITORY,
-  type TransactionWriterRepositoryPort,
-} from "../../../transaction/domain/ports/transaction-writer.repository.port";
 import { SavingsGoalNotFoundError } from "../../../savings-goal/domain/errors";
 import {
   SAVINGS_GOAL_REPOSITORY,
@@ -47,20 +36,17 @@ import {
   type SavingsEntryRepositoryPort,
 } from "../../domain/ports/savings-entry.repository.port";
 import { CreateSavingsEntryCommand } from "./create-savings-entry.command";
-import { incrementBalanceCheckedWithTx } from "../../../transaction/application/account-limits";
 
 interface Context {
   account: BankAccount;
-  goalTitle: string | null;
 }
 
 /**
- * Registers a real aporte — retry-safe (Constitution Principle VII form (c)):
- * an EXPENSE on the source account, exactly the debt/instalment payment
- * skeleton (`register-debt-payment.handler.ts`). Verifies `bankAccountId`
- * (new FK from the client's body — Principle II) and `savingsGoalId` (already
- * verified before this feature; now also checked for currency and closed
- * state) before persisting either.
+ * Registers an aporte — retry-safe (Constitution Principle VII form (c)). An aporte
+ * is a RESERVATION: the money stays in `bankAccountId` (its balance never moves,
+ * no movement is created); it only becomes "reserved in goals" there, which the
+ * account shows apart from what is available. Verifies `bankAccountId` (a FK from
+ * the body — Principle II) and `savingsGoalId` (also currency and closed state).
  */
 @Injectable()
 @CommandHandler(CreateSavingsEntryCommand)
@@ -78,10 +64,7 @@ export class CreateSavingsEntryHandler extends BaseIdempotentCommandHandler<
     @Inject(SAVINGS_ENTRY_REPOSITORY) private readonly repo: SavingsEntryRepositoryPort,
     @Inject(SAVINGS_GOAL_REPOSITORY) private readonly goals: SavingsGoalRepositoryPort,
     @Inject(BANK_ACCOUNT_REPOSITORY) private readonly accounts: BankAccountRepositoryPort,
-    @Inject(TRANSACTION_WRITER_REPOSITORY)
-    private readonly transactions: TransactionWriterRepositoryPort,
     private readonly prisma: PrismaService,
-    @Inject(CATEGORY_LOOKUP) private readonly categories: CategoryLookupPort,
   ) {
     super(eventBus, records);
   }
@@ -99,21 +82,19 @@ export class CreateSavingsEntryHandler extends BaseIdempotentCommandHandler<
     if (accountSnap.type === "CREDIT_CARD") throw new SavingsEntryFromCreditAccountError();
     if (accountSnap.currency !== input.currency) throw new SavingsEntryCurrencyMismatchError();
 
-    let goalTitle: string | null = null;
     if (input.savingsGoalId !== undefined) {
       const goal = await this.goals.findOne(command.userId, input.savingsGoalId);
       if (!goal) throw new SavingsGoalNotFoundError();
       const goalSnap = goal.snapshot();
       if (goalSnap.currency !== input.currency) throw new SavingsEntryCurrencyMismatchError();
       if (goalSnap.closedAt !== null) throw new SavingsEntryGoalClosedError();
-      goalTitle = goalSnap.title;
     } else if (!input.title?.trim()) {
       // Ahorro libre has no goal to name it by — the UI already requires
       // this, but the server is the actual authority.
       throw new SavingsEntryTitleRequiredError();
     }
 
-    return { account, goalTitle };
+    return { account };
   }
 
   protected async handleIdempotent(
@@ -136,10 +117,6 @@ export class CreateSavingsEntryHandler extends BaseIdempotentCommandHandler<
         if (!goal) throw new SavingsGoalNotFoundError();
         if (goal.snapshot().closedAt !== null) throw new SavingsEntryGoalClosedError();
       }
-      MovementPolicy.assertWithinPrepaidBalance({ type: "EXPENSE", amount: input.amount }, account);
-      MovementPolicy.assertWithinOverdraft({ type: "EXPENSE", amount: input.amount }, account);
-
-      const transactionId = generateRowId();
       const plan: PlannedSavingsEntry = SavingsEntry.planCreation({
         savingsGoalId: input.savingsGoalId,
         amount: input.amount,
@@ -148,32 +125,8 @@ export class CreateSavingsEntryHandler extends BaseIdempotentCommandHandler<
         title: input.title,
         note: input.note,
         bankAccountId: account.id,
-        transactionId,
       });
       const entry = await this.repo.createWithTx(tx, userId, plan);
-
-      await this.transactions.createWithTx(tx, {
-        id: transactionId,
-        userId,
-        bankAccountId: account.id,
-        type: "EXPENSE",
-        amount: input.amount,
-        currency: account.currency,
-        occurredAt: plan.contributedAt,
-        categoryId: await this.categories.idForSystemCode("SAVINGS"),
-        description:
-          input.title?.trim() ||
-          (context.goalTitle ? `Aporte a «${context.goalTitle}»` : "Aporte a ahorro libre"),
-        observation: input.note ?? null,
-        savingsEntryId: entry.id,
-      });
-      await incrementBalanceCheckedWithTx(
-        this.accounts,
-        tx,
-        command.userId,
-        account.id,
-        subtractMoney("0", input.amount),
-      );
 
       const contract = entry.toContract();
       await complete(tx, contract);

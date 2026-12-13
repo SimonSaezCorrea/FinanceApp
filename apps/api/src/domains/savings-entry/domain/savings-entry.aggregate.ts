@@ -69,7 +69,7 @@ export class SavingsEntry {
     title?: string;
     note?: string;
     bankAccountId: string;
-    transactionId: string;
+    transactionId?: string | null;
   }): PlannedSavingsEntry {
     return {
       savingsGoalId: input.savingsGoalId ?? null,
@@ -79,7 +79,7 @@ export class SavingsEntry {
       title: input.title ?? null,
       note: input.note ?? null,
       bankAccountId: input.bankAccountId,
-      transactionId: input.transactionId,
+      transactionId: input.transactionId ?? null,
     };
   }
 

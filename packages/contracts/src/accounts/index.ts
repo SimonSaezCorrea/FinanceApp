@@ -338,6 +338,12 @@ export const bankAccountSchema = z.object({
   /** What was already owed before the first movement in the app (the pool's seed).
    * "0" for non-credit accounts. Lets an export rebuild the pool from history. */
   creditUsedInitial: moneyString.optional(),
+  /** Money this account holds that is set aside for savings goals (open goals and ahorro
+   * libre). It never left the account: `currentBalance` includes it, "available" is the
+   * balance less these. Optional for older APIs. */
+  savingsReservations: z
+    .array(z.object({ savingsGoalId: rowId.nullable(), amount: moneyString }))
+    .optional(),
   /** All credit pools by currency (own currency + primary card's extra currencies, if any). Empty for non-credit accounts. */
   creditPools: z.array(creditPoolSchema),
   /** Statement cut-off, meaning depends on `billingCycleType`: a day-of-month

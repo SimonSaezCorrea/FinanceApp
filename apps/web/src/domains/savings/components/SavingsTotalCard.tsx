@@ -39,7 +39,7 @@ export function SavingsTotalCard({
     .map((g) => ({
       id: g.id,
       title: g.title,
-      color: goalVisual(g.id, g.color).color,
+      color: goalVisual(g.id, g.color, g.icon ?? null).color,
       amount: g.savedAmount,
       share: total.greaterThan(0)
         ? toMoney(g.savedAmount).dividedBy(total).times(100).toNumber()

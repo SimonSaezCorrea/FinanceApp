@@ -46,7 +46,7 @@ export function SavingsInsightsRail({ goals, currency }: Readonly<Props>) {
           </p>
           <div className="flex flex-col">
             {deadlines.map(({ goal, monthsLeft }) => {
-              const visual = goalVisual(goal.id, goal.color);
+              const visual = goalVisual(goal.id, goal.color, goal.icon ?? null);
               const Icon = visual.icon;
               return (
                 <div
@@ -83,7 +83,7 @@ export function SavingsInsightsRail({ goals, currency }: Readonly<Props>) {
           <div className="flex items-center gap-2.5">
             <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-chip text-muted-foreground">
               {(() => {
-                const visual = goalVisual(pacer.id, pacer.color);
+                const visual = goalVisual(pacer.id, pacer.color, pacer.icon ?? null);
                 const Icon = visual.icon;
                 return <Icon className="h-[15px] w-[15px]" style={{ color: visual.color }} />;
               })()}

@@ -12,14 +12,6 @@ import {
 } from "../../../idempotency-record/domain/ports/idempotency-record.repository.port";
 import { PrismaService } from "../../../../infra/prisma/prisma.service";
 import {
-  BANK_ACCOUNT_REPOSITORY,
-  type BankAccountRepositoryPort,
-} from "../../../bank-account/domain/ports/bank-account.repository.port";
-import {
-  TRANSACTION_WRITER_REPOSITORY,
-  type TransactionWriterRepositoryPort,
-} from "../../../transaction/domain/ports/transaction-writer.repository.port";
-import {
   SAVINGS_GOAL_REPOSITORY,
   type SavingsGoalRepositoryPort,
 } from "../../../savings-goal/domain/ports/savings-goal.repository.port";
@@ -36,11 +28,9 @@ interface Context {
   entry: SavingsEntry;
 }
 
-/** Deletes a contribution and reverses the real money it moved — the source
- * account's balance goes back up by exactly what the aporte took out, and its
- * `Transaction` is deleted. Blocked (`SAVINGS_GOAL_CLOSED`) while the entry's
- * own goal is closed. No compensating entry, no synthetic reversal beyond
- * that: this domain has no external ledger to reconcile against. */
+/** Deletes a contribution: the reservation disappears and the money is simply
+ * available again — the account's balance never moved, so nothing is reversed.
+ * Blocked (`SAVINGS_GOAL_CLOSED`) while the entry's own goal is closed. */
 @Injectable()
 @CommandHandler(RemoveSavingsEntryCommand)
 export class RemoveSavingsEntryHandler extends BaseIdempotentCommandHandler<
@@ -56,9 +46,6 @@ export class RemoveSavingsEntryHandler extends BaseIdempotentCommandHandler<
     @Inject(IDEMPOTENCY_RECORD_REPOSITORY) records: IdempotencyRecordRepositoryPort,
     @Inject(SAVINGS_ENTRY_REPOSITORY) private readonly repo: SavingsEntryRepositoryPort,
     @Inject(SAVINGS_GOAL_REPOSITORY) private readonly goals: SavingsGoalRepositoryPort,
-    @Inject(BANK_ACCOUNT_REPOSITORY) private readonly accounts: BankAccountRepositoryPort,
-    @Inject(TRANSACTION_WRITER_REPOSITORY)
-    private readonly transactions: TransactionWriterRepositoryPort,
     private readonly prisma: PrismaService,
   ) {
     super(eventBus, records);
@@ -90,15 +77,6 @@ export class RemoveSavingsEntryHandler extends BaseIdempotentCommandHandler<
         command.userId,
         context.entry,
       );
-      if (entry.transactionId && entry.bankAccountId) {
-        await this.transactions.deleteWithTx(tx, command.userId, entry.transactionId);
-        await this.accounts.incrementBalanceWithTx(
-          tx,
-          command.userId,
-          entry.bankAccountId,
-          entry.amount,
-        );
-      }
       const ok = await this.repo.removeWithTx(tx, command.userId, command.id);
       if (!ok) throw new SavingsEntryNotFoundError();
       await complete(tx, undefined);

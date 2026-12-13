@@ -7,9 +7,10 @@ import { toast } from "sonner";
 
 import { accounts as accountsContract } from "@finance/contracts";
 import type { accounts, transactions } from "@finance/contracts";
-import { formatMoney } from "@finance/money";
+import { formatMoney, subtractMoney, sumMoney } from "@finance/money";
 
 import { useAuth } from "../../auth/hooks/useAuth";
+import { useSavingsGoals } from "../../savings/hooks/useSavings";
 import { ApproxAmount } from "../../exchange-rates/components/ApproxAmount";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
 import { useInfiniteTransactions } from "../../transactions/hooks/useTransactions";
@@ -349,7 +350,10 @@ function KpiStrip({ account, pct }: { account: accounts.BankAccount; pct: number
         ...account.creditPools.filter((p) => p.currency !== account.currency),
       ]
     : [];
-  const cols = (hasRealBalance ? 1 : 0) + 1 + pools.length;
+  const reservations = account.savingsReservations ?? [];
+  const reserved = reservations.length > 0 ? sumMoney(reservations.map((r) => r.amount)) : "0";
+  const hasReserved = hasRealBalance && Number(reserved) > 0;
+  const cols = (hasRealBalance ? 1 : 0) + 1 + (hasReserved ? 1 : 0) + pools.length;
   return (
     // Three or more across only from `lg`: at tablet widths the credit KPI's
     // "used / limit" pair doesn't fit in a third of the row.
@@ -376,6 +380,14 @@ function KpiStrip({ account, pct }: { account: accounts.BankAccount; pct: number
           emphasis
         />
       ) : null}
+      {hasReserved ? (
+        <SavingsReservedKpi
+          reservations={reservations}
+          reserved={reserved}
+          available={subtractMoney(account.currentBalance, reserved)}
+          currency={account.currency}
+        />
+      ) : null}
       <Kpi
         label={t("accounts.detail.change")}
         value={
@@ -400,6 +412,59 @@ function KpiStrip({ account, pct }: { account: accounts.BankAccount; pct: number
         />
       ))}
     </div>
+  );
+}
+
+/** Money this account holds that is set aside for savings goals: it never left the account,
+ * it just is not available to spend. Shows what is left over and, per goal, what is held. */
+function SavingsReservedKpi({
+  reservations,
+  reserved,
+  available,
+  currency,
+}: {
+  reservations: { savingsGoalId: string | null; amount: string }[];
+  reserved: string;
+  available: string;
+  currency: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const { data: goals } = useSavingsGoals();
+  const fmt = (v: string) => formatMoney(v, { locale: i18n.language, currency });
+  const nameOf = (id: string | null) =>
+    id === null
+      ? t("accounts.detail.reservedFree")
+      : (goals?.find((g) => g.id === id)?.title ?? t("accounts.detail.reservedGoal"));
+  return (
+    <Card className="flex flex-col gap-1 p-4">
+      <span className="text-xs font-medium text-muted-foreground">
+        {t("accounts.detail.reserved")}
+      </span>
+      <span className="text-xl font-semibold tabular-nums tracking-tight">
+        <MaskedAmount>{fmt(reserved)}</MaskedAmount>
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {t("accounts.detail.available")}:{" "}
+        <span
+          className={cn(
+            "font-medium",
+            Number(available) < 0 ? "text-destructive" : "text-foreground",
+          )}
+        >
+          <MaskedAmount>{fmt(available)}</MaskedAmount>
+        </span>
+      </span>
+      <ul className="mt-1 flex flex-col gap-0.5 border-t border-border pt-2 text-xs text-muted-foreground">
+        {reservations.map((r) => (
+          <li key={r.savingsGoalId ?? "free"} className="flex justify-between gap-2">
+            <span className="truncate">{nameOf(r.savingsGoalId)}</span>
+            <span className="tabular-nums">
+              <MaskedAmount>{fmt(r.amount)}</MaskedAmount>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

@@ -9,6 +9,7 @@ import {
 } from "../domain/savings-entry.aggregate";
 import type {
   SavingsEntryRepositoryPort,
+  SavingsReservation,
   SavingsGoalEntrySums,
 } from "../domain/ports/savings-entry.repository.port";
 
@@ -198,6 +199,26 @@ export class PrismaSavingsEntryRepository implements SavingsEntryRepositoryPort 
           lastThreeMonthsTotal: (row._sum.amount ?? 0).toString(),
         });
       }
+    }
+    return result;
+  }
+
+  async reservedByAccount(userId: string): Promise<Map<string, SavingsReservation[]>> {
+    const rows = await this.prisma.savingsEntry.groupBy({
+      by: ["bankAccountId", "savingsGoalId"],
+      where: {
+        userId,
+        bankAccountId: { not: null },
+        OR: [{ savingsGoalId: null }, { goal: { closedAt: null } }],
+      },
+      _sum: { amount: true },
+    });
+    const result = new Map<string, SavingsReservation[]>();
+    for (const row of rows) {
+      if (!row.bankAccountId) continue;
+      const list = result.get(row.bankAccountId) ?? [];
+      list.push({ savingsGoalId: row.savingsGoalId, amount: (row._sum.amount ?? 0).toString() });
+      result.set(row.bankAccountId, list);
     }
     return result;
   }

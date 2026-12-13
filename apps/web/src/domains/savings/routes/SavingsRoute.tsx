@@ -180,6 +180,7 @@ export function SavingsRoute() {
               : null,
             notes,
             color: goalFormValue.color,
+            icon: goalFormValue.icon,
           },
         },
         {
@@ -203,6 +204,7 @@ export function SavingsRoute() {
           : undefined,
         notes,
         color: goalFormValue.color ?? undefined,
+        icon: goalFormValue.icon ?? undefined,
       },
       {
         onSuccess: () => {
@@ -315,7 +317,7 @@ export function SavingsRoute() {
     const closedAt = new Date(`${closeValue.closedAt}T00:00:00`).toISOString();
     let body: savings.CloseSavingsGoal;
     if (destination === "WITHDRAW_TO_ACCOUNT") {
-      body = { destination, accountId: closeValue.accountId, closedAt };
+      body = { destination, closedAt };
     } else if (destination === "TRANSFER_TO_GOAL") {
       body = { destination, targetGoalId: closeValue.targetGoalId, closedAt };
     } else {

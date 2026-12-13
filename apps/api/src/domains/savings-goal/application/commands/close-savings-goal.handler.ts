@@ -3,16 +3,11 @@ import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { savings } from "@finance/contracts";
 
-import {
-  CATEGORY_LOOKUP,
-  type CategoryLookupPort,
-} from "../../../category/domain/ports/category-lookup.port";
 import type { HandleResult } from "../../../../infra/cqrs/base-command.handler";
 import {
   BaseIdempotentCommandHandler,
   type CompleteFn,
 } from "../../../../infra/cqrs/base-idempotent-command.handler";
-import { generateRowId } from "../../../../infra/id/generate-row-id";
 import {
   IDEMPOTENCY_RECORD_REPOSITORY,
   type IdempotencyRecordRepositoryPort,
@@ -24,11 +19,6 @@ import {
   BANK_ACCOUNT_REPOSITORY,
   type BankAccountRepositoryPort,
 } from "../../../bank-account/domain/ports/bank-account.repository.port";
-import { MovementPolicy } from "../../../transaction/domain/movement-policy";
-import {
-  TRANSACTION_WRITER_REPOSITORY,
-  type TransactionWriterRepositoryPort,
-} from "../../../transaction/domain/ports/transaction-writer.repository.port";
 import {
   SavingsEntryFromCreditAccountError,
   SavingsEntryCurrencyMismatchError,
@@ -49,21 +39,20 @@ import {
   type SavingsGoalRepositoryPort,
 } from "../../domain/ports/savings-goal.repository.port";
 import { CloseSavingsGoalCommand } from "./close-savings-goal.command";
-import { incrementBalanceCheckedWithTx } from "../../../transaction/application/account-limits";
 
 interface Context {
-  /** Only resolved for `WITHDRAW_TO_ACCOUNT`. */
+  /** Only resolved when the client names an account for `WITHDRAW_TO_ACCOUNT`. */
   account: BankAccount | null;
 }
 
 /**
- * Closes a goal that is cumplida/vencida with the chosen destino — real money
- * only for `WITHDRAW_TO_ACCOUNT` (an INCOME on the destination account, the
- * goal's full `savedAmount`), following the exact
- * `register-debt-payment.handler.ts` skeleton: the read-modify-write of the
- * `SavingsGoal` happens `FOR UPDATE` INSIDE the same transaction as the
- * effect, never in `loadContext`, so two concurrent closes of the same goal
- * can't race each other into two withdrawals.
+ * Closes a goal that is cumplida/vencida with the chosen destino. No destino
+ * moves money any more — an aporte only reserved it inside its account:
+ * `WITHDRAW_TO_ACCOUNT` just releases the reservation (the closed goal stops
+ * counting as reserved, so that money becomes available again) and keeps the
+ * aportes as history; the other two reassign the aportes. The read-modify-write of
+ * the `SavingsGoal` happens `FOR UPDATE` inside the transaction, so two concurrent
+ * closes of the same goal can't race.
  */
 @Injectable()
 @CommandHandler(CloseSavingsGoalCommand)
@@ -81,10 +70,7 @@ export class CloseSavingsGoalHandler extends BaseIdempotentCommandHandler<
     @Inject(SAVINGS_GOAL_REPOSITORY) private readonly repo: SavingsGoalRepositoryPort,
     @Inject(SAVINGS_ENTRY_REPOSITORY) private readonly entries: SavingsEntryRepositoryPort,
     @Inject(BANK_ACCOUNT_REPOSITORY) private readonly accounts: BankAccountRepositoryPort,
-    @Inject(TRANSACTION_WRITER_REPOSITORY)
-    private readonly transactions: TransactionWriterRepositoryPort,
     private readonly prisma: PrismaService,
-    @Inject(CATEGORY_LOOKUP) private readonly categories: CategoryLookupPort,
   ) {
     super(eventBus, records);
   }
@@ -94,7 +80,9 @@ export class CloseSavingsGoalHandler extends BaseIdempotentCommandHandler<
   }
 
   protected async loadContext(command: CloseSavingsGoalCommand): Promise<Context> {
-    if (command.input.destination !== "WITHDRAW_TO_ACCOUNT") return { account: null };
+    if (command.input.destination !== "WITHDRAW_TO_ACCOUNT" || !command.input.accountId) {
+      return { account: null };
+    }
     const account = await this.accounts.findById(command.userId, command.input.accountId);
     if (!account) throw new AccountNotFoundError();
     if (account.snapshot().type === "CREDIT_CARD") throw new SavingsEntryFromCreditAccountError();
@@ -130,36 +118,8 @@ export class CloseSavingsGoalHandler extends BaseIdempotentCommandHandler<
       let finalPace = computePace(sums.lastThreeMonthsTotal, goalSnap.createdAt, now);
 
       if (input.destination === "WITHDRAW_TO_ACCOUNT") {
-        const account = context.account!.snapshot();
-        if (account.currency !== goalSnap.currency) throw new SavingsEntryCurrencyMismatchError();
-        const transactionId = generateRowId();
-        MovementPolicy.assertWithinCeiling({ type: "INCOME", amount: sums.total }, account);
-        goal.close(closeable, {
-          destination: "WITHDRAW_TO_ACCOUNT",
-          closedAt,
-          withdrawal: { transactionId, accountId: account.id, amount: sums.total },
-        });
-        await this.transactions.createWithTx(tx, {
-          id: transactionId,
-          userId,
-          bankAccountId: account.id,
-          type: "INCOME",
-          amount: sums.total,
-          currency: account.currency,
-          occurredAt: closedAt,
-          categoryId: await this.categories.idForSystemCode("SAVINGS"),
-          description: `Retiro de meta «${goalSnap.title}»`,
-          savingsGoalId: goal.id,
-        });
-        await incrementBalanceCheckedWithTx(
-          this.accounts,
-          tx,
-          command.userId,
-          account.id,
-          sums.total,
-        );
-        // savedAmount/pace stay as computed above — this destination leaves
-        // the goal's own aportes untouched.
+        goal.close(closeable, { destination: "WITHDRAW_TO_ACCOUNT", closedAt });
+        // savedAmount/pace stay as computed above — the goal keeps its aportes as history.
       } else if (input.destination === "FREE_SAVINGS") {
         goal.close(closeable, { destination: "FREE_SAVINGS", closedAt });
         await this.entries.reassignGoalWithTx(tx, userId, goal.id, null);

@@ -40,6 +40,7 @@ describe("PrismaSavingsGoalRepository (integration)", () => {
       deadline: new Date("2026-12-31T00:00:00.000Z"),
       notes: null,
       color: null,
+      icon: null,
       closedAt: null,
       closeDestination: null,
       closeAccountId: null,

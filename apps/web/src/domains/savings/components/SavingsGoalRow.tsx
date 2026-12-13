@@ -45,7 +45,7 @@ export function SavingsGoalRow({
   const { t, i18n } = useTranslation();
   const now = new Date();
   const status = goalStatus(goal, now);
-  const visual = goalVisual(goal.id, goal.color);
+  const visual = goalVisual(goal.id, goal.color, goal.icon ?? null);
   const Icon = visual.icon;
   const pct = goalPct(goal.savedAmount, goal.targetAmount);
   const closeable = isGoalCloseable(status);

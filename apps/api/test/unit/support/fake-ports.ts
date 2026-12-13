@@ -141,6 +141,7 @@ export function fakeSavingsEntryRepo(
     reassignGoalWithTx: vi.fn(),
     sumsByGoal: vi.fn(async () => new Map()),
     freeSavingsTotal: vi.fn(async () => "0"),
+    reservedByAccount: vi.fn(async () => new Map()),
     ...overrides,
   };
 }

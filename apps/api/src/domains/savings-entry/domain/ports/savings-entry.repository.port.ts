@@ -12,6 +12,12 @@ export interface SavingsGoalEntrySums {
   lastThreeMonthsTotal: string;
 }
 
+export interface SavingsReservation {
+  /** `null` = ahorro libre. */
+  savingsGoalId: string | null;
+  amount: string;
+}
+
 /** Domain-owned port (Adapter, FR-011) — zero Prisma imports. */
 export interface SavingsEntryRepositoryPort {
   list(userId: string): Promise<SavingsEntry[]>;
@@ -51,6 +57,9 @@ export interface SavingsEntryRepositoryPort {
     goalIds: string[],
     since: Date,
   ): Promise<Map<string, SavingsGoalEntrySums>>;
+  /** What each account holds reserved: aportes of open goals and ahorro libre (a closed goal
+   * releases its money), per account and goal. Money that never left the account. */
+  reservedByAccount(userId: string): Promise<Map<string, SavingsReservation[]>>;
   /** Σ every aporte with no goal (ahorro libre) — for `GET /savings/summary`. */
   freeSavingsTotal(userId: string): Promise<string>;
   /** How many rows of this table the user has: what replacing everything from a

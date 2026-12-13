@@ -1,4 +1,3 @@
-import { fakeCategoryLookup } from "../../../../support/fake-ports";
 import { describe, expect, it, vi } from "vitest";
 
 import { CreateSavingsEntryHandler } from "../../../../../../src/domains/savings-entry/application/commands/create-savings-entry.handler";
@@ -18,7 +17,6 @@ import {
   fakePrismaTransaction,
   fakeSavingsEntryRepo,
   fakeSavingsGoalRepo,
-  fakeTransactionWriterRepo,
 } from "../../../../support/fake-ports";
 
 const KEY = "test-key-0000000000002";
@@ -36,6 +34,7 @@ function makeGoal(overrides: Partial<Parameters<typeof SavingsGoal.fromPersisten
     deadline: null,
     notes: null,
     color: null,
+    icon: null,
     closedAt: null,
     closeDestination: null,
     closeAccountId: null,
@@ -49,7 +48,7 @@ function makeGoal(overrides: Partial<Parameters<typeof SavingsGoal.fromPersisten
 }
 
 describe("CreateSavingsEntryHandler", () => {
-  it("converts contributedAt to a Date, moves real money and persists via the repository", async () => {
+  it("converts contributedAt to a Date and persists a reservation without moving any money", async () => {
     const createWithTx = vi.fn().mockImplementation(async (_tx: unknown, userId: string, plan) =>
       SavingsEntry.fromPersistence({
         id: "e1",
@@ -60,16 +59,13 @@ describe("CreateSavingsEntryHandler", () => {
     );
     const repo = fakeSavingsEntryRepo({ createWithTx });
     const incrementBalanceWithTx = vi.fn().mockResolvedValue(undefined);
-    const createTransaction = vi.fn().mockResolvedValue(undefined);
     const handler = new CreateSavingsEntryHandler(
       { publish: vi.fn() } as never,
       fakeIdempotencyRecordRepo(),
       repo,
       fakeSavingsGoalRepo(),
       fakeBankAccountRepo({ findById: vi.fn().mockResolvedValue(account), incrementBalanceWithTx }),
-      fakeTransactionWriterRepo({ createWithTx: createTransaction }),
       prisma,
-      fakeCategoryLookup(),
     );
 
     const result = await handler.execute(
@@ -91,16 +87,8 @@ describe("CreateSavingsEntryHandler", () => {
     expect(createWithTx.mock.calls[0]![2].contributedAt).toBeInstanceOf(Date);
     expect(createWithTx.mock.calls[0]![2].savingsGoalId).toBeNull();
     expect(createWithTx.mock.calls[0]![2].bankAccountId).toBe("acc1");
-    expect(createTransaction).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ type: "EXPENSE", amount: "250", bankAccountId: "acc1" }),
-    );
-    expect(incrementBalanceWithTx).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.any(String),
-      "acc1",
-      "-250.0000",
-    );
+    // A reservation: the account's balance never moves.
+    expect(incrementBalanceWithTx).not.toHaveBeenCalled();
   });
 
   it("throws SavingsEntryTitleRequiredError for an ahorro-libre aporte with no title", async () => {
@@ -110,9 +98,7 @@ describe("CreateSavingsEntryHandler", () => {
       fakeSavingsEntryRepo(),
       fakeSavingsGoalRepo(),
       accounts,
-      fakeTransactionWriterRepo(),
       prisma,
-      fakeCategoryLookup(),
     );
 
     await expect(
@@ -139,9 +125,7 @@ describe("CreateSavingsEntryHandler", () => {
       fakeSavingsEntryRepo(),
       goals,
       accounts,
-      fakeTransactionWriterRepo(),
       prisma,
-      fakeCategoryLookup(),
     );
 
     await expect(
@@ -169,9 +153,7 @@ describe("CreateSavingsEntryHandler", () => {
       fakeSavingsEntryRepo(),
       fakeSavingsGoalRepo(),
       fakeBankAccountRepo({ findById: vi.fn().mockResolvedValue(creditAccount) }),
-      fakeTransactionWriterRepo(),
       prisma,
-      fakeCategoryLookup(),
     );
 
     await expect(
@@ -212,9 +194,7 @@ describe("CreateSavingsEntryHandler", () => {
       repo,
       goals,
       accounts,
-      fakeTransactionWriterRepo(),
       prisma,
-      fakeCategoryLookup(),
     );
     const command = new CreateSavingsEntryCommand(
       "u1",

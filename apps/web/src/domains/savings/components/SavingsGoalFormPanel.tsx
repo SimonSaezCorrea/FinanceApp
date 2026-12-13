@@ -15,7 +15,7 @@ import {
   FormTextareaField,
 } from "../../../shared/ui/form";
 import { FormSurface } from "@finance/ui/src/shared/ui/overlay";
-import { colorForToken, GOAL_COLOR_TOKENS } from "../lib/goalVisual";
+import { colorForToken, GOAL_COLOR_TOKENS, GOAL_ICON_KEYS, GOAL_ICONS } from "../lib/goalVisual";
 
 export interface SavingsGoalFormValue {
   title: string;
@@ -27,6 +27,7 @@ export interface SavingsGoalFormValue {
   notes: string;
   /** `null` = Automático (el hash determinístico de `goalVisual.ts` decide). */
   color: savings.SavingsGoalColor | null;
+  icon: savings.SavingsGoalIcon | null;
 }
 
 interface Props {
@@ -158,6 +159,43 @@ export function SavingsGoalFormPanel({
           </div>
         </div>
 
+        <div className="flex flex-col gap-2">
+          <span className="text-sm text-muted-foreground">{t("savings.form.iconLabel")}</span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onChange({ icon: null })}
+              aria-label={t("savings.form.iconAuto")}
+              aria-pressed={value.icon === null}
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-full border-2 bg-chip",
+                value.icon === null ? "border-foreground" : "border-transparent",
+              )}
+            >
+              <Shuffle className="h-4 w-4 text-muted-foreground" aria-hidden />
+            </button>
+            {GOAL_ICON_KEYS.map((key) => {
+              const Icon = GOAL_ICONS[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onChange({ icon: key })}
+                  aria-label={t(`savings.form.iconNames.${key}`)}
+                  title={t(`savings.form.iconNames.${key}`)}
+                  aria-pressed={value.icon === key}
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full border-2 bg-chip text-foreground",
+                    value.icon === key ? "border-foreground" : "border-transparent",
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <FormDateField
           label={t("savings.form.deadlineLabel")}
           value={value.deadline}
@@ -182,7 +220,15 @@ export function SavingsGoalFormPanel({
 }
 
 export function emptySavingsGoalForm(currency = "CLP"): SavingsGoalFormValue {
-  return { title: "", targetAmount: "", currency, deadline: "", notes: "", color: null };
+  return {
+    title: "",
+    targetAmount: "",
+    currency,
+    deadline: "",
+    notes: "",
+    color: null,
+    icon: null,
+  };
 }
 
 export function savingsGoalFormFrom(g: savings.SavingsGoal): SavingsGoalFormValue {
@@ -193,5 +239,6 @@ export function savingsGoalFormFrom(g: savings.SavingsGoal): SavingsGoalFormValu
     deadline: g.deadline ? g.deadline.slice(0, 10) : "",
     notes: g.notes ?? "",
     color: g.color,
+    icon: g.icon ?? null,
   };
 }

@@ -112,7 +112,7 @@ describe("Savings goal close/reopen (e2e)", () => {
     expect(res.body.error.code).toBe("SAVINGS_GOAL_NOT_CLOSEABLE");
   });
 
-  it("closes a cumplida goal with WITHDRAW_TO_ACCOUNT, moves real money, and reopen reverses it exactly", async () => {
+  it("closes a cumplida goal with WITHDRAW_TO_ACCOUNT: nothing moves, the reservation is released, and reopen reserves it again", async () => {
     const goalId = await createGoal("200000");
     await contribute(goalId, "200000");
 
@@ -120,6 +120,11 @@ describe("Savings goal close/reopen (e2e)", () => {
       .get(`/api/v1/accounts/${accountId}`)
       .set("Cookie", cookies);
     const balanceBeforeClose = before.body.currentBalance;
+    const reservedOf = (body: { savingsReservations?: { amount: string }[] }) =>
+      (body.savingsReservations ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+    // The aporte is a reservation: the balance never took it out, the account just holds it aside.
+    const reservedBefore = reservedOf(before.body);
+    expect(reservedBefore).toBeGreaterThanOrEqual(200000);
 
     const closed = await request(app.getHttpServer())
       .post(`/api/v1/savings/goals/${goalId}/close`)
@@ -133,7 +138,8 @@ describe("Savings goal close/reopen (e2e)", () => {
     const afterClose = await request(app.getHttpServer())
       .get(`/api/v1/accounts/${accountId}`)
       .set("Cookie", cookies);
-    expect(afterClose.body.currentBalance).toBe((Number(balanceBeforeClose) + 200000).toFixed(4));
+    expect(afterClose.body.currentBalance).toBe(balanceBeforeClose);
+    expect(reservedOf(afterClose.body)).toBe(reservedBefore - 200000);
 
     // A closed goal keeps its history — its aportes are still readable.
     const entriesRes = await request(app.getHttpServer())
@@ -175,6 +181,7 @@ describe("Savings goal close/reopen (e2e)", () => {
       .get(`/api/v1/accounts/${accountId}`)
       .set("Cookie", cookies);
     expect(afterReopen.body.currentBalance).toBe(balanceBeforeClose);
+    expect(reservedOf(afterReopen.body)).toBe(reservedBefore);
 
     const reopenAgain = await request(app.getHttpServer())
       .post(`/api/v1/savings/goals/${goalId}/reopen`)
@@ -261,9 +268,9 @@ describe("Savings goal close/reopen (e2e)", () => {
           .set("Idempotency-Key", randomUUID()),
       ]);
 
-      // Whichever wins, the 100,000 comes back to the account exactly once.
+      // Whichever wins, the balance never moves (a reservation is not money out).
       expect([closed.status, removed.status].some((st) => st < 300)).toBe(true);
-      expect(await balance()).toBe(before + 100000);
+      expect(await balance()).toBe(before);
     }
   });
 });

@@ -26,6 +26,33 @@ export const savingsGoalColor = z.enum([
 ]);
 export type SavingsGoalColor = z.infer<typeof savingsGoalColor>;
 
+/** Icons a goal may be given — keys the web maps to its own icon components. */
+export const savingsGoalIcon = z.enum([
+  "home",
+  "shield",
+  "plane",
+  "laptop",
+  "graduation-cap",
+  "car",
+  "gift",
+  "heart",
+  "backpack",
+  "shopping-bag",
+  "sparkles",
+  "piggy-bank",
+  "umbrella",
+  "bike",
+  "camera",
+  "music",
+  "gamepad",
+  "book-open",
+  "briefcase",
+  "baby",
+  "palmtree",
+  "wrench",
+]);
+export type SavingsGoalIcon = z.infer<typeof savingsGoalIcon>;
+
 export const savingsGoalSchema = z.object({
   id: rowId,
   title: z.string(),
@@ -36,6 +63,8 @@ export const savingsGoalSchema = z.object({
   /** `null` = automatic (a deterministic hash of the goal's own id decides
    * it, `goalVisual.ts`) — a user-picked accent otherwise. */
   color: savingsGoalColor.nullable(),
+  /** `null` = automatic (a hash of the id picks one). Optional for older APIs. */
+  icon: savingsGoalIcon.nullable().optional(),
   /** `null` = the goal is open. */
   closedAt: z.string().nullable(),
   closeDestination: savingsGoalCloseDestination.nullable(),
@@ -65,6 +94,7 @@ export const createSavingsGoalSchema = z.object({
   deadline: z.string().datetime().optional(),
   notes: z.string().trim().max(500).optional(),
   color: savingsGoalColor.optional(),
+  icon: savingsGoalIcon.optional(),
 });
 export type CreateSavingsGoal = z.infer<typeof createSavingsGoalSchema>;
 
@@ -85,6 +115,7 @@ export const updateSavingsGoalSchema = createSavingsGoalSchema.partial().extend(
   currency: z.string().trim().length(3).optional(),
   deadline: z.string().datetime().nullable().optional(),
   color: savingsGoalColor.nullable().optional(),
+  icon: savingsGoalIcon.nullable().optional(),
 });
 export type UpdateSavingsGoal = z.infer<typeof updateSavingsGoalSchema>;
 
@@ -93,7 +124,8 @@ export type UpdateSavingsGoal = z.infer<typeof updateSavingsGoalSchema>;
 export const closeSavingsGoalSchema = z.discriminatedUnion("destination", [
   z.object({
     destination: z.literal("WITHDRAW_TO_ACCOUNT"),
-    accountId: rowId,
+    /** Ignored since aportes became reservations (nothing moves); older clients still send it. */
+    accountId: rowId.optional(),
     closedAt: z.string().datetime().optional(),
   }),
   z.object({

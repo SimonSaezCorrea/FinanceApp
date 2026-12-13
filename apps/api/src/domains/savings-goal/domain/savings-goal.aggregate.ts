@@ -32,6 +32,7 @@ export interface SavingsGoalProps {
   notes: string | null;
   /** `null` = automatic (deterministic hash of the id, `goalVisual.ts`). */
   color: savings.SavingsGoalColor | null;
+  icon: savings.SavingsGoalIcon | null;
   closedAt: Date | null;
   closeDestination: savings.SavingsGoalCloseDestination | null;
   /** Plain bookkeeping (not FKs) — only set for `WITHDRAW_TO_ACCOUNT`. */
@@ -51,6 +52,7 @@ export type SavingsGoalPatch = Partial<{
   deadline: Date | null;
   notes: string | null;
   color: savings.SavingsGoalColor | null;
+  icon: savings.SavingsGoalIcon | null;
 }>;
 
 /** A brand-new savings goal, as planned by `SavingsGoal.planCreation` — no
@@ -92,6 +94,7 @@ export class SavingsGoal {
     deadline?: Date;
     notes?: string;
     color?: savings.SavingsGoalColor;
+    icon?: savings.SavingsGoalIcon;
   }): PlannedSavingsGoal {
     return {
       title: input.title,
@@ -100,6 +103,7 @@ export class SavingsGoal {
       deadline: input.deadline ?? null,
       notes: input.notes ?? null,
       color: input.color ?? null,
+      icon: input.icon ?? null,
       closedAt: null,
       closeDestination: null,
       closeAccountId: null,
@@ -143,6 +147,7 @@ export class SavingsGoal {
     if (patch.deadline !== undefined) this.props.deadline = patch.deadline;
     if (patch.notes !== undefined) this.props.notes = patch.notes;
     if (patch.color !== undefined) this.props.color = patch.color;
+    if (patch.icon !== undefined) this.props.icon = patch.icon;
   }
 
   /**
@@ -155,7 +160,7 @@ export class SavingsGoal {
   close(
     closeable: boolean,
     input:
-      | { destination: "WITHDRAW_TO_ACCOUNT"; closedAt: Date; withdrawal: SavingsGoalWithdrawal }
+      | { destination: "WITHDRAW_TO_ACCOUNT"; closedAt: Date; withdrawal?: SavingsGoalWithdrawal }
       | { destination: "FREE_SAVINGS"; closedAt: Date }
       | { destination: "TRANSFER_TO_GOAL"; closedAt: Date; targetGoalId: string },
   ): void {
@@ -164,9 +169,9 @@ export class SavingsGoal {
     this.props.closedAt = input.closedAt;
     this.props.closeDestination = input.destination;
     if (input.destination === "WITHDRAW_TO_ACCOUNT") {
-      this.props.closeAccountId = input.withdrawal.accountId;
-      this.props.closeTransactionId = input.withdrawal.transactionId;
-      this.props.closeAmount = input.withdrawal.amount;
+      this.props.closeAccountId = input.withdrawal?.accountId ?? null;
+      this.props.closeTransactionId = input.withdrawal?.transactionId ?? null;
+      this.props.closeAmount = input.withdrawal?.amount ?? null;
     } else if (input.destination === "TRANSFER_TO_GOAL") {
       this.props.closeTargetGoalId = input.targetGoalId;
     }
@@ -205,6 +210,7 @@ export class SavingsGoal {
       deadline: this.props.deadline ? this.props.deadline.toISOString() : null,
       notes: this.props.notes,
       color: this.props.color,
+      icon: this.props.icon,
       closedAt: this.props.closedAt ? this.props.closedAt.toISOString() : null,
       closeDestination: this.props.closeDestination,
       closeAccountId: this.props.closeAccountId,

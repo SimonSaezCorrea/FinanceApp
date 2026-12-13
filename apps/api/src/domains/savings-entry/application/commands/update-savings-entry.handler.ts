@@ -2,18 +2,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { savings } from "@finance/contracts";
-import { subtractMoney } from "@finance/money";
 
-import {
-  CATEGORY_LOOKUP,
-  type CategoryLookupPort,
-} from "../../../category/domain/ports/category-lookup.port";
 import type { HandleResult } from "../../../../infra/cqrs/base-command.handler";
 import {
   BaseIdempotentCommandHandler,
   type CompleteFn,
 } from "../../../../infra/cqrs/base-idempotent-command.handler";
-import { generateRowId } from "../../../../infra/id/generate-row-id";
 import {
   IDEMPOTENCY_RECORD_REPOSITORY,
   type IdempotencyRecordRepositoryPort,
@@ -24,11 +18,6 @@ import {
   BANK_ACCOUNT_REPOSITORY,
   type BankAccountRepositoryPort,
 } from "../../../bank-account/domain/ports/bank-account.repository.port";
-import { MovementPolicy } from "../../../transaction/domain/movement-policy";
-import {
-  TRANSACTION_WRITER_REPOSITORY,
-  type TransactionWriterRepositoryPort,
-} from "../../../transaction/domain/ports/transaction-writer.repository.port";
 import { SavingsGoalNotFoundError } from "../../../savings-goal/domain/errors";
 import {
   SAVINGS_GOAL_REPOSITORY,
@@ -48,25 +37,21 @@ import {
 } from "../../domain/ports/savings-entry.repository.port";
 import { lockEntryForChange } from "../lock-entry";
 import { UpdateSavingsEntryCommand } from "./update-savings-entry.command";
-import { assertAccountEffectsLocked } from "../../../transaction/application/account-limits";
 
 interface Context {
   entry: SavingsEntry;
-  /** The goal title to describe the (possibly re-created) transaction with —
-   * resolved from the patch's `savingsGoalId` when present, otherwise the
-   * entry's own current goal. `null` = ahorro libre. */
+  /** `null` = ahorro libre. */
   effectiveGoalTitle: string | null;
 }
 
 const MONEY_FIELDS = ["amount", "currency", "bankAccountId", "contributedAt"] as const;
 
 /**
- * Corrects a contribution — retry-safe (Principle VII), and now reverses the
- * money it already moved before applying the new value whenever the patch
- * touches `amount`/`currency`/`bankAccountId`/`contributedAt` (same
- * reverse-then-reapply shape a `Transaction` move already uses elsewhere).
- * Blocked entirely (`SAVINGS_GOAL_CLOSED`) while the entry's own goal is
- * closed — reopen it first.
+ * Corrects a contribution — retry-safe (Principle VII). It is a reservation, so
+ * changing amount/account/date never moves a balance; it only checks that the
+ * new account is the person's, not a credit card, and in the entry's currency.
+ * Blocked entirely (`SAVINGS_GOAL_CLOSED`) while the entry's own goal is closed —
+ * reopen it first.
  */
 @Injectable()
 @CommandHandler(UpdateSavingsEntryCommand)
@@ -84,10 +69,7 @@ export class UpdateSavingsEntryHandler extends BaseIdempotentCommandHandler<
     @Inject(SAVINGS_ENTRY_REPOSITORY) private readonly repo: SavingsEntryRepositoryPort,
     @Inject(SAVINGS_GOAL_REPOSITORY) private readonly goals: SavingsGoalRepositoryPort,
     @Inject(BANK_ACCOUNT_REPOSITORY) private readonly accounts: BankAccountRepositoryPort,
-    @Inject(TRANSACTION_WRITER_REPOSITORY)
-    private readonly transactions: TransactionWriterRepositoryPort,
     private readonly prisma: PrismaService,
-    @Inject(CATEGORY_LOOKUP) private readonly categories: CategoryLookupPort,
   ) {
     super(eventBus, records);
   }
@@ -148,11 +130,9 @@ export class UpdateSavingsEntryHandler extends BaseIdempotentCommandHandler<
         context.entry,
         [input.savingsGoalId],
       );
-      let newTransactionId = entry.transactionId;
 
       if (touchesMoney) {
         const newAccountId = input.bankAccountId ?? entry.bankAccountId;
-        const newAmount = input.amount ?? entry.amount;
         const newCurrency = input.currency ?? entry.currency;
         if (!newAccountId) throw new AccountNotFoundError();
 
@@ -161,59 +141,6 @@ export class UpdateSavingsEntryHandler extends BaseIdempotentCommandHandler<
         const newAccountSnap = newAccount.snapshot();
         if (newAccountSnap.type === "CREDIT_CARD") throw new SavingsEntryFromCreditAccountError();
         if (newAccountSnap.currency !== newCurrency) throw new SavingsEntryCurrencyMismatchError();
-
-        // Security run-3: both accounts locked and the net change checked on them (the old aporte
-        // given back, the new one taken) before anything is written.
-        await assertAccountEffectsLocked(this.accounts, tx, userId, [
-          { accountId: entry.transactionId ? entry.bankAccountId : null, cash: entry.amount },
-          { accountId: newAccountId, cash: subtractMoney("0", newAmount) },
-        ]);
-        // Reverse the old movement first — old account, opposite delta.
-        if (entry.transactionId && entry.bankAccountId) {
-          await this.transactions.deleteWithTx(tx, command.userId, entry.transactionId);
-          await this.accounts.incrementBalanceWithTx(
-            tx,
-            command.userId,
-            entry.bankAccountId,
-            entry.amount,
-          );
-        }
-
-        MovementPolicy.assertWithinPrepaidBalance(
-          { type: "EXPENSE", amount: newAmount },
-          newAccountSnap,
-        );
-        MovementPolicy.assertWithinOverdraft(
-          { type: "EXPENSE", amount: newAmount },
-          newAccountSnap,
-        );
-
-        newTransactionId = generateRowId();
-        await this.transactions.createWithTx(tx, {
-          id: newTransactionId,
-          userId,
-          bankAccountId: newAccountId,
-          type: "EXPENSE",
-          amount: newAmount,
-          currency: newCurrency,
-          occurredAt: input.contributedAt
-            ? new Date(input.contributedAt)
-            : entry.snapshot().contributedAt,
-          categoryId: await this.categories.idForSystemCode("SAVINGS"),
-          description:
-            (input.title !== undefined ? input.title : entry.snapshot().title)?.trim() ||
-            (context.effectiveGoalTitle
-              ? `Aporte a «${context.effectiveGoalTitle}»`
-              : "Aporte a ahorro libre"),
-          observation: (input.note !== undefined ? input.note : entry.snapshot().note) ?? null,
-          savingsEntryId: entry.id,
-        });
-        await this.accounts.incrementBalanceWithTx(
-          tx,
-          command.userId,
-          newAccountId,
-          subtractMoney("0", newAmount),
-        );
       }
 
       entry.applyUpdate({
@@ -226,7 +153,6 @@ export class UpdateSavingsEntryHandler extends BaseIdempotentCommandHandler<
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.note !== undefined ? { note: input.note } : {}),
         ...(input.bankAccountId !== undefined ? { bankAccountId: input.bankAccountId } : {}),
-        ...(touchesMoney ? { transactionId: newTransactionId } : {}),
       });
 
       const contract = entry.toContract();

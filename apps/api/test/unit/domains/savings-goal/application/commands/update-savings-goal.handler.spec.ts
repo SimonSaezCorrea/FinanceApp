@@ -19,6 +19,7 @@ function makeGoal() {
     deadline: null,
     notes: null,
     color: null,
+    icon: null,
     closedAt: null,
     closeDestination: null,
     closeAccountId: null,

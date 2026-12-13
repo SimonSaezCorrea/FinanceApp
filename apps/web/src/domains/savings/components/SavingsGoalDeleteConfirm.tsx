@@ -27,7 +27,7 @@ export function SavingsGoalDeleteConfirm({
   loading = false,
 }: Readonly<Props>) {
   const { t, i18n } = useTranslation();
-  const visual = goal ? goalVisual(goal.id, goal.color) : null;
+  const visual = goal ? goalVisual(goal.id, goal.color, goal.icon ?? null) : null;
   const Icon = visual?.icon;
 
   return (
