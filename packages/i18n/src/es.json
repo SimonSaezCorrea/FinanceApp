@@ -1327,6 +1327,44 @@
       "message": "Los movimientos se generan automáticamente en cada vencimiento."
     },
     "groups": {
+      "view": {
+        "label": "Vista",
+        "list": "Lista",
+        "calendar": "Calendario"
+      },
+      "table": {
+        "search": "Buscar gasto…",
+        "all": "Todos",
+        "name": "Nombre",
+        "frequency": "Frecuencia",
+        "account": "Cuenta",
+        "next": "Próximo cobro",
+        "amount": "Monto",
+        "perMonth": "Por mes",
+        "active": "Activo",
+        "actions": "Acciones",
+        "noMatch": "Ningún gasto fijo coincide con tu búsqueda.",
+        "overdue": "vencido",
+        "lastPayment": "Último pago {{date}}",
+        "pausedSince": "Pausado desde {{date}}",
+        "show": "Ver",
+        "hide": "Ocultar"
+      },
+      "calendar": {
+        "prev": "Mes anterior",
+        "next": "Mes siguiente",
+        "today": "Hoy",
+        "pending": "Por cobrar",
+        "charged": "Ya cobrado",
+        "monthTotal": "Este mes",
+        "none": "Sin cobros este mes",
+        "charges_one": "{{count}} cobro",
+        "charges_other": "{{count}} cobros",
+        "chargedAmount": "Cobrado {{amount}}",
+        "pendingAmount": "Por cobrar {{amount}}",
+        "upcoming": "Próximos cobros",
+        "noUpcoming": "Sin cobros próximos"
+      },
       "WEEKLY": "Semanales",
       "MONTHLY": "Mensuales",
       "YEARLY": "Anuales",

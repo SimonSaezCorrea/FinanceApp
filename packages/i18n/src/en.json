@@ -1327,6 +1327,44 @@
       "message": "Movements are generated automatically on each due date."
     },
     "groups": {
+      "view": {
+        "label": "View",
+        "list": "List",
+        "calendar": "Calendar"
+      },
+      "table": {
+        "search": "Search expense…",
+        "all": "All",
+        "name": "Name",
+        "frequency": "Frequency",
+        "account": "Account",
+        "next": "Next charge",
+        "amount": "Amount",
+        "perMonth": "Per month",
+        "active": "Active",
+        "actions": "Actions",
+        "noMatch": "No fixed expense matches your search.",
+        "overdue": "overdue",
+        "lastPayment": "Last payment {{date}}",
+        "pausedSince": "Paused since {{date}}",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "calendar": {
+        "prev": "Previous month",
+        "next": "Next month",
+        "today": "Today",
+        "pending": "Upcoming",
+        "charged": "Already charged",
+        "monthTotal": "This month",
+        "none": "No charges this month",
+        "charges_one": "{{count}} charge",
+        "charges_other": "{{count}} charges",
+        "chargedAmount": "Charged {{amount}}",
+        "pendingAmount": "Upcoming {{amount}}",
+        "upcoming": "Upcoming charges",
+        "noUpcoming": "No upcoming charges"
+      },
       "WEEKLY": "Weekly",
       "MONTHLY": "Monthly",
       "YEARLY": "Yearly",

@@ -10,11 +10,15 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import { ApiRequestError } from "@finance/client";
 import { useLastNonNull } from "../../../shared/lib/useLastNonNull";
 import { Button } from "@finance/ui/src/shared/ui/button";
+import { Segmented } from "../../../shared/ui/segmented";
+import { TABLE_ROW_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
 import { ConfirmModal } from "@finance/ui/src/shared/ui/overlay";
 import { PageHeader } from "../../../shared/ui/page-header";
 import { ErrorState } from "../../../shared/ui/states";
 import { RecurringAutoGenerationStrip } from "../components/RecurringAutoGenerationStrip";
 import { RecurringEmptyRow } from "../components/RecurringEmptyRow";
+import { RecurringCalendar } from "../components/RecurringCalendar";
+import { RecurringTable } from "../components/RecurringTable";
 import { RecurringDeleteConfirm } from "../components/RecurringDeleteConfirm";
 import { RecurringDetailPanel } from "../components/RecurringDetailPanel";
 import {
@@ -30,6 +34,17 @@ import { RecurringTotalCard } from "../components/RecurringTotalCard";
 import { useRecurring, useRecurringMutations } from "../hooks/useRecurring";
 import { FREQUENCY_ORDER, recurringByCurrency } from "../lib/recurringMetrics";
 import { useLinkedSelection } from "../../../shared/lib/useLinkedSelection";
+
+type RecurringView = "list" | "calendar";
+const VIEW_KEY = "finance.recurring.view";
+
+function readView(): RecurringView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "calendar" ? "calendar" : "list";
+  } catch {
+    return "list";
+  }
+}
 
 const todayInput = () => new Date().toISOString().slice(0, 10);
 
@@ -49,6 +64,17 @@ export function RecurringRoute() {
   const preferredCurrency = user?.preferredCurrency ?? "CLP";
   const { create, update, remove } = useRecurringMutations();
 
+  const [view, setViewState] = useState<RecurringView>(readView);
+  const [contentRef, contentWidth] = useElementWidth();
+  const wide = contentWidth !== null && contentWidth >= TABLE_ROW_MIN_WIDTH;
+  function setView(next: RecurringView) {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* a remembered preference only */
+    }
+  }
   const [selectedId, setSelectedId] = useLinkedSelection("recurring");
   const [form, setForm] = useState<{ mode: "create" | "edit"; id: string | null } | null>(null);
   const [formValue, setFormValue] = useState<RecurringFormValue>(() =>
@@ -89,6 +115,8 @@ export function RecurringRoute() {
         .sort((a, b) => (b.endDate ?? "").localeCompare(a.endDate ?? "")),
     [list],
   );
+
+  const activeList = useMemo(() => list.filter((r) => r.status === "ACTIVE"), [list]);
 
   const groups = useMemo(
     () =>
@@ -218,16 +246,29 @@ export function RecurringRoute() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={contentRef} className="flex flex-col gap-6">
       <PageHeader
         help="recurring"
         title={t("recurring.title")}
         description={subtitle}
         actions={
-          <Button variant="accent" onClick={openCreate}>
-            <Plus className="h-4 w-4" aria-hidden />
-            {t("recurring.new")}
-          </Button>
+          <>
+            <Segmented<RecurringView>
+              aria-label={t("recurring.view.label")}
+              variant="neutral"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "list", label: t("recurring.view.list") },
+                { value: "calendar", label: t("recurring.view.calendar") },
+              ]}
+              className="max-sm:hidden"
+            />
+            <Button variant="accent" onClick={openCreate}>
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("recurring.new")}
+            </Button>
+          </>
         }
       />
 
@@ -247,20 +288,53 @@ export function RecurringRoute() {
           <RecurringTotalCard groups={currencyGroups} />
           <RecurringAutoGenerationStrip />
 
-          {groups.map((g) => (
-            <RecurringGroup
-              key={g.freq}
-              title={t(`recurring.groups.${g.freq}`)}
-              items={g.items}
+          <Segmented<RecurringView>
+            aria-label={t("recurring.view.label")}
+            variant="neutral"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "list", label: t("recurring.view.list") },
+              { value: "calendar", label: t("recurring.view.calendar") },
+            ]}
+            className="self-start sm:hidden"
+          />
+
+          {view === "calendar" ? (
+            <RecurringCalendar
+              active={activeList}
+              accounts={accountList}
+              onSelect={(r) => setSelectedId(r.id)}
+            />
+          ) : wide ? (
+            <RecurringTable
+              active={activeList}
+              paused={pausedList}
+              finished={finishedList}
               accounts={accountList}
               onSelect={(r) => setSelectedId(r.id)}
               onTogglePause={openPause}
               onEdit={openEdit}
               onDelete={setDeleteTarget}
             />
-          ))}
+          ) : null}
 
-          {pausedList.length > 0 ? (
+          {view === "list" &&
+            !wide &&
+            groups.map((g) => (
+              <RecurringGroup
+                key={g.freq}
+                title={t(`recurring.groups.${g.freq}`)}
+                items={g.items}
+                accounts={accountList}
+                onSelect={(r) => setSelectedId(r.id)}
+                onTogglePause={openPause}
+                onEdit={openEdit}
+                onDelete={setDeleteTarget}
+              />
+            ))}
+
+          {view === "list" && !wide && pausedList.length > 0 ? (
             <RecurringGroup
               title={t("recurring.groups.PAUSED")}
               items={pausedList}
@@ -273,7 +347,7 @@ export function RecurringRoute() {
             />
           ) : null}
 
-          {finishedList.length > 0 ? (
+          {view === "list" && !wide && finishedList.length > 0 ? (
             <RecurringGroup
               title={t("recurring.groups.FINISHED")}
               items={finishedList}
