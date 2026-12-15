@@ -71,7 +71,7 @@ export class RemoveSavingsEntryHandler extends BaseIdempotentCommandHandler<
     complete: CompleteFn<void>,
   ): Promise<HandleResult<void>> {
     await this.prisma.$transaction(async (tx) => {
-      const entry = await lockEntryForChange(
+      await lockEntryForChange(
         { entries: this.repo, goals: this.goals },
         tx,
         command.userId,

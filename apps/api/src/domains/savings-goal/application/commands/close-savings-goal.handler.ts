@@ -19,10 +19,7 @@ import {
   BANK_ACCOUNT_REPOSITORY,
   type BankAccountRepositoryPort,
 } from "../../../bank-account/domain/ports/bank-account.repository.port";
-import {
-  SavingsEntryFromCreditAccountError,
-  SavingsEntryCurrencyMismatchError,
-} from "../../../savings-entry/domain/errors";
+import { SavingsEntryFromCreditAccountError } from "../../../savings-entry/domain/errors";
 import {
   SAVINGS_ENTRY_REPOSITORY,
   type SavingsEntryRepositoryPort,
