@@ -12,11 +12,12 @@ import type { CategoryLookupPort } from "./ports/category-lookup.port";
  */
 export async function assertSelectableCategory(
   lookup: CategoryLookupPort,
+  userId: string,
   categoryId: string | null | undefined,
   type?: "INCOME" | "EXPENSE",
 ): Promise<void> {
   if (!categoryId) return;
-  const category = await lookup.findById(categoryId);
+  const category = await lookup.findById(userId, categoryId);
   if (!category) throw new CategoryNotFoundError();
   if (!reference.isCategorySelectable(category, type)) throw new CategoryNotAllowedError();
 }

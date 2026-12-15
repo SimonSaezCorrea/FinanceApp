@@ -177,7 +177,7 @@ describe("TransactionFormPanel", () => {
     expect(option.querySelector("svg")).not.toBeNull();
   });
 
-  it("offers only the catalogue categories that fit the type — never a system one", async () => {
+  it("offers only the catalogue categories that fit the type — automatic ones included", async () => {
     await renderHarness({ accounts: [account()] });
     fireEvent.click(screen.getByLabelText(i18n.t("transactions.form.category")));
     await screen.findByRole("button", { name: new RegExp(i18n.t("categories.SUPERMARKET")) });
@@ -188,8 +188,8 @@ describe("TransactionFormPanel", () => {
       screen.queryByRole("button", { name: new RegExp(i18n.t("categories.SALARY")) }),
     ).toBeNull();
     expect(
-      screen.queryByRole("button", { name: new RegExp(i18n.t("categories.SAVINGS")) }),
-    ).toBeNull();
+      screen.getByRole("button", { name: new RegExp(i18n.t("categories.SAVINGS")) }),
+    ).toBeDefined();
   });
 
   it("switching to income drops an expense-only category", async () => {

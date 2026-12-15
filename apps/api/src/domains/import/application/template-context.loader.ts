@@ -128,7 +128,7 @@ export async function loadTemplateContext(
   for (const check of checks) {
     const [categoryId, type] = check.split("|") as [string, "INCOME" | "EXPENSE"];
     try {
-      await assertSelectableCategory(deps.categories, categoryId, type);
+      await assertSelectableCategory(deps.categories, userId, categoryId, type);
     } catch (error) {
       const { code, httpStatus } = error as { code?: unknown; httpStatus?: unknown };
       if (typeof code !== "string" || typeof httpStatus !== "number") throw error;

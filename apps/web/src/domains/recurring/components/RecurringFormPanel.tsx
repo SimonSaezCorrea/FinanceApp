@@ -8,6 +8,7 @@ import { CurrencyField } from "../../reference/components/CurrencyField";
 import { useCurrencies } from "../../reference/hooks/useReference";
 import { formatAmountDisplay, groupingLocaleFor } from "../../../shared/lib/amountInput";
 import { resolveCurrencySymbol } from "../../../shared/lib/currencySymbol";
+import { CategorySelectField } from "../../categories/components/CategorySelectField";
 import { useCategoryCatalog } from "../../reference/hooks/useCategoryCatalog";
 import {
   FormBigTextField,
@@ -173,7 +174,8 @@ export function RecurringFormPanel({
         </div>
 
         <div className="flex flex-col">
-          <FormSelectField
+          <CategorySelectField
+            newKind="EXPENSE"
             id="recurring-category"
             label={t("transactions.form.category")}
             value={value.categoryId}

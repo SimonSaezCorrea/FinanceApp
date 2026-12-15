@@ -169,7 +169,12 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
       throw new RecurringExpenseNotFoundError();
     }
     if (input.categoryId !== undefined && input.categoryId !== current.snapshot().categoryId) {
-      await assertSelectableCategory(this.categories, input.categoryId, effectiveType);
+      await assertSelectableCategory(
+        this.categories,
+        command.userId,
+        input.categoryId,
+        effectiveType,
+      );
     }
     const effective: EffectiveMovement = {
       type: effectiveType,

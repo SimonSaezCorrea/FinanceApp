@@ -92,10 +92,9 @@ describe("Categories HTTP (e2e)", () => {
     expect(res.body.categoryId).toBe(supermarket);
   });
 
-  it("rejects a system category", async () => {
-    const res = await postExpense(await categoryIdFor(prisma, "STATEMENT_PAYMENT"));
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatchObject({ code: "CATEGORY_NOT_ALLOWED", field: "categoryId" });
+  it("accepts an automatic category like any other", async () => {
+    const res = await postExpense(await categoryIdFor(prisma, "INTEREST"));
+    expect(res.status).toBe(201);
   });
 
   it("rejects an income category on an expense", async () => {

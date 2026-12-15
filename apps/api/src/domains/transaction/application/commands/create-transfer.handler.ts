@@ -91,7 +91,7 @@ export class CreateTransferHandler extends BaseIdempotentCommandHandler<
   }
 
   protected async loadContext(command: CreateTransferCommand): Promise<Context> {
-    await assertSelectableCategory(this.categories, command.input.categoryId);
+    await assertSelectableCategory(this.categories, command.userId, command.input.categoryId);
     return loadTransferAccounts(
       this.accounts,
       command.userId,

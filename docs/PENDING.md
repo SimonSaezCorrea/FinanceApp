@@ -413,21 +413,18 @@ elegibles + 5 de sistema que asigna el servidor, como "Ahorro" o "Pago facturaci
 visible sale de i18n (`categories.<CODE>`) en la web. Un usuario nuevo ya ve todas las categorías
 desde el primer movimiento: el selector dejó de depender de su historial.
 
-**Lo que queda pendiente, a propósito**: que el usuario **cree, renombre, oculte o fusione** sus
-propias categorías. Se dejó para cuando se definan los planes y la personalización. El modelo ya está
-pensado para crecer sin romper nada: una categoría propia sería una fila más de `category` con
-`userId` + `name` nullable (null = fila global del catálogo), y el mismo `categoryId` sigue
-apuntándole. Hacerlo real implica:
+**Hecho el 2026-12-13 (specs/044)**: cada persona crea, edita y elimina sus categorías propias (nombre,
+ícono de un set fijo y tipo gastos/ingresos/ambos; tope 30), en la sección «Categorías» y con «+ Nueva
+categoría» en los selectores. Ver el bullet "Custom categories" de `CLAUDE.md`.
 
-- columnas `userId`/`name` en `category`, con el aislamiento por usuario de la constitución §II
-  aplicado en `CategoryLookupPort.findById` (una categoría ajena debe responder
-  `CATEGORY_NOT_FOUND`) y en `GET /categories` (catálogo global + las propias);
-- CRUD propio y una pantalla de gestión, donde fusionar reasigna `categoryId` en lote;
-- en la web, que `useCategoryCatalog().nameOf` use `name` cuando exista en vez de la clave i18n;
-- si tiene límite por plan, conectarlo con "Monetización — plan de pago".
+**Lo que queda pendiente, a propósito**:
 
-Tampoco hay ícono ni color por categoría guardados en la base: el ícono sale de un mapa fijo por
-código (`shared/lib/categoryIcons.ts`), así que una categoría propia también necesitará elegir el suyo.
+- color propio, renombrar u ocultar las del catálogo, y **fusionar** categorías (hoy se elimina una
+  reasignando lo que usaba a otra, que cubre el mismo caso);
+- la guía de uso de «Categorías» con capturas (`@finance/help`; hoy `/categories` está en `HELP_EXCLUDED_NAV`);
+- conectar el tope de 30 con "Monetización — plan de pago" si algún día hay planes;
+- crear las categorías nuevas de una plantilla Excel de forma atómica con la importación (hoy se crean justo
+  antes de confirmar, desde la web).
 
 ## Movimientos — traspasos, comprobantes y paneles (specs/010)
 

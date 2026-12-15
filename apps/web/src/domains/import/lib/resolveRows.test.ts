@@ -54,12 +54,12 @@ describe("resolveRows", () => {
     expect(stats.categoriesUnmatched).toBe(2);
   });
 
-  it("never lands a system category, even if its name matches", () => {
+  it("lands an automatic category when its name matches", () => {
     const { rows } = resolveRows([{ ...base, categoryText: "Ahorro" }], {
       ...options,
       defaultCategoryId: null,
     });
-    expect(rows[0]!.categoryId).toBeNull();
+    expect(rows[0]!.categoryId).toBe("savings");
   });
 
   it("keeps a card off incomes and cash accounts, and reports an unknown one", () => {

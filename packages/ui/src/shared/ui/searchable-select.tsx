@@ -56,6 +56,8 @@ interface Props {
    * The list keeps the full two-line row either way. */
   hideDescriptionWhenClosed?: boolean;
   disabled?: boolean;
+  /** A short list (three types) needs no search box: the panel is just the options. */
+  hideSearch?: boolean;
   className?: string;
   /** Extra classes on the OPEN dropdown panel — `className` only ever reaches
    * the closed trigger, which is portaled separately from the panel. */
@@ -110,6 +112,7 @@ export function SearchableSelect({
   displayValue,
   hideDescriptionWhenClosed = false,
   disabled,
+  hideSearch = false,
   className,
   panelClassName,
   variant = "control",
@@ -249,7 +252,7 @@ export function SearchableSelect({
               // ends up at the visual bottom of the flipped panel, right next
               // to the trigger, rather than stranded at its far edge.
               const flippedUp = rect.bottom !== undefined;
-              const searchBox = (
+              const searchBox = hideSearch ? null : (
                 <div className={cn("p-1", flippedUp ? "border-t" : "border-b")}>
                   <Input
                     ref={searchRef}

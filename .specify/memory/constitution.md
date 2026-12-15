@@ -1,4 +1,21 @@
 <!--
+Sync Impact Report — 2026-12-13 (amendment 2.15.0)
+- Version change: 2.14.0 → 2.15.0 (MINOR: the `category` table gains an owner).
+- RECORDED (Principle II): `category` is no longer purely global reference data (specs/044). A row with
+  `userId = NULL` is the shared catalogue; a row with a `userId` is one person's OWN category (name,
+  icon, type), private to them and deleted with their account. The adapter is the only place that applies
+  the owner filter (`userId IS NULL OR userId = :me`); `CategoryLookupPort.findById` and
+  `CategoryRepositoryPort.findAll` take the `userId`, and a category of someone else answers
+  `CATEGORY_NOT_FOUND`, indistinguishable from a missing one. `assertSelectableCategory` verifies the
+  ownership of every `categoryId` accepted from a body (movements, plans, series, templates, imports).
+- RECORDED (Principle VI): deleting a category with reassignment touches the four tables that store a
+  `categoryId` only through each domain's own narrow port (`category-usage.port`), in one transaction
+  opened by the `category` handler. No new table, so the 41-table count is unchanged.
+- RECORDED (Principle VII): create = form (b) (unique `(userId, nameKey)`, 30 cap under a per-person
+  advisory lock); update = form (a) (absolute state); delete = form (a) (the locked row is terminal).
+- Templates: no change; `plan-template.md` unchanged.
+-->
+<!--
 Sync Impact Report — 2026-11-21 (amendment 2.14.0)
 - Version change: 2.13.0 → 2.14.0 (MINOR: a shared package and two dev dependencies are added).
 - RECORDED (Technology & Operational Constraints): source-only package **`@finance/help`** (spec 043):
@@ -2470,4 +2487,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.14.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-11-21
+**Version**: 2.15.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-12-13

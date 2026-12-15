@@ -217,7 +217,9 @@ export class PrismaTransactionRepository implements TransactionRepositoryPort {
         _sum: { amount: true },
       }),
       this.prisma.transaction.findMany({
-        where: { ...aggregateWhere, categoryId: { not: null } },
+        // The filter's vocabulary: every category the set holds, the automatic ones
+        // (debts, interest, statement payments…) included — they are filterable too.
+        where: { AND: [prismaWhere, { categoryId: { not: null } }] },
         distinct: ["categoryId"],
         select: { categoryId: true },
         orderBy: { categoryId: "asc" },

@@ -1,3 +1,5 @@
+import { INSTALLMENT_PLAN_CATEGORY_USAGE } from "./domain/ports/category-usage.port";
+import { PrismaInstallmentPlanCategoryUsageRepository } from "./infrastructure/prisma-installment-plan-category-usage.repository";
 import { Module } from "@nestjs/common";
 
 import { InstallmentPaymentDataModule } from "../installment-payment/installment-payment.data.module";
@@ -20,12 +22,20 @@ import { PrismaInstallmentPlanRepository } from "./infrastructure/prisma-install
 @Module({
   imports: [InstallmentPaymentDataModule],
   providers: [
+    {
+      provide: INSTALLMENT_PLAN_CATEGORY_USAGE,
+      useClass: PrismaInstallmentPlanCategoryUsageRepository,
+    },
     { provide: INSTALLMENT_PLAN_REPOSITORY, useClass: PrismaInstallmentPlanRepository },
     {
       provide: INSTALLMENT_PLAN_CURRENCY_USAGE,
       useClass: PrismaInstallmentPlanCurrencyUsageLookupRepository,
     },
   ],
-  exports: [INSTALLMENT_PLAN_REPOSITORY, INSTALLMENT_PLAN_CURRENCY_USAGE],
+  exports: [
+    INSTALLMENT_PLAN_CATEGORY_USAGE,
+    INSTALLMENT_PLAN_REPOSITORY,
+    INSTALLMENT_PLAN_CURRENCY_USAGE,
+  ],
 })
 export class InstallmentPlanDataModule {}

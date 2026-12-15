@@ -75,7 +75,7 @@ export class UpdateTransferHandler extends BaseCommandHandler<
     if (!existing) throw new TransferNotFoundError();
     const { categoryId } = command.input;
     if (categoryId !== undefined && categoryId !== existing.outgoing.snapshot().categoryId) {
-      await assertSelectableCategory(this.categories, categoryId);
+      await assertSelectableCategory(this.categories, command.userId, categoryId);
     }
 
     const fromId = command.input.fromBankAccountId ?? existing.outgoing.bankAccountId!;

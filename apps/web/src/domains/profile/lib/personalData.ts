@@ -111,8 +111,14 @@ export function personalDataJson(data: PersonalData, exportedAt: Date): string {
       movementTemplates: data.movementTemplates,
       supportMessages: data.supportMessages,
       categories: f.categories
-        .filter((c) => usedCategoryIds.has(c.id))
-        .map((c) => ({ id: c.id, code: c.code, kind: c.kind })),
+        .filter((c) => c.isCustom || usedCategoryIds.has(c.id))
+        .map((c) => ({
+          id: c.id,
+          code: c.code,
+          kind: c.kind,
+          // The person's own categories: what they wrote and chose (specs/044).
+          ...(c.isCustom ? { name: c.name, icon: c.icon, custom: true } : {}),
+        })),
     },
     null,
     2,

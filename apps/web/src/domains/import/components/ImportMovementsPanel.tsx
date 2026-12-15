@@ -198,11 +198,13 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
         id: c.id,
         kind: c.kind,
         isSystem: c.isSystem,
-        names: [
-          c.code,
-          i18n.t(`categories.${c.code}`, { lng: "es" }),
-          i18n.t(`categories.${c.code}`, { lng: "en" }),
-        ],
+        names: c.name
+          ? [c.name]
+          : [
+              c.code ?? "",
+              i18n.t(`categories.${c.code}`, { lng: "es" }),
+              i18n.t(`categories.${c.code}`, { lng: "en" }),
+            ],
       })),
     [catalog.categories, i18n],
   );

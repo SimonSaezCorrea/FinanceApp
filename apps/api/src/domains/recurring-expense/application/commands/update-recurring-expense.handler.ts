@@ -48,7 +48,7 @@ export class UpdateRecurringExpenseHandler extends BaseCommandHandler<
     if (!expense) throw new RecurringExpenseNotFoundError();
     const { categoryId } = command.input;
     if (categoryId !== undefined && categoryId !== expense.snapshot().categoryId) {
-      await assertSelectableCategory(this.categories, categoryId, "EXPENSE");
+      await assertSelectableCategory(this.categories, command.userId, categoryId, "EXPENSE");
     }
     if (
       command.input.bankAccountId &&

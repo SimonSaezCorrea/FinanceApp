@@ -37,28 +37,45 @@ export function useCategoryCatalog() {
     [byId],
   );
 
+  const iconOf = useCallback(
+    (id: string | null | undefined) => (id ? (byId.get(id)?.icon ?? null) : null),
+    [byId],
+  );
+
+  /** A person’s own category is shown by the name they wrote; a catalogue one is translated. */
+  const labelOf = useCallback(
+    (c: reference.Category) => c.name ?? t(`categories.${c.code}`, { defaultValue: c.code ?? "" }),
+    [t],
+  );
+
   const nameOf = useCallback(
     (id: string | null | undefined) => {
-      const code = codeOf(id);
-      return code ? t(`categories.${code}`, { defaultValue: code }) : null;
+      const c = id ? byId.get(id) : undefined;
+      return c ? labelOf(c) : null;
     },
-    [codeOf, t],
+    [byId, labelOf],
   );
 
   const optionsFor = useCallback(
     (type?: "INCOME" | "EXPENSE", currentId?: string | null): CategoryOption[] => {
       const toOption = (c: reference.Category): CategoryOption => ({
         value: c.id,
-        label: t(`categories.${c.code}`, { defaultValue: c.code }),
-        icon: <CategoryCodeIcon code={c.code} className="h-4 w-4 shrink-0 text-muted-foreground" />,
+        label: labelOf(c),
+        icon: (
+          <CategoryCodeIcon
+            code={c.code}
+            iconKey={c.icon}
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+          />
+        ),
       });
-      const list = (data ?? []).filter((c) => reference.isCategorySelectable(c, type));
+      const list = (data ?? []).filter((c) => !c.hidden && reference.isCategorySelectable(c, type));
       const current = currentId ? byId.get(currentId) : undefined;
       if (current && !list.includes(current)) list.push(current);
       return sortByLabel(list.map(toOption), i18n.language);
     },
-    [byId, data, t, i18n.language],
+    [byId, data, labelOf, i18n.language],
   );
 
-  return { categories: data ?? [], codeOf, nameOf, optionsFor };
+  return { categories: data ?? [], labelOf, codeOf, iconOf, nameOf, optionsFor };
 }

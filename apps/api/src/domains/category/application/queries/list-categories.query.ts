@@ -1,6 +1,16 @@
-import type { SystemCommand as SystemQuery } from "../../../../infra/cqrs/base-command.handler";
+import type { UserScopedCommand as UserScopedQuery } from "../../../../infra/cqrs/base-command.handler";
 
-/** Global reference data — no `userId` to scope by. */
-export class ListCategoriesQuery implements SystemQuery {
-  readonly scope = "system" as const;
+/** The catalogue plus the caller's own categories (specs/044). */
+export class ListCategoriesQuery implements UserScopedQuery {
+  readonly scope = "user" as const;
+  constructor(public readonly userId: string) {}
+}
+
+/** What deleting one of the caller's categories would move (FR-006). */
+export class GetCategoryDeletionImpactQuery implements UserScopedQuery {
+  readonly scope = "user" as const;
+  constructor(
+    public readonly userId: string,
+    public readonly id: string,
+  ) {}
 }

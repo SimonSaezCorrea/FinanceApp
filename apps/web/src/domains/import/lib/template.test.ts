@@ -136,7 +136,10 @@ describe("buildTemplate → readTemplate (real .xlsx round trip)", () => {
     expect(plain(1)).toEqual(["BCI", "MACH", "BCI Visa"]);
     expect(plain(2)).toEqual(["BCI Visa · ····4827"]);
     expect(ref.getCell(5, 1).formula).toContain("Cuentas");
-    expect(ref.getColumn(3).values.slice(2)).toEqual([es("categories.SUPERMARKET")]);
+    expect(ref.getColumn(3).values.slice(2)).toEqual([
+      es("categories.SUPERMARKET"),
+      es("categories.SAVINGS"),
+    ]);
 
     // Filled in by the user, then read back.
     const movements = wb.getWorksheet("Movimientos")!;
@@ -431,6 +434,26 @@ describe("resolveTemplate", () => {
       "movements:2:card:unknownCard",
       "movements:2:category:unknownCategory",
     ]);
+  });
+
+  it("with createUnknownCategories, an unknown category is no problem: it is listed to be created (specs/044)", () => {
+    const { request, issues, pendingCategories } = resolveTemplate(
+      read({
+        Movimientos: [
+          ["Fecha", "Tipo", "Monto", "Cuenta", "Categoría"],
+          ["28/11/2025", "Gasto", "1.000", "BCI", "Gimnasio Casa"],
+          ["29/11/2025", "Gasto", "2.000", "BCI", "gimnasio casa"],
+          ["30/11/2025", "Gasto", "3.000", "BCI", "Supermercado"],
+        ],
+      }),
+      refs,
+      labelers,
+      "MERGE",
+      { createUnknownCategories: true },
+    );
+    expect(issues).toEqual([]);
+    expect(pendingCategories).toEqual(["Gimnasio Casa"]);
+    expect(request.movements.map((m) => m.categoryId)).toEqual([undefined, undefined, SUPER]);
   });
 
   it("flags an account name two accounts share", () => {

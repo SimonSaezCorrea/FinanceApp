@@ -45,7 +45,7 @@ export async function verifyTemplateReferences(
       : null;
     if (!card) throw new TemplateCardNotFoundError();
   }
-  await assertSelectableCategory(ports.categories, input.categoryId, input.type);
+  await assertSelectableCategory(ports.categories, userId, input.categoryId, input.type);
   if (
     input.recurringExpenseId &&
     !(await ports.recurring.findOne(userId, input.recurringExpenseId))

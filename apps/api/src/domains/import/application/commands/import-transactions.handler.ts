@@ -124,7 +124,7 @@ export class ImportTransactionsHandler extends BaseIdempotentCommandHandler<
     );
     for (const check of checks) {
       const [categoryId, type] = check.split("|") as [string, "INCOME" | "EXPENSE"];
-      await assertSelectableCategory(this.categories, categoryId, type);
+      await assertSelectableCategory(this.categories, userId, categoryId, type);
     }
 
     const currency = account.snapshot().currency;

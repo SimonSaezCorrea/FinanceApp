@@ -7,6 +7,7 @@ import { DocumentTitle } from "./DocumentTitle";
 import {
   AccountDetailRoute,
   AccountsRoute,
+  CategoriesRoute,
   CustomFieldsRoute,
   TemplatesRoute,
   DashboardPage,
@@ -90,6 +91,11 @@ export const router = createBrowserRouter([
             path: "/exchange-rates",
             element: <ExchangeRatesRoute />,
             handle: handle({ title: "nav.exchangeRates" }),
+          },
+          {
+            path: "/categories",
+            element: <CategoriesRoute />,
+            handle: handle({ title: "nav.categories" }),
           },
           {
             path: "/custom-fields",

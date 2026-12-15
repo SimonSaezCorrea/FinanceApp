@@ -10,6 +10,7 @@ import { ApiRequestError } from "@finance/client";
 import { Button } from "@finance/ui/src/shared/ui/button";
 import { ConfirmModal } from "@finance/ui/src/shared/ui/overlay";
 import { cn } from "@finance/ui/src/shared/lib/cn";
+import { SELECTION_BAR } from "../../../shared/ui/selection-bar";
 import { useIdempotencyKey } from "../../../shared/hooks/useIdempotencyKey";
 import { customFieldsApi } from "../../custom-fields/api/customFieldsApi";
 import { useFieldValueMutations } from "../../custom-fields/hooks/useCustomFields";
@@ -62,8 +63,7 @@ function selectionLabel(
 
 /** Floats at the bottom of the screen (above the phone's tab bar) while the list scrolls under
  * it, so selecting never pushes the table down. */
-const FLOATING =
-  "sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/95 px-3 py-2 shadow-lg backdrop-blur max-sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]";
+const FLOATING = `sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 ${SELECTION_BAR} max-sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]`;
 
 const Divider = () => <span className="hidden h-6 w-px bg-border sm:block" aria-hidden />;
 

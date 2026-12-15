@@ -1,4 +1,5 @@
 import { AlertTriangle, FileSpreadsheet, Upload } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ import {
   type TemplateSheetsRead,
 } from "../lib/readTemplate";
 import { resolveTemplate, type LocalIssue } from "../lib/resolveTemplate";
+import { categoriesApi } from "../../categories/api/categoriesApi";
 import { columnKey, sheetNameKey } from "../lib/templateSpec";
 import { fieldIdOf, isCustomColumn } from "../lib/templateCustomFields";
 import { withBrand } from "@finance/ui/src/shared/lib/brand";
@@ -68,6 +70,9 @@ export function TemplateImportPanel({ open, onOpenChange, refs }: Readonly<Props
   >(null);
   const [request, setRequest] = useState<imports.TemplateImportRequest | null>(null);
   const [localIssues, setLocalIssues] = useState<LocalIssue[]>([]);
+  /** Names of categories the file uses that don't exist: created as the person's own on confirm (specs/044). */
+  const [pendingCategories, setPendingCategories] = useState<string[]>([]);
+  const queryClient = useQueryClient();
   const [modes, setModes] = useState<Record<string, imports.BalanceMode>>({});
   const [commitIssue, setCommitIssue] = useState<ShownIssue | null>(null);
   const [read, setRead] = useState<TemplateSheetsRead | null>(null);
@@ -103,7 +108,8 @@ export function TemplateImportPanel({ open, onOpenChange, refs }: Readonly<Props
 
   /** Resolves the read file under a mode and asks the server for its preview. */
   function apply(file: TemplateSheetsRead, mode: imports.TemplateImportMode) {
-    const resolved = resolveTemplate(file, refs, labelers, mode);
+    const resolved = resolveTemplate(file, refs, labelers, mode, { createUnknownCategories: true });
+    setPendingCategories(resolved.pendingCategories);
     setImportMode(mode);
     setModes({});
     setConfirmText("");
@@ -190,11 +196,37 @@ export function TemplateImportPanel({ open, onOpenChange, refs }: Readonly<Props
     preview.mutate(withModes(request, next));
   }
 
-  function submit() {
+  /** Creates the categories the file names that don't exist yet and re-resolves it with them. */
+  async function withNewCategories(): Promise<imports.TemplateImportRequest | null> {
+    if (!request || !read) return request;
+    if (pendingCategories.length === 0) return request;
+    const created = [];
+    try {
+      for (const name of pendingCategories)
+        created.push(await categoriesApi.create({ name, icon: "star", kind: "BOTH" }));
+    } catch (error) {
+      toast.error(t(`errors.${error instanceof ApiRequestError ? error.code : "INTERNAL_ERROR"}`));
+      return null;
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: ["categories"] });
+    }
+    const resolved = resolveTemplate(
+      read,
+      { ...refs, categories: [...refs.categories, ...created] },
+      labelers,
+      importMode,
+    );
+    setPendingCategories([]);
+    return resolved.issues.length === 0 ? resolved.request : request;
+  }
+
+  async function submit() {
     if (!request) return;
     setCommitIssue(null);
+    const body = await withNewCategories();
+    if (!body) return;
     commit.mutate(
-      { body: withModes(request, modes), idempotencyKey: idempotencyKey.current() },
+      { body: withModes(body, modes), idempotencyKey: idempotencyKey.current() },
       {
         onSuccess: () => {
           toast.success(t("import.template.success"));
@@ -424,6 +456,14 @@ export function TemplateImportPanel({ open, onOpenChange, refs }: Readonly<Props
 
           {result && localIssues.length === 0 ? (
             <>
+              {pendingCategories.length > 0 ? (
+                <p className="rounded-md bg-muted/50 px-3 py-2 text-sm">
+                  {t("import.template.ui.newCategories", {
+                    count: pendingCategories.length,
+                    names: pendingCategories.join(", "),
+                  })}
+                </p>
+              ) : null}
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium">{t("import.template.summaryTitle")}</h3>
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">

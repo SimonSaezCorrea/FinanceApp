@@ -384,7 +384,7 @@ export function fakeCategoryLookup(
   overrides: Partial<CategoryLookupPort> = {},
 ): CategoryLookupPort {
   return {
-    findById: vi.fn(async (id: string) => ({
+    findById: vi.fn(async (_userId: string, id: string) => ({
       id,
       code: "OTHER",
       kind: "BOTH" as const,

@@ -29,6 +29,7 @@ import { preloadAllPages } from "./lazyPages";
 import { CommandPalette } from "./nav/CommandPalette";
 import { NewMenu } from "./nav/NewMenu";
 import {
+  CATEGORIES,
   CUSTOM_FIELDS,
   DEBTS,
   EXCHANGE_RATES,
@@ -67,7 +68,7 @@ export const NAV_DESTINATIONS: string[] = PALETTE_DESTINATIONS.map((i) => i.to);
 const PHONE_GROUPS: { key: string; items: NavItem[] }[] = [
   { key: "nav.groups.commitments", items: [INSTALLMENTS, DEBTS, RECURRING] },
   { key: "nav.groups.goalsAndIndicators", items: [SAVINGS, EXCHANGE_RATES] },
-  { key: "nav.groups.settings", items: [CUSTOM_FIELDS, TEMPLATES, IMPORT] },
+  { key: "nav.groups.settings", items: [CATEGORIES, CUSTOM_FIELDS, TEMPLATES, IMPORT] },
 ];
 
 const SIDEBAR_COLLAPSED_KEY = "finance.sidebarCollapsed";

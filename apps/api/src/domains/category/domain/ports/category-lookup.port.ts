@@ -13,7 +13,7 @@ export type CategoryRef = Pick<reference.Category, "id" | "code" | "kind" | "isS
  * queries a table it doesn't own (Constitution VI).
  */
 export interface CategoryLookupPort {
-  findById(id: string): Promise<CategoryRef | null>;
+  findById(userId: string, id: string): Promise<CategoryRef | null>;
   /**
    * The id of a system category. A missing row is a seeding defect, not a user
    * error — the adapter throws rather than silently writing an uncategorised

@@ -97,7 +97,7 @@ export class CreateInstallmentPlanHandler extends BaseIdempotentCommandHandler<
   protected async loadContext(command: CreateInstallmentPlanCommand): Promise<Context> {
     const { input } = command;
     // A plan is a purchase: only expense categories fit it.
-    await assertSelectableCategory(this.categories, input.categoryId, "EXPENSE");
+    await assertSelectableCategory(this.categories, command.userId, input.categoryId, "EXPENSE");
     const cardKind = input.cardId
       ? await this.cards.kindForCard(command.userId, input.cardId)
       : null;

@@ -16,7 +16,7 @@ const SOURCES = import.meta.glob<string>(["/src/**/*.tsx", "!/src/**/*.test.tsx"
 const code = Object.values(SOURCES).join("\n");
 
 /** Destinations that are not a section of the app with its own guide. */
-export const HELP_EXCLUDED_NAV = ["/whats-new", "/help"];
+export const HELP_EXCLUDED_NAV = ["/whats-new", "/help", "/categories"]; // /categories: its guide with screenshots is a follow-up (specs/044)
 
 describe("usage-guide coverage", () => {
   it.each(Object.keys(HELP_SCREENS))("screen %s has its ? in the app", (screen) => {

@@ -59,7 +59,7 @@ function referenceLists(refs: TemplateRefs, t: TFunction): Record<ListKey, strin
     card: refs.cards.map((c) => cardLabel(c.accountName, c.last4)),
     category: refs.categories
       .filter((c) => reference.isCategorySelectable(c))
-      .map((c) => t(`categories.${c.code}`, { defaultValue: c.code })),
+      .map((c) => c.name ?? t(`categories.${c.code}`, { defaultValue: c.code ?? "" })),
     currency: refs.currencies,
     movementType: fixed("movementType"),
     direction: fixed("direction"),

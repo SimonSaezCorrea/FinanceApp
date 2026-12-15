@@ -1,3 +1,4 @@
+import { PrismaCategoryPreferenceRepository } from "../../../src/domains/category-preference/infrastructure/prisma-category-preference.repository";
 import { PrismaAccountCreditLimitRepository } from "../../../src/domains/account-credit-limit/infrastructure/prisma-account-credit-limit.repository";
 import { PrismaBankAccountRepository } from "../../../src/domains/bank-account/infrastructure/prisma-bank-account.repository";
 import { PrismaBillingSettingsRepository } from "../../../src/domains/billing-settings/infrastructure/prisma-billing-settings.repository";
@@ -108,7 +109,7 @@ export function buildCountryRepo(prisma: PrismaService): PrismaCountryRepository
 
 /** The real category catalogue adapter (reads the seeded `category` table). */
 export function buildCategoryLookup(prisma: PrismaService): PrismaCategoryRepository {
-  return new PrismaCategoryRepository(prisma);
+  return new PrismaCategoryRepository(prisma, new PrismaCategoryPreferenceRepository(prisma));
 }
 
 /** The id of a seeded catalogue category, by code — specs that write a category

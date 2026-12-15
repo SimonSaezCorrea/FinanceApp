@@ -45,6 +45,11 @@ export const RecurringRoute = lazy(() =>
 export const SavingsRoute = lazy(() =>
   import("../domains/savings/routes/SavingsRoute").then((m) => ({ default: m.SavingsRoute })),
 );
+export const CategoriesRoute = lazy(() =>
+  import("../domains/categories/routes/CategoriesRoute").then((m) => ({
+    default: m.CategoriesRoute,
+  })),
+);
 export const CustomFieldsRoute = lazy(() =>
   import("../domains/custom-fields/routes/CustomFieldsRoute").then((m) => ({
     default: m.CustomFieldsRoute,
@@ -113,6 +118,7 @@ const PAGE_CHUNKS: [RegExp, () => Promise<unknown>][] = [
   [/^\/privacy-policy/, () => import("../domains/legal/routes/PrivacyPolicyRoute")],
   [/^\/whats-new/, () => import("../domains/release-notes/routes/ReleaseNotesRoute")],
   [/^\/support/, () => import("../domains/support/routes/SupportRoute")],
+  [/^\/categories/, () => import("../domains/categories/routes/CategoriesRoute")],
   [/^\/custom-fields/, () => import("../domains/custom-fields/routes/CustomFieldsRoute")],
   [/^\/templates/, () => import("../domains/movement-templates/routes/TemplatesRoute")],
   [/^\/profile/, () => import("../domains/profile/routes/ProfileLayout")],

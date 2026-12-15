@@ -1398,6 +1398,54 @@ now)`** walks back `SERIES_DAYS` (30) from the hero: a day's point is the hero m
     `import.template.{sheets,columns,columnHelp,values}.*` for the new sheets and
     `import.template.ui.*`. Verified on real local data: export → REPLACE preview reproduces every
     account's balance and credit used exactly.
+  - **Custom categories** (specs/044, 2026-12-13, supersedes "global, read-only" below): each person can
+    create their own categories — name (1–30, trimmed), icon (`reference.CATEGORY_ICONS`, ~60 keys) and
+    type (EXPENSE/INCOME/BOTH), up to `CUSTOM_CATEGORY_LIMIT` = 10 (was 30; anyone with more keeps them, only creating is refused; every category now carries `usageCount`, shown in the table's "Registros" column). They live in the SAME `category` table
+    (migration `20261213140000_custom_categories`, expand only): new `userId` (NULL = catalogue; FK
+    `user` Cascade, so deleting the account deletes them), `name`, `icon`, `nameKey`
+    (`reference.normalizeCategoryName`: lower-case, no accents, spaces collapsed), `code` now nullable
+    (only the catalogue has it); a CHECK makes a row either catalogue or own, and a partial unique index
+    `(userId, nameKey)` gives the per-person unique name. A name may not repeat a catalogue name in
+    Spanish or English either (`CATALOGUE_CATEGORY_NAMES` in contracts, generated from the i18n catalogs
+    and checked against them by `categories.test.ts` — the API holds no localized text). Isolation: the
+    adapter applies `userId IS NULL OR userId = :me` to every read; `CategoryLookupPort.findById(userId, id)`
+    and `assertSelectableCategory(lookup, userId, id, type)` take the user, so a foreign category is
+    `CATEGORY_NOT_FOUND`. Endpoints (all authed): `GET /categories` (catalogue + own, each own with
+    `usageCount`), `POST` (form (b); cap counted under a per-person advisory lock →
+    `CATEGORY_LIMIT_REACHED`; `CATEGORY_NAME_TAKEN`), `PATCH /:id` (name/icon/type; a type that would
+    orphan rows → `CATEGORY_KIND_IN_USE`), `GET /:id/deletion-impact` (counts per movements / instalment
+    plans / fixed expenses / movement templates + `hasExpense`/`hasIncome`), `DELETE /:id` with
+    `{ replaceWith: id | null }` (one transaction: lock the row, reassign through each table's
+    `category-usage.port` — `transaction`, `installment-plan`, `recurring-expense`, `movement-template` —,
+    then delete; the replacement must be visible, not system and fit every type it takes over, else
+    `CATEGORY_NOT_ALLOWED`). Catalogue/system rows are never editable (`/categories/:id` answers 404).
+    Web: `/categories` ("Categorías", group Configuración; own list with use counts + the catalogue as a
+    collapsed read-only list; its guide is a follow-up, `/categories` is in `HELP_EXCLUDED_NAV`),
+    `CategoryFormPanel` (name, type, icon grid), `DeleteCategoryConfirm` (counts + "Pasar a…"), and
+    `CategorySelectField` — the picker of movements, plans and fixed expenses with "+ Nueva categoría"
+    (creates on top of the form and selects it). `useCategoryCatalog` resolves `nameOf` (own name or
+    `categories.<code>`), `iconOf` and `optionsFor`; `categoryIcon(code, iconKey)` picks the icon.
+    Excel template: the export writes an own category by name; on import an unknown name is created as a
+    `BOTH` own category when the person confirms (`resolveTemplate`'s `createUnknownCategories` →
+    `pendingCategories`, created by `TemplateImportPanel` just before committing; not atomic with the
+    import, harmless if it fails). "Descargar mis datos" includes own categories with name and icon.
+    i18n `customCategories.*`, `nav.categories`, `errors.CATEGORY_NAME_TAKEN`/`CATEGORY_LIMIT_REACHED`/
+    `CATEGORY_KIND_IN_USE`. Note: "Freelance"/"Honorarios" etc. already exist in the catalogue, so they
+    can't be created again.
+    **Hide / retype catalogue rows (2026-12-14)**: new table-domain `category-preference`
+    (`userId`, `categoryId`, `hidden`, `kind?`; migration `20261214120000_category_preferences`,
+    expand only): per person, a catalogue category can be hidden from the pickers
+    (`useCategoryCatalog.optionsFor` skips `hidden` unless it is the current value) and serve another
+    type (`kind` = the effective one, `kindOverridden`; the API validates with it —
+    `PrismaCategoryRepository` composes the preference port). `PATCH /categories/:id/preference`
+    `{hidden?, kind?: null = catalogue's}`; system rows → 404; a type that would orphan rows →
+    `CATEGORY_KIND_IN_USE`. `/categories` is ONE alphabetical list grouped by letter (own + catalogue + automatic), tabs
+    Todas/Gastos/Ingresos/Ocultas (underlined text, no pills), search, per-row type select + eye on
+    catalogue rows (pencil/trash on own), and a bulk bar (Ocultar/Mostrar, Cambiar tipo) over selected
+    catalogue rows; no animation on hide (frequent action). **System categories are pickable too** (2026-12-14):
+    `isCategorySelectable` no longer refuses `isSystem` (movement forms, plans, series, templates, import,
+    category filter — whose vocabulary now includes every category the set holds); they can also be
+    hidden/retyped; their names stay reserved for own categories.
   - **category** (global movement-category catalogue, 2026-09-25): `Category` (table `category`) =
     ONE seeded, read-only catalogue shared by every user — `code` (`@unique` business key the seed
     upserts by, never the PK), `kind` (`CategoryKind`: EXPENSE/INCOME/BOTH), `isSystem`, `sortOrder`.
@@ -3034,7 +3082,10 @@ This repo uses **GitHub Spec Kit** for feature work. Structure lives in `.specif
 
 <!-- SPECKIT START -->
 
-Current plan (043 — implementado, pendiente de revisión del contenido): specs/043-usage-guide/plan.md
+Current plan (044 — implementado, pendiente de revisión en navegador): specs/044-custom-categories/plan.md
+(Categorías personalizadas con ícono propio: columnas `userId`/`name`/`icon`/`nameKey` en `category`, `code` nullable; CRUD por persona, eliminación con reasignación, "+ Nueva categoría" en los selectores, plantilla crea categorías. Ver research.md R1–R12.)
+
+Prior plan (043 — implementado, pendiente de revisión del contenido): specs/043-usage-guide/plan.md
 (Guía de uso de mifik: paquete de fuente nuevo `@finance/help` con una página Markdown por sección
 [13] e idioma, capturas reales en 4 variantes [escritorio/teléfono × claro/oscuro] generadas por
 `pnpm help:shots` [Playwright + sharp, solo dev, contra la app local con el usuario demo], un solo

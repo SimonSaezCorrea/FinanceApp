@@ -11,6 +11,7 @@ import {
   PiggyBank,
   Repeat,
   SlidersHorizontal,
+  Tags,
   Sparkles,
   Upload,
   UserRound,
@@ -43,6 +44,12 @@ export const CUSTOM_FIELDS: NavItem = {
   to: "/custom-fields",
   key: "nav.customFields",
   icon: SlidersHorizontal,
+};
+export const CATEGORIES: NavItem = {
+  to: "/categories",
+  key: "nav.categories",
+  icon: Tags,
+  keywords: "categorias etiquetas icono",
 };
 export const TEMPLATES: NavItem = { to: "/templates", key: "nav.templates", icon: CopyPlus };
 export const INSTALLMENTS: NavItem = {
@@ -86,7 +93,7 @@ export const GROUPS: NavGroup[] = [
   { key: "nav.groups.commitments", items: [INSTALLMENTS, DEBTS, RECURRING] },
   { key: "nav.groups.goals", items: [SAVINGS] },
   { key: "nav.groups.indicators", items: [EXCHANGE_RATES] },
-  { key: "nav.groups.settings", items: [CUSTOM_FIELDS, TEMPLATES, IMPORT] },
+  { key: "nav.groups.settings", items: [CATEGORIES, CUSTOM_FIELDS, TEMPLATES, IMPORT] },
 ];
 
 /** Sections that can be pinned: every group item. */

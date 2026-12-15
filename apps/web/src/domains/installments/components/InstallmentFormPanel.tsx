@@ -8,6 +8,7 @@ import { CurrencyField } from "../../reference/components/CurrencyField";
 import { useCurrencies } from "../../reference/hooks/useReference";
 import { formatAmountDisplay, groupingLocaleFor } from "../../../shared/lib/amountInput";
 import { resolveCurrencySymbol } from "../../../shared/lib/currencySymbol";
+import { CategorySelectField } from "../../categories/components/CategorySelectField";
 import { useCategoryCatalog } from "../../reference/hooks/useCategoryCatalog";
 import {
   FormBigTextField,
@@ -274,7 +275,8 @@ export function InstallmentFormPanel({
 
           {/* FR-051: the same global catalogue movements use — a plan is a
               purchase, so only expense categories are offered. */}
-          <FormSelectField
+          <CategorySelectField
+            newKind="EXPENSE"
             id="plan-category"
             label={t("installments.form.category")}
             value={value.categoryId}

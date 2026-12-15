@@ -12,11 +12,10 @@ import {
   HeartPulse,
   Home,
   Landmark,
-  type LucideIcon,
   PawPrint,
+  Percent,
   PiggyBank,
   Plane,
-  Percent,
   Receipt,
   RotateCcw,
   Shield,
@@ -29,7 +28,14 @@ import {
   Users,
   UtensilsCrossed,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
+
+import type { reference } from "@finance/contracts";
+
+import { CUSTOM_CATEGORY_ICONS } from "./categoryIconSet";
+
+export { CATEGORY_ICON_GROUPS, CUSTOM_CATEGORY_ICONS } from "./categoryIconSet";
 
 /**
  * One icon per code of the global category catalogue (`reference.Category.code`).
@@ -68,6 +74,9 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   CURRENCY_TRANSFER: ArrowRightLeft,
 };
 
-export function categoryIcon(code: string | null | undefined): LucideIcon {
+/** The icon of a category: the one a person chose for their own, else the catalogue code’s. */
+export function categoryIcon(code: string | null | undefined, iconKey?: string | null): LucideIcon {
+  if (iconKey && iconKey in CUSTOM_CATEGORY_ICONS)
+    return CUSTOM_CATEGORY_ICONS[iconKey as reference.CategoryIcon];
   return (code && CATEGORY_ICONS[code]) || Tag;
 }

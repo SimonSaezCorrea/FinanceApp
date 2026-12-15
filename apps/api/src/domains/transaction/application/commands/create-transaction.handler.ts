@@ -131,7 +131,7 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
 
   protected async loadContext(command: CreateTransactionCommand): Promise<Context> {
     const { input } = command;
-    await assertSelectableCategory(this.categories, input.categoryId, input.type);
+    await assertSelectableCategory(this.categories, command.userId, input.categoryId, input.type);
     // Principle II: a series in the body must be the caller's own before it's linked.
     if (
       input.recurringExpenseId &&

@@ -19,6 +19,7 @@ import {
 } from "../../../shared/lib/amountInput";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { resolveCurrencySymbol } from "../../../shared/lib/currencySymbol";
+import { CategorySelectField } from "../../categories/components/CategorySelectField";
 import { useCategoryCatalog } from "../../reference/hooks/useCategoryCatalog";
 import { useRecurring } from "../../recurring/hooks/useRecurring";
 import { DetailRow } from "@finance/ui/src/shared/ui/detail-row";
@@ -500,7 +501,8 @@ export function TransactionFormPanel({
             one). A prepago has no category of its own (the server always labels
             it "Prepago tarjeta"), so the field would mislead. */}
         {isPrepay ? null : (
-          <FormSelectField
+          <CategorySelectField
+            newKind={isTransfer ? "BOTH" : type}
             id="tx-cat"
             label={t("transactions.form.category")}
             value={value.categoryId}

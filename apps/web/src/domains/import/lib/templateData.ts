@@ -114,7 +114,7 @@ export function existingRows(
   const categoryById = new Map(
     data.categories
       .filter((c) => reference.isCategorySelectable(c))
-      .map((c) => [c.id, t(`categories.${c.code}`, { defaultValue: c.code })]),
+      .map((c) => [c.id, c.name ?? t(`categories.${c.code}`, { defaultValue: c.code ?? "" })]),
   );
   const accountName = (id: string | null) => (id ? (accountById.get(id)?.name ?? null) : null);
   const card = (id: string | null) => (id ? (cardById.get(id) ?? null) : null);

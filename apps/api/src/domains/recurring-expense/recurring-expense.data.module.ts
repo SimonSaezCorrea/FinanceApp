@@ -1,3 +1,5 @@
+import { RECURRING_EXPENSE_CATEGORY_USAGE } from "./domain/ports/category-usage.port";
+import { PrismaRecurringExpenseCategoryUsageRepository } from "./infrastructure/prisma-recurring-expense-category-usage.repository";
 import { Module } from "@nestjs/common";
 
 import { RECURRING_EXPENSE_CURRENCY_USAGE } from "./domain/ports/currency-usage-lookup.port";
@@ -15,12 +17,20 @@ import { PrismaRecurringExpenseRepository } from "./infrastructure/prisma-recurr
  */
 @Module({
   providers: [
+    {
+      provide: RECURRING_EXPENSE_CATEGORY_USAGE,
+      useClass: PrismaRecurringExpenseCategoryUsageRepository,
+    },
     { provide: RECURRING_EXPENSE_REPOSITORY, useClass: PrismaRecurringExpenseRepository },
     {
       provide: RECURRING_EXPENSE_CURRENCY_USAGE,
       useClass: PrismaRecurringExpenseCurrencyUsageLookupRepository,
     },
   ],
-  exports: [RECURRING_EXPENSE_REPOSITORY, RECURRING_EXPENSE_CURRENCY_USAGE],
+  exports: [
+    RECURRING_EXPENSE_CATEGORY_USAGE,
+    RECURRING_EXPENSE_REPOSITORY,
+    RECURRING_EXPENSE_CURRENCY_USAGE,
+  ],
 })
 export class RecurringExpenseDataModule {}

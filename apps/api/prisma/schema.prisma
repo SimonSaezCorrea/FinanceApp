@@ -99,29 +99,31 @@ model User {
   /// the future is rejected without comparing the password.
   loginLockedUntil    DateTime?
 
-  country            Country?                @relation(fields: [countryId], references: [id], onDelete: SetNull)
-  bankAccounts       BankAccount[]
-  transactions       Transaction[]
-  installmentPlans   InstallmentPlan[]
-  debts              Debt[]
-  savingsGoals       SavingsGoal[]
-  savingsEntries     SavingsEntry[]
-  recurringExpenses  RecurringExpense[]
-  walletItems        WalletItemDashboard[]
-  attachments        TransactionAttachment[]
-  idempotencyRecords IdempotencyRecord[]
-  mfaRecoveryCodes   MfaRecoveryCode[]
-  passkeys           Passkey[]
-  sessions           Session[]
-  consentRecords     ConsentRecord[]
-  emails             UserEmail[]
-  emailTokens        EmailToken[]
-  customFields       CustomField[]
-  fieldValues        TransactionFieldValue[]
-  movementTemplates  MovementTemplate[]
-  trustedDevices     TrustedDevice[]
-  mfaCodes           MfaCode[]
-  supportMessages    SupportMessage[]
+  country             Country?                @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  bankAccounts        BankAccount[]
+  transactions        Transaction[]
+  installmentPlans    InstallmentPlan[]
+  debts               Debt[]
+  savingsGoals        SavingsGoal[]
+  savingsEntries      SavingsEntry[]
+  recurringExpenses   RecurringExpense[]
+  walletItems         WalletItemDashboard[]
+  attachments         TransactionAttachment[]
+  idempotencyRecords  IdempotencyRecord[]
+  mfaRecoveryCodes    MfaRecoveryCode[]
+  passkeys            Passkey[]
+  sessions            Session[]
+  consentRecords      ConsentRecord[]
+  emails              UserEmail[]
+  emailTokens         EmailToken[]
+  customFields        CustomField[]
+  customCategories    Category[]              @relation("CustomCategories")
+  categoryPreferences CategoryPreference[]
+  fieldValues         TransactionFieldValue[]
+  movementTemplates   MovementTemplate[]
+  trustedDevices      TrustedDevice[]
+  mfaCodes            MfaCode[]
+  supportMessages     SupportMessage[]
 
   @@index([countryId])
   @@map("user")
@@ -1380,7 +1382,8 @@ enum CategoryKind {
 /// is the business key — the seed upserts by it — never the PK.
 model Category {
   id        String       @id @default(uuid(7))
-  code      String       @unique
+  /// Catalogue key (the web resolves it to a name and icon). NULL on a person's own category.
+  code      String?      @unique
   kind      CategoryKind
   /// Assigned by the server itself (a savings contribution, a statement payment…),
   /// never offered in a picker nor accepted from a request body.
@@ -1388,12 +1391,42 @@ model Category {
   /// Picker order within its group.
   sortOrder Int          @default(0)
 
+  /// specs/044: NULL = the global catalogue; set = one person's own category
+  /// (private to them, deleted with their account). A row is one or the other —
+  /// see the CHECK in migration custom_categories.
+  userId  String?
+  user    User?   @relation("CustomCategories", fields: [userId], references: [id], onDelete: Cascade)
+  name    String?
+  icon    String?
+  /// `name` lower-cased, accent-less, spaces collapsed: unique per person.
+  nameKey String?
+
   transactions      Transaction[]
   installmentPlans  InstallmentPlan[]
   recurring         RecurringExpense[]
   movementTemplates MovementTemplate[]
+  preferences       CategoryPreference[]
 
+  @@index([userId])
   @@map("category")
+}
+
+/// One person's own setting over a CATALOGUE category: hide it from the pickers
+/// and/or let it serve a different movement type. No row = the catalogue default.
+model CategoryPreference {
+  id         String        @id @default(uuid(7))
+  userId     String
+  categoryId String
+  hidden     Boolean       @default(false)
+  /// Overrides `Category.kind` for this person only; NULL = keep the catalogue's.
+  kind       CategoryKind?
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId])
+  @@index([categoryId])
+  @@map("category-preference")
 }
 
 // --- Reference data: countries + banks ---

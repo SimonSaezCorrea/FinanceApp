@@ -16,7 +16,7 @@ import { TransactionTable } from "../components/TransactionTable";
 import { MovementsTableSkeleton } from "../components/MovementsTableSkeleton";
 import { useInfiniteTransactions, useTransactionsSummary } from "../hooks/useTransactions";
 import { useTransactionMutations } from "../hooks/useTransactionMutations";
-import { endOfMonth, isFullMonthRange, startOfMonth } from "../lib/transactionMetrics";
+import { isFullMonthRange } from "../lib/transactionMetrics";
 import type { TransactionViewFilters } from "../lib/transactionMetrics";
 import type { transactions } from "@finance/contracts";
 import { addMoney, subtractMoney } from "@finance/money";
@@ -34,13 +34,12 @@ import {
   type CustomFieldFilter as FieldFilter,
 } from "../lib/customFieldFilter";
 
-const now = new Date();
-
+// All dates by default: a month with nothing in it read as "you have no movements".
 const DEFAULT_FILTERS: TransactionViewFilters = {
   categoryId: "",
   showInactiveAccounts: false,
-  from: startOfMonth(now),
-  to: endOfMonth(now),
+  from: undefined,
+  to: undefined,
 };
 
 export function TransactionsRoute() {
@@ -66,11 +65,7 @@ export function TransactionsRoute() {
   const [fieldFilter, setFieldFilterState] = useState<FieldFilter | undefined>(() =>
     filterFromSearchParams(searchParams),
   );
-  const [filters, setFilters] = useState<TransactionViewFilters>(() =>
-    filterFromSearchParams(searchParams)
-      ? { ...DEFAULT_FILTERS, from: undefined, to: undefined }
-      : DEFAULT_FILTERS,
-  );
+  const [filters, setFilters] = useState<TransactionViewFilters>(DEFAULT_FILTERS);
   const { remove } = useTransactionMutations();
   const { data: fieldList } = useCustomFields();
   const fields = fieldList ?? [];

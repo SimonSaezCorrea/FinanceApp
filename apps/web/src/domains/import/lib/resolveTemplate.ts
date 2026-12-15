@@ -40,6 +40,14 @@ export interface LocalIssue {
 export interface ResolvedTemplate {
   request: imports.TemplateImportRequest;
   issues: LocalIssue[];
+  /** Category names the file uses that don't exist yet (only with `createUnknownCategories`):
+   * they are created as the person's own when the import is confirmed (specs/044). */
+  pendingCategories: string[];
+}
+
+export interface ResolveOptions {
+  /** An unknown category name isn't a problem: it becomes a new category of the person's own. */
+  createUnknownCategories?: boolean;
 }
 
 /** A typed day as an instant: the START of that day in the USER's zone, like every
@@ -64,8 +72,10 @@ export function resolveTemplate(
   refs: TemplateRefs,
   labelers: Labelers,
   mode: imports.TemplateImportMode = "MERGE",
+  options: ResolveOptions = {},
 ): ResolvedTemplate {
   const issues: LocalIssue[] = [];
+  const pendingCategories = new Map<string, string>();
   // Rows a pre-filled template marked as already in the app: skipped when adding,
   // the whole history when replacing everything.
   const read = Object.fromEntries(
@@ -95,7 +105,12 @@ export function resolveTemplate(
     .filter((c) => reference.isCategorySelectable(c))
     .map((c) => ({
       id: c.id,
-      names: [c.code, ...labelers.map((t) => t(`categories.${c.code}`, { defaultValue: c.code }))],
+      names: c.name
+        ? [c.name]
+        : [
+            c.code ?? "",
+            ...labelers.map((t) => t(`categories.${c.code}`, { defaultValue: c.code ?? "" })),
+          ],
     }));
   const fixed = new Map<ListKey, Map<string, string>>();
   for (const [list, values] of Object.entries(FIXED_LISTS) as [ListKey, readonly string[]][]) {
@@ -224,9 +239,15 @@ export function resolveTemplate(
       category: (column: string) => {
         const raw = present(column);
         if (!raw) return undefined;
-        return (
-          matchCategory(raw, categories) ?? fail({ code: "unknownCategory", column, value: raw })
-        );
+        const matched = matchCategory(raw, categories);
+        if (matched) return matched;
+        if (options.createUnknownCategories) {
+          // Created as the person's own when the import is confirmed; the row carries none until then.
+          if (!pendingCategories.has(normalize(raw)))
+            pendingCategories.set(normalize(raw), raw.trim());
+          return undefined;
+        }
+        return fail({ code: "unknownCategory", column, value: raw });
       },
     };
   };
@@ -554,7 +575,7 @@ export function resolveTemplate(
     ) as never;
   }
 
-  return { request, issues };
+  return { request, issues, pendingCategories: [...pendingCategories.values()] };
 }
 
 /** A cell that may hold a number Excel stripped of its text form (an account

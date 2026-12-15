@@ -9,6 +9,12 @@ interface Props {
 
 /** The icon of a stored category, by id. */
 export function CategoryIcon({ categoryId, className }: Readonly<Props>) {
-  const { codeOf } = useCategoryCatalog();
-  return <CategoryCodeIcon code={codeOf(categoryId)} className={className} />;
+  const { codeOf, iconOf } = useCategoryCatalog();
+  return (
+    <CategoryCodeIcon
+      code={codeOf(categoryId)}
+      iconKey={iconOf(categoryId)}
+      className={className}
+    />
+  );
 }

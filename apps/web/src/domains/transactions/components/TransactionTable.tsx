@@ -16,6 +16,7 @@ import { TABLE_ROW_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useEle
 import { InfiniteScrollSentinel } from "../../../shared/ui/infinite-scroll-sentinel";
 import { ErrorState } from "../../../shared/ui/states";
 import { SwipeRow } from "../../../shared/ui/swipe-row";
+import { RowCheckbox } from "../../../shared/ui/row-checkbox";
 import { Table, TD, TH, THead, TR } from "../../../shared/ui/table";
 import { movementActions } from "../lib/movementActions";
 import { displayValue } from "../../custom-fields/lib/fieldValues";
@@ -119,13 +120,10 @@ export function TransactionTable({
       .join("");
   const checkbox = (tx: transactions.Transaction) =>
     selection ? (
-      <input
-        type="checkbox"
-        className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
+      <RowCheckbox
         checked={selection.selected.has(tx.id)}
         onChange={() => selection.onToggle(tx.id)}
-        onClick={(e) => e.stopPropagation()}
-        aria-label={`${t("customFields.bulk.selectRow")}: ${tx.description ?? formatDate(tx.occurredAt, i18n.language)}`}
+        label={`${t("customFields.bulk.selectRow")}: ${tx.description ?? formatDate(tx.occurredAt, i18n.language)}`}
       />
     ) : null;
   // Only one row's swipe panel open at a time — opening another closes the
@@ -220,7 +218,7 @@ export function TransactionTable({
               {selection ? (
                 <TH className="w-10">
                   {selection.onToggleAll ? (
-                    <HeaderCheckbox
+                    <RowCheckbox
                       checked={txs.length > 0 && txs.every((tx) => selection.selected.has(tx.id))}
                       indeterminate={txs.some((tx) => selection.selected.has(tx.id))}
                       onChange={selection.onToggleAll}
@@ -550,22 +548,3 @@ function EmptyRow() {
 }
 
 /** The "all loaded rows" checkbox, showing a dash while only some are ticked. */
-function HeaderCheckbox({
-  checked,
-  indeterminate,
-  onChange,
-  label,
-}: Readonly<{ checked: boolean; indeterminate: boolean; onChange: () => void; label: string }>) {
-  return (
-    <input
-      type="checkbox"
-      className="h-5 w-5 shrink-0 accent-[hsl(var(--primary))]"
-      ref={(el) => {
-        if (el) el.indeterminate = indeterminate && !checked;
-      }}
-      checked={checked}
-      onChange={onChange}
-      aria-label={label}
-    />
-  );
-}

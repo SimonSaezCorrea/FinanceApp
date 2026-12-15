@@ -1,3 +1,5 @@
+import { TRANSACTION_CATEGORY_USAGE } from "./domain/ports/category-usage.port";
+import { PrismaTransactionCategoryUsageRepository } from "./infrastructure/prisma-transaction-category-usage.repository";
 import { Module } from "@nestjs/common";
 
 import { TRANSACTION_CURRENCY_USAGE } from "./domain/ports/currency-usage-lookup.port";
@@ -19,6 +21,7 @@ import { PrismaTransactionWriterRepository } from "./infrastructure/prisma-trans
  */
 @Module({
   providers: [
+    { provide: TRANSACTION_CATEGORY_USAGE, useClass: PrismaTransactionCategoryUsageRepository },
     { provide: TRANSACTION_SUMS_REPOSITORY, useClass: PrismaTransactionSumsRepository },
     { provide: TRANSACTION_WRITER_REPOSITORY, useClass: PrismaTransactionWriterRepository },
     {
@@ -29,6 +32,7 @@ import { PrismaTransactionWriterRepository } from "./infrastructure/prisma-trans
     { provide: TRANSACTION_SCOPE_LOOKUP, useClass: PrismaTransactionScopeLookupRepository },
   ],
   exports: [
+    TRANSACTION_CATEGORY_USAGE,
     TRANSACTION_SUMS_REPOSITORY,
     TRANSACTION_WRITER_REPOSITORY,
     TRANSACTION_CURRENCY_USAGE,

@@ -52,7 +52,7 @@ export function resolveRows(
     const category = id ? byId.get(id) : undefined;
     return category && reference.isCategorySelectable(category, type) ? id : null;
   };
-  const selectable = options.categories.filter((c) => !c.isSystem);
+  const selectable = options.categories;
 
   const resolved = rows.map((row) => {
     let categoryId: string | null = null;

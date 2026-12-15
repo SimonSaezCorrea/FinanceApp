@@ -87,7 +87,7 @@ export class UpdateInstallmentPlanHandler extends BaseCommandHandler<
 
     const { input } = command;
     if (input.categoryId !== undefined && input.categoryId !== plan.snapshot().categoryId) {
-      await assertSelectableCategory(this.categories, input.categoryId, "EXPENSE");
+      await assertSelectableCategory(this.categories, command.userId, input.categoryId, "EXPENSE");
     }
     const scheduleChanging =
       input.totalPrincipal !== undefined ||

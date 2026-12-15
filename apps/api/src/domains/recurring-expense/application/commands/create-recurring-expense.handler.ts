@@ -58,7 +58,7 @@ export class CreateRecurringExpenseHandler extends BaseCommandHandler<
   protected async loadContext(command: CreateRecurringExpenseCommand): Promise<Context> {
     const { input } = command;
     // A recurring series is always an outflow: only expense categories fit it.
-    await assertSelectableCategory(this.categories, input.categoryId, "EXPENSE");
+    await assertSelectableCategory(this.categories, command.userId, input.categoryId, "EXPENSE");
     if (
       input.bankAccountId &&
       !(await this.accounts.accountOwned(command.userId, input.bankAccountId))
