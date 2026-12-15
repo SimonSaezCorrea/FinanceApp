@@ -3,6 +3,7 @@ updates:
   # pnpm workspace — apunta a la raíz, Dependabot resuelve todos los workspaces
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -48,6 +49,7 @@ updates:
   # Mantiene actualizadas las GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -56,12 +58,14 @@ updates:
   # Base images are pinned by digest (security run-3): these propose the updates.
   - package-ecosystem: "docker"
     directory: "/apps/api"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 2
   - package-ecosystem: "docker-compose"
     directory: "/deploy"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -70,6 +74,7 @@ updates:
   # The pinned Cloudflare Pages uploader of the deploy workflows (security run-3).
   - package-ecosystem: "npm"
     directory: "/.github/wrangler"
+    target-branch: "dev"
     schedule:
       interval: "weekly"
       day: "monday"
