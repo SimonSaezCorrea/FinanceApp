@@ -3,6 +3,7 @@ title: Ahorros como reservas y metas con ícono
 summary: Lo que aportas a una meta se reserva dentro de tu cuenta, y cada meta tiene el ícono que elijas.
 commits:
   - 59735756
+  - 49bfb1c5
 ---
 
 ## Cambios
