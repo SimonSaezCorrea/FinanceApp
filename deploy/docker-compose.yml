@@ -76,7 +76,7 @@ services:
   # Ships the API's and Caddy's logs to Better Stack (deploy/vector.yaml). Started by deploy.sh
   # only when render-logs-config.sh found its parameters; reads Docker's log files read-only.
   logs:
-    image: timberio/vector:0.61.0-alpine@sha256:3bb7ed5152910ed51729e256937b1d8a4bf67ff624e9d565e8e5877bffd015c7
+    image: timberio/vector:0.63.0-alpine@sha256:de96ff111a4a060b655d75d0d2a3ced2e6d8c83399803b726e4800fc2a1dd343
     command: ["--config", "/etc/vector/vector.yaml"]
     volumes:
       - ./logs/vector.yaml:/etc/vector/vector.yaml:ro
