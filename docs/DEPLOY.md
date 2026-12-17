@@ -109,6 +109,15 @@ Y una política en línea con `deploy/aws/api-ec2-parameters-policy.json` (reemp
 
 Nombre: `fik-api-ec2`.
 
+### 5a-bis. Bucket de adjuntos: exclusivo de mifik
+
+El bucket de comprobantes (`S3_BUCKET`) **no se comparte con nada más**: ni backups, ni logs, ni
+otro sistema. Cada noche el mantenimiento (`SweepOrphanObjectsCommand`) lista hasta 20.000 objetos y
+trata como huérfano —y encola para borrar— todo objeto cuya llave es un UUID, tenga o no fila en
+`transaction-attachment` y tenga más de 24 h. Un archivo ajeno con nombre UUID en ese bucket se
+borraría. El permiso del servidor sobre el bucket debe ser solo `s3:PutObject`, `s3:GetObject`,
+`s3:DeleteObject` y `s3:ListBucket` de ESE bucket. Si hace falta guardar otra cosa, se crea otro bucket.
+
 ### 5b. GitHub Actions sin claves (OIDC)
 
 1. **IAM → Identity providers → Add provider:** OpenID Connect,

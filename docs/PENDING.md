@@ -1140,14 +1140,18 @@ Lo arreglado está en CLAUDE.md (bullet "Security run-4 fixes"). Queda, todo de 
 1. ~~**Secretos de deploy en el entorno `production`**~~ — **descartado (2026-11-15)**: siguen como
    secretos del repositorio. Nadie más tiene escritura y el entorno ya exige `main`; se revisa si
    entra otro colaborador.
-2. **Subida a Cloudflare en un job aparte** (se hace en el lanzamiento a producción): hoy el mismo
-   job instala dependencias, construye y sube con el token. Separarlo (el build sube `dist/` como
-   artefacto, otro job solo lo publica) deja el código de las dependencias lejos del token.
+2. ~~**Subida a Cloudflare en un job aparte**~~ — **hecho (2026-12-16)**: `deploy.yml` (`web-build`/`web`,
+   `landing-build`/`landing`) y `landing-rates.yml` (`build`/`publish`) construyen sin el token de
+   Cloudflare y pasan `dist/` como artefacto (1 día); el job que publica solo hace checkout de
+   `.github/wrangler`, instala el uploader fijado y sube. Queda `SENTRY_AUTH_TOKEN` en el job de build de la
+   app (sube los source maps); es de solo subida, otro alcance. Se confirma en el próximo deploy.
 3. ~~**Condición de `ref` en el rol de AWS**~~ — **hecho (2026-11-15)**: el `sub` del token OIDC
    del repo incluye el `ref` y `fik-github-deploy` solo acepta
    `…:environment:production:ref:refs/heads/main` (`docs/DEPLOY.md` §5b). Confirmado
    en el deploy de v1.4.
-4. **`bcryptjs` en el event loop**: login, registro, recuperación y códigos de recuperación dependen
-   de los límites por IP; un bcrypt nativo o en un worker bajaría el costo por intento.
-5. **Barrido de huérfanos y bucket compartido**: el barrido trata como nuestro todo objeto cuya
-   llave es un UUID; el bucket debe seguir siendo exclusivo de los adjuntos.
+4. ~~**`bcryptjs` en el event loop**~~ — **hecho (2026-12-16)**: `bcrypt` nativo 6 (+ `@types/bcrypt`), mismo
+   formato `$2b$`, así que los hashes guardados siguen valiendo; corre en el hilo de libuv, no en el
+   event loop. Trae binario para `linux-arm64` glibc (el servidor Graviton). Se confirma al construir la
+   imagen en el próximo deploy.
+5. ~~**Barrido de huérfanos y bucket compartido**~~ — **documentado (2026-12-16)**: regla escrita en
+   `docs/DEPLOY.md` §5a-bis (el bucket es exclusivo de los adjuntos).
