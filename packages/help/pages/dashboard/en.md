@@ -25,7 +25,7 @@ Use the arrows next to the month at the top, or tap the month to pick another. *
 
 ### Record a transaction {#new-movement}
 
-The **New transaction** button is always at hand: in the sidebar, as **+** in the narrow rail and in the phone's bottom bar. See [Transactions](help:transactions#record).
+The **New transaction** button is always at hand: in the sidebar, as **+** in the narrow rail and in the phone's bottom bar. The **New** menu (also with Ctrl K) also offers transfer, pay statement, import and use template. See [Transactions](help:transactions#record).
 
 ### Build your wallet {#wallet}
 

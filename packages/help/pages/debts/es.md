@@ -28,7 +28,7 @@ Arriba, cuánto debes y cuánto te deben en total. Debajo, cada deuda con la per
 2. Elige la cuenta y escribe el monto que de verdad llegó o salió. Puede ser menos o más que una cuota.
 3. Guarda: se crea el movimiento en esa cuenta.
 
-Si te equivocaste, **Deshacer pago** borra el último movimiento y devuelve la plata.
+Si te equivocaste, **Deshacer abono** borra el último movimiento y devuelve la plata.
 
 ### Cerrar sin pago {#write-off}
 

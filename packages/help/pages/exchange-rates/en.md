@@ -17,7 +17,7 @@ Pick the currency, see today's value and its change, the chart for the period yo
 
 ### See the value of a day {#date}
 
-Pick the chart's range (7 days, 1 month, 1 year…) or jump to a date in the table.
+Pick the chart's range (7, 30 or 90 days, 6 months, 1 year, this year or custom) or jump to a date in the table.
 
 ### Pay something in another currency {#suggestions}
 

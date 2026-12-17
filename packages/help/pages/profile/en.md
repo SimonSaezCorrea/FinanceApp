@@ -34,7 +34,7 @@ Choose the theme (light, dark or the system's), the language, your main currency
 
 - **Download my data**: in Excel (which you can import again) or in JSON.
 - **My consents**: what you accepted and when.
-- **Delete account**: deletes your account and all your data. It can't be undone.
+- **Delete account**: deletes your account and your data (idea or bug messages sent to support are kept without your name). It can't be undone.
 
 ## Good to know {#good-to-know}
 

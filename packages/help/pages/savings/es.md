@@ -5,7 +5,7 @@ description: Crea metas de ahorro, aporta desde tus cuentas y mira tu ritmo y cu
 
 ## Para qué sirve {#purpose}
 
-Ahorros te ayuda a juntar plata para algo: un viaje, un fondo de emergencia, el pie de un departamento. Cada aporte sale de una de tus cuentas, y mifik calcula a qué ritmo vas y cuándo llegarías.
+Ahorros te ayuda a juntar plata para algo: un viaje, un fondo de emergencia, el pie de un departamento. Cada aporte queda reservado en una de tus cuentas, y mifik calcula a qué ritmo vas y cuándo llegarías.
 
 ## Qué ves {#overview}
 
@@ -24,14 +24,14 @@ Arriba, cuánto llevas ahorrado en total y tu ritmo mensual. Debajo, tus metas a
 ### Aportar {#contribute}
 
 1. Abre la meta y toca **Registrar aporte**.
-2. Elige la cuenta de donde sale la plata, el monto y la fecha.
-3. Guarda: se crea un gasto en esa cuenta.
+2. Elige la cuenta donde está el dinero, el monto y la fecha.
+3. Guarda: el dinero sigue en la cuenta, reservado, y tu saldo no baja. En el detalle de la cuenta lo verás como **Reservado en metas**.
 
-Puedes editar o borrar un aporte: el movimiento de la cuenta se corrige igual.
+Puedes editar o borrar un aporte: la reserva se ajusta.
 
 ### Cerrar una meta {#close}
 
-Cuando la cumples o vence, toca **Cerrar** y elige qué pasa con lo ahorrado: **retirarlo a una cuenta**, dejarlo como **ahorro libre** o **traspasarlo a otra meta**. **Reabrir** deshace el retiro a una cuenta.
+Cuando la cumples o vence, toca **Cerrar** y elige qué pasa con lo ahorrado: **liberar el dinero** (la reserva termina y queda disponible en su cuenta, tu saldo no cambia), **pasarlo a ahorro libre** o **traspasarlo a otra meta**. **Reabrir** vuelve a abrir la meta.
 
 ## Conviene saber {#good-to-know}
 

@@ -17,7 +17,7 @@ Elige la moneda, mira su valor de hoy y su cambio, el gráfico del período que 
 
 ### Ver el valor de un día {#date}
 
-Elige el rango del gráfico (7 días, 1 mes, 1 año…) o salta a una fecha en la tabla.
+Elige el rango del gráfico (7, 30 o 90 días, 6 meses, 1 año, este año o personalizado) o salta a una fecha en la tabla.
 
 ### Pagar algo en otra moneda {#suggestions}
 

@@ -23,7 +23,7 @@ At the top, the period's summary per currency: income, spending and balance. Bel
 2. Choose **Expense** or **Income** and enter the amount.
 3. Choose the account and, if you paid by card, the card.
 4. Add the description, the category and the date.
-5. Tap **Save**, or **Save and add another** to keep going.
+5. Tap **Save**, or **Save and create another** to keep going.
 
 ### Move money between your accounts {#transfers}
 

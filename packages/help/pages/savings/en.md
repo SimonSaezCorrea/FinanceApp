@@ -5,7 +5,7 @@ description: Create savings goals, contribute from your accounts and see your pa
 
 ## What it is for {#purpose}
 
-Savings helps you put money aside for something: a trip, an emergency fund, the down payment on a flat. Each contribution leaves one of your accounts, and mifik works out your pace and when you would get there.
+Savings helps you put money aside for something: a trip, an emergency fund, the down payment on a flat. Each contribution is set aside in one of your accounts, and mifik works out your pace and when you would get there.
 
 ## What you see {#overview}
 
@@ -24,14 +24,14 @@ At the top, how much you have saved overall and your monthly pace. Below, your g
 ### Contribute {#contribute}
 
 1. Open the goal and tap **Add contribution**.
-2. Pick the account the money comes from, the amount and the date.
-3. Save: an expense is created on that account.
+2. Pick the account that holds the money, the amount and the date.
+3. Save: the money stays in the account, set aside, and your balance doesn't drop. In the account's details you will see it as **Set aside for goals**.
 
-You can edit or delete a contribution: the account's transaction is corrected too.
+You can edit or delete a contribution: the reservation is adjusted.
 
 ### Close a goal {#close}
 
-When you reach it or its date passes, tap **Close** and choose what happens to the money saved: **withdraw it to an account**, keep it as **free savings** or **move it to another goal**. **Reopen** undoes a withdrawal to an account.
+When you reach it or its date passes, tap **Close** and choose what happens to the money saved: **release the money** (the reservation ends and it becomes available in its account, your balance doesn't change), **move it to free savings** or **move it to another goal**. **Reopen** opens the goal again.
 
 ## Good to know {#good-to-know}
 

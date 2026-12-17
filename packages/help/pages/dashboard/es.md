@@ -25,7 +25,7 @@ Usa las flechas junto al mes en la parte de arriba, o toca el mes para elegir ot
 
 ### Registrar un movimiento {#new-movement}
 
-El botón **Nuevo movimiento** está siempre a mano: en la barra lateral, como **+** en la barra angosta y en la barra inferior del teléfono. Ver [Movimientos](help:transactions#record).
+El botón **Nuevo movimiento** está siempre a mano: en la barra lateral, como **+** en la barra angosta y en la barra inferior del teléfono. El menú **Nuevo** (también con Ctrl K) ofrece además traspaso, pagar facturación, importar y usar plantilla. Ver [Movimientos](help:transactions#record).
 
 ### Armar tu cartera {#wallet}
 

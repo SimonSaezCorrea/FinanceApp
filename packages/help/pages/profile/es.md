@@ -34,7 +34,7 @@ Elige el tema (claro, oscuro o el del sistema), el idioma, tu moneda principal y
 
 - **Descargar mis datos**: en Excel (que puedes volver a importar) o en JSON.
 - **Mis consentimientos**: lo que aceptaste y cuándo.
-- **Eliminar cuenta**: borra tu cuenta y todos tus datos. No se puede deshacer.
+- **Eliminar cuenta**: borra tu cuenta y tus datos (los mensajes de idea o error enviados a soporte se conservan sin tu nombre). No se puede deshacer.
 
 ## Conviene saber {#good-to-know}
 

@@ -21,7 +21,7 @@ On the left, your columns. Opening one shows which transactions it applies to an
 2. Enter the name and choose the type: Yes / No, Text, Number, Date or List.
 3. Choose what it applies to: expenses, income or transfers, some accounts or a kind of card. With nothing ticked, it applies to all.
 4. If you like, a default value for new transactions.
-5. Tick **Show in the Transactions table** to see it as a column.
+5. Tick **Show in the Movements table** to see it as a column.
 
 ### See a column's details {#detail}
 
