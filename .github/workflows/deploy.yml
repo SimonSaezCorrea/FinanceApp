@@ -11,6 +11,9 @@ name: Deploy
 # Dependabot (github-actions) proposes the updates.
 # Needs: repo variables AWS_DEPLOY_ROLE_ARN, AWS_API_INSTANCE_ID, CLOUDFLARE_ACCOUNT_ID and the
 # secret CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) — see docs/DEPLOY.md.
+# web and landing are two jobs each (security run-4): `*-build` installs dependencies and builds with
+# no Cloudflare token and hands dist/ over as an artifact; the job named after the app only installs
+# the pinned uploader and publishes, so the dependencies' code never runs beside the token.
 run-name: Deploy ${{ github.event.workflow_run.head_sha || github.sha }}
 
 on:
@@ -186,11 +189,10 @@ jobs:
             --output json
           [ "$status" = "Success" ]
 
-  web:
+  web-build:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 20
     steps:
       # Full history with tags: Novedades reads which version brought each record from them.
@@ -223,8 +225,38 @@ jobs:
             echo "::error::apps/web/dist has source maps; they must never reach Cloudflare Pages."
             exit 1
           fi
+      # The build job runs the dependencies' code and holds no Cloudflare token: it only hands
+      # dist/ over as an artifact (security run-4). Publishing is the next job.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  web:
+    needs: [changes, web-build]
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      # Only the pinned uploader's lockfile is needed: no pnpm install, so no dependency code of the
+      # monorepo runs in the job that holds the Cloudflare token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          sparse-checkout: .github/wrangler
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
       - name: Install the pinned Cloudflare uploader
         run: npm ci --prefix .github/wrangler --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
       - name: Upload to Cloudflare Pages (fik-app)
         run: |
           "$WRANGLER" pages deploy apps/web/dist --project-name=fik-app --branch=main --commit-hash="$SHA" --commit-dirty=true
@@ -232,11 +264,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
 
-  landing:
+  landing-build:
     needs: changes
     if: needs.changes.outputs.landing == 'true'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 20
     steps:
       # Full history with tags: Novedades reads which version brought each record from them.
@@ -259,14 +290,41 @@ jobs:
           # Visit statistics on the public pages only (empty = none); see PageLayout.astro.
           PUBLIC_CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
           RELEASE_DATE: ${{ needs.changes.outputs.release_date }}
+      # The build job runs the dependencies' code and holds no Cloudflare token: it only hands
+      # dist/ over as an artifact (security run-4). Publishing is the next job.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: landing-dist
+          path: apps/landing/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  landing:
+    needs: [changes, landing-build]
+    if: needs.changes.outputs.landing == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      # Only the pinned uploader's lockfile is needed: no pnpm install, so no dependency code of the
+      # monorepo runs in the job that holds the Cloudflare token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          sparse-checkout: .github/wrangler
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
       - name: Install the pinned Cloudflare uploader
         run: npm ci --prefix .github/wrangler --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: landing-dist
+          path: apps/landing/dist
       - name: Upload to Cloudflare Pages (fik-landing)
-        # From apps/landing, uploading `dist` (static only: no Pages Functions since the Spanish
-        # home moved to the root).
-        working-directory: apps/landing
         run: |
-          "$WRANGLER" pages deploy dist --project-name=fik-landing --branch=main --commit-hash="$SHA" --commit-dirty=true
+          "$WRANGLER" pages deploy apps/landing/dist --project-name=fik-landing --branch=main --commit-hash="$SHA" --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

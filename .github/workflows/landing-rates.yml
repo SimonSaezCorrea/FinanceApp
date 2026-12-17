@@ -34,11 +34,10 @@ env:
   WRANGLER: ${{ github.workspace }}/.github/wrangler/node_modules/.bin/wrangler
 
 jobs:
-  landing:
+  build:
     # A manual run only from main (security run-3), like Deploy.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,13 +59,42 @@ jobs:
           PUBLIC_SITE_URL: https://mifik.cl
           PUBLIC_CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
           EXCHANGE_RATES_REQUIRED: "true"
+      # No Cloudflare token in this job (security run-4): dist/ goes to `publish` as an artifact.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: landing-dist
+          path: apps/landing/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - id: sha
+        run: echo "value=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+    outputs:
+      sha: ${{ steps.sha.outputs.value }}
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: .github/wrangler
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
       - name: Install the pinned Cloudflare uploader
         run: npm ci --prefix .github/wrangler --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: landing-dist
+          path: apps/landing/dist
       - name: Upload to Cloudflare Pages (fik-landing)
-        working-directory: apps/landing
         run: |
-          sha="$(git rev-parse HEAD)"
-          "$WRANGLER" pages deploy dist --project-name=fik-landing --branch=main --commit-hash="$sha" --commit-dirty=true
+          "$WRANGLER" pages deploy apps/landing/dist --project-name=fik-landing --branch=main --commit-hash="${{ needs.build.outputs.sha }}" --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
