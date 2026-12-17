@@ -200,7 +200,7 @@ describe("VerifyMfaLoginHandler", () => {
   });
 
   it("accepts an unused recovery code and marks it used", async () => {
-    const { hash } = await import("bcryptjs");
+    const { hash } = await import("bcrypt");
     const codeHash = await hash("AB3D-9F2K", 4);
     const repo = fakeRepo({
       findByIdForUpdateWithTx: vi.fn().mockResolvedValue(User.fromPersistence(baseProps())),
@@ -227,7 +227,7 @@ describe("VerifyMfaLoginHandler", () => {
   });
 
   it("rejects a recovery code that has already been used (lost the atomic race)", async () => {
-    const { hash } = await import("bcryptjs");
+    const { hash } = await import("bcrypt");
     const codeHash = await hash("AB3D-9F2K", 4);
     const repo = fakeRepo({
       findByIdForUpdateWithTx: vi.fn().mockResolvedValue(User.fromPersistence(baseProps())),

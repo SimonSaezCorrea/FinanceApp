@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DisableMfaHandler } from "../../../../../src/domains/user/application/commands/disable-mfa.handler";

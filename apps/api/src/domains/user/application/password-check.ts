@@ -1,4 +1,4 @@
-import { compare } from "bcryptjs";
+import { compare } from "bcrypt";
 
 import { InvalidCurrentPasswordError, LoginLockedError, UnauthorizedError } from "../domain/errors";
 import type { UserRepositoryPort } from "../domain/ports/user.repository.port";

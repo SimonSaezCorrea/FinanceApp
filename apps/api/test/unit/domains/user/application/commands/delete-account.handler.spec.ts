@@ -1,4 +1,4 @@
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { DeleteAccountHandler } from "../../../../../../src/domains/user/application/commands/delete-account.handler";

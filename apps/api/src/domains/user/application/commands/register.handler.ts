@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 import { LoginDeviceToken } from "../login-device";
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 
 import { auth } from "@finance/contracts";
 

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Prisma } from "@prisma/client";
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import { config as loadEnv } from "dotenv";
 
 import { ConfigService } from "@nestjs/config";

@@ -1,4 +1,4 @@
-import { compare, hash } from "bcryptjs";
+import { compare, hash } from "bcrypt";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { ChangePasswordHandler } from "../../../../../../src/domains/user/application/commands/change-password.handler";

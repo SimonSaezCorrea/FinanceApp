@@ -1,4 +1,4 @@
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import { describe, expect, it, vi } from "vitest";
 
 import { RegisterHandler } from "../../../../../../src/domains/user/application/commands/register.handler";

@@ -1,4 +1,4 @@
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoginHandler } from "../../../../../../src/domains/user/application/commands/login.handler";

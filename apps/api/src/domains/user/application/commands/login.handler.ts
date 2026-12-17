@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
-import { compare } from "bcryptjs";
+import { compare } from "bcrypt";
 
 import { auth } from "@finance/contracts";
 

@@ -1,4 +1,4 @@
-import { hash } from "bcryptjs";
+import { hash } from "bcrypt";
 import * as OTPAuth from "otpauth";
 import { fakeMfaCodes } from "../../../../support/fake-ports";
 import { describe, expect, it, vi, beforeEach } from "vitest";
