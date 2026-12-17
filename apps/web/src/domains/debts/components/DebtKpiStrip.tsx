@@ -1,4 +1,4 @@
-import { ClockAlert } from "lucide-react";
+import { ChevronRight, ClockAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,8 @@ import { summarizeDebts } from "../lib/debtMetrics";
 
 interface DebtKpiStripProps {
   readonly debts: debts.Debt[];
+  /** Tapping the overdue figure shows only the overdue debts. */
+  readonly onShowOverdue?: () => void;
 }
 
 /** "−$50.000" instead of Intl's plain hyphen — the handoff calls for the
@@ -35,7 +37,7 @@ function formatSigned(amount: string, currency: string, locale: string): string 
  * ("window") is showing — one at a time — instead of stacking every
  * currency's card on screen at once.
  */
-export function DebtKpiStrip({ debts: list }: DebtKpiStripProps) {
+export function DebtKpiStrip({ debts: list, onShowOverdue }: DebtKpiStripProps) {
   const { t, i18n } = useTranslation();
   const summaries = summarizeDebts(list);
   const [selected, setSelected] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function DebtKpiStrip({ debts: list }: DebtKpiStripProps) {
         />
       ) : null}
 
-      <div className="flex flex-col gap-4 rounded-[9.6px] border border-border bg-card p-[22px_24px]">
+      <div className="flex flex-col gap-4 rounded-[9.6px] border border-border bg-card p-4 sm:p-[22px_24px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="flex flex-col gap-[3px]">
             <span className="text-xs text-muted-foreground">{t("debts.summary.youOwe")}</span>
@@ -66,7 +68,7 @@ export function DebtKpiStrip({ debts: list }: DebtKpiStripProps) {
               {formatMoney(s.youOwe, { locale: i18n.language, currency: s.currency })}
             </span>
           </div>
-          <div className="flex flex-col items-center gap-[3px]">
+          <div className="hidden flex-col items-center gap-[3px] sm:flex">
             <span className="text-xs text-muted-foreground">{t("debts.summary.net")}</span>
             <span
               className={cn(
@@ -97,19 +99,31 @@ export function DebtKpiStrip({ debts: list }: DebtKpiStripProps) {
         </div>
 
         <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-          <span className="text-xs text-muted-foreground">
+          <span className="hidden text-xs text-muted-foreground sm:inline">
             {t("debts.summary.shareNote", { pct: s.oweSharePct })}
           </span>
           {toMoney(s.overdueSum).greaterThan(0) ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-[3px] text-xs font-medium text-destructive">
-              <ClockAlert className="h-3 w-3" aria-hidden />
-              {t("debts.summary.overdueChip", {
-                amount: formatMoney(s.overdueSum, {
-                  locale: i18n.language,
-                  currency: s.currency,
-                }),
-              })}
-            </span>
+            // A phone gets a full-width row under the bar (a 48px target to open the overdue
+            // ones); from `sm` it is the same chip as before, now pressable.
+            <button
+              type="button"
+              onClick={onShowOverdue}
+              className="-mx-4 -mb-4 flex min-h-12 w-[calc(100%+2rem)] items-center justify-between gap-2 border-t border-border px-4 text-xs text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:m-0 sm:inline-flex sm:min-h-0 sm:w-auto sm:rounded-full sm:border-0 sm:bg-destructive/15 sm:px-2.5 sm:py-[3px] sm:font-medium"
+            >
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium sm:gap-1">
+                <ClockAlert className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden />
+                {t("debts.summary.overdueChip", {
+                  amount: formatMoney(s.overdueSum, {
+                    locale: i18n.language,
+                    currency: s.currency,
+                  }),
+                })}
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-muted-foreground sm:hidden">
+                {t("debts.summary.viewOverdue")}
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+              </span>
+            </button>
           ) : null}
         </div>
       </div>

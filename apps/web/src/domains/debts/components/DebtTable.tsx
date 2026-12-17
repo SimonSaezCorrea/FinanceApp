@@ -152,11 +152,16 @@ export function DebtTable({
 
                 <TD>
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={isOwedToYou ? "success" : "danger"}>
+                    <Badge
+                      variant={isOwedToYou ? "success" : "danger"}
+                      className="whitespace-nowrap"
+                    >
                       {t(`debts.direction.${debt.direction}`)}
                     </Badge>
                     {isWrittenOff ? (
-                      <Badge variant="neutral">{t(`debts.writeOff.badge.${debt.direction}`)}</Badge>
+                      <Badge variant="neutral" className="whitespace-nowrap">
+                        {t(`debts.writeOff.badge.${debt.direction}`)}
+                      </Badge>
                     ) : null}
                   </span>
                 </TD>
@@ -185,7 +190,7 @@ export function DebtTable({
                   </span>
                 </TD>
 
-                <TD>
+                <TD className="whitespace-nowrap">
                   {isSettled ? (
                     <span className="text-muted-foreground">
                       {t("debts.card.settledOn", {
@@ -200,7 +205,7 @@ export function DebtTable({
                     </span>
                   ) : debt.dueAt ? (
                     <>
-                      <span className={cn(overdue ? "font-medium text-destructive" : undefined)}>
+                      <span className={cn(overdue ? "font-medium text-warning" : undefined)}>
                         {formatDebtDate(debt.dueAt, i18n.language)}
                       </span>
                       <span className="block text-xs text-muted-foreground">

@@ -1147,7 +1147,8 @@
       "owedYou": "Te deben",
       "net": "Balance neto",
       "shareNote": "{{pct}}% de lo que circula es deuda tuya",
-      "overdueChip": "{{amount}} vencidos"
+      "overdueChip": "{{amount}} vencidos",
+      "viewOverdue": "Ver vencidas"
     },
     "card": {
       "markPaid": "Marcar pagada",
@@ -1168,8 +1169,14 @@
       "progressPartial": "{{paid}}/{{total}} · parcial"
     },
     "list": {
-      "metaInstallments": "{{concept}} · {{paid}}/{{total}} cuotas",
-      "metaDirection": "{{concept}} · {{direction}}"
+      "installments": "{{paid}}/{{total}} cuotas",
+      "singlePayment": "Pago único"
+    },
+    "group": {
+      "count_one": "{{count}} deuda",
+      "count_other": "{{count}} deudas",
+      "expand": "Ver las deudas de {{name}}",
+      "collapse": "Ocultar las deudas de {{name}}"
     },
     "due": {
       "inDays_one": "en {{count}} día",
@@ -1177,6 +1184,7 @@
       "agoDays_one": "hace {{count}} día",
       "agoDays_other": "hace {{count}} días",
       "today": "Vence hoy",
+      "overdue": "Vencida",
       "noDate": "Sin plazo definido"
     },
     "filters": {

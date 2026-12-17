@@ -342,24 +342,31 @@ export function DebtsRoute() {
 
       {!isLoading && !isError && (
         <>
-          <DebtKpiStrip debts={activeDebts} />
+          <DebtKpiStrip debts={activeDebts} onShowOverdue={() => setDebtDir("OVERDUE")} />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Segmented value={debtDir} onChange={setDebtDir} options={debtDirOptions} />
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                aria-label={t("debts.filters.statusLabel")}
-                className="rounded-[7.6px] border bg-card px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="active">{t("debts.filters.active")}</option>
-                <option value="settled">{t("debts.filters.settled")}</option>
-                <option value="writtenOff">{t("debts.filters.writtenOff")}</option>
-                <option value="all">{t("debts.filters.allStatus")}</option>
-              </select>
-            </div>
-            <span className="text-sm text-muted-foreground">{t("debts.filters.sortByDue")}</span>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* On a phone the switch takes the whole row (a 40px target per option) and the
+                status select and the sort note share the one under it. */}
+            <Segmented
+              value={debtDir}
+              onChange={setDebtDir}
+              options={debtDirOptions}
+              className="w-full sm:w-auto max-sm:[&>button]:min-h-10"
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+              aria-label={t("debts.filters.statusLabel")}
+              className="min-h-11 rounded-[7.6px] border bg-card px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:min-h-0"
+            >
+              <option value="active">{t("debts.filters.active")}</option>
+              <option value="settled">{t("debts.filters.settled")}</option>
+              <option value="writtenOff">{t("debts.filters.writtenOff")}</option>
+              <option value="all">{t("debts.filters.allStatus")}</option>
+            </select>
+            <span className="ml-auto text-sm text-muted-foreground">
+              {t("debts.filters.sortByDue")}
+            </span>
           </div>
 
           <div ref={containerRef}>

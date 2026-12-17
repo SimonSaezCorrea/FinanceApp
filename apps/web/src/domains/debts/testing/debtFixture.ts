@@ -18,3 +18,35 @@ export function withPaidAmount(debt: debts.Debt): debts.Debt {
   const paid = rows.slice(0, n).reduce((acc, a) => acc.plus(a), new Decimal(0));
   return { ...debt, paidAmount: paid.toFixed(4), writtenOffAt };
 }
+
+let sequence = 0;
+
+/** A one-payment debt owed to nobody in particular; override what the test cares about. */
+export function makeDebt(overrides: Partial<debts.Debt> = {}): debts.Debt {
+  sequence += 1;
+  return withPaidAmount({
+    id: `debt-${sequence}`,
+    direction: "OWED_TO_YOU",
+    counterparty: "Carpe Diem",
+    principal: "10000.0000",
+    currency: "CLP",
+    openedAt: "2026-01-01T00:00:00.000Z",
+    dueAt: null,
+    interestApr: null,
+    title: null,
+    notes: null,
+    settledAt: null,
+    totalInstallments: 1,
+    paidInstallments: 0,
+    installmentAmount: null,
+    frequency: "MONTHLY",
+    frequencyInterval: 1,
+    paymentAccountId: null,
+    lastPaymentTransactionId: null,
+    lastPaymentAccountId: null,
+    lastPaymentAmount: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  } as debts.Debt);
+}
