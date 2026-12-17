@@ -1,18 +1,23 @@
 import { Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { cn } from "@finance/ui/src/shared/lib/cn";
 import { Skeleton, SkeletonScreen } from "../../../shared/ui/skeleton";
+import { COLUMNS } from "./RecurringTable";
 
-/** One placeholder row, matching `RecurringRow`'s shape. */
+/** One placeholder row, matching `RecurringShareList`'s shape (name, per month, bar under). */
 function RecurringRowSkeleton() {
   return (
-    <li className="flex items-center gap-[14px] border-b border-border p-[12px_16px] last:border-b-0">
-      <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <Skeleton className="h-[15px] w-32" />
-        <Skeleton className="h-[11px] w-40" />
+    <li className="flex flex-col gap-2 border-b border-border px-4 py-3 last:border-b-0">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton className="h-[15px] w-32" />
+          <Skeleton className="h-[11px] w-40" />
+        </div>
+        <Skeleton className="h-[15px] w-16 shrink-0" />
       </div>
-      <Skeleton className="h-[15px] w-16 shrink-0" />
+      <Skeleton className="ml-11 h-2 w-3/5 rounded-full" />
     </li>
   );
 }
@@ -25,7 +30,10 @@ function RecurringRowSkeleton() {
  * shimmer. Two placeholder groups stand in for "however many periodicities
  * end up populated" — the real count isn't known until the response lands.
  */
-export function RecurringSkeleton({ label }: Readonly<{ label: string }>) {
+export function RecurringSkeleton({
+  label,
+  wide = false,
+}: Readonly<{ label: string; wide?: boolean }>) {
   const { t } = useTranslation();
 
   return (
@@ -47,21 +55,51 @@ export function RecurringSkeleton({ label }: Readonly<{ label: string }>) {
         </span>
       </div>
 
-      {Array.from({ length: 2 }, (_, g) => (
-        <div key={g} className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-4">
-            <Skeleton className="h-[13px] w-24" />
-            <Skeleton className="h-[13px] w-16" />
+      {wide ? (
+        <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
+          <div
+            className={cn(
+              "grid items-center gap-3 bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground",
+              COLUMNS,
+            )}
+          >
+            <span>{t("recurring.table.name")}</span>
+            <span>{t("recurring.table.frequency")}</span>
+            <span>{t("recurring.table.account")}</span>
+            <span>{t("recurring.table.next")}</span>
+            <span className="text-right">{t("recurring.table.amount")}</span>
+            <span className="text-right">{t("recurring.table.perMonth")}</span>
+            <span className="text-center">{t("recurring.table.active")}</span>
+            <span className="sr-only">{t("recurring.table.actions")}</span>
           </div>
-          <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
-            <ul>
-              {Array.from({ length: 3 }, (_, i) => (
-                <RecurringRowSkeleton key={i} />
-              ))}
-            </ul>
-          </div>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div
+              key={i}
+              className={cn("grid items-center gap-3 border-t border-border px-4 py-2.5", COLUMNS)}
+            >
+              <span className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                <Skeleton className="h-[14px] w-28" />
+              </span>
+              <Skeleton className="h-[14px] w-16" />
+              <Skeleton className="h-[14px] w-24" />
+              <Skeleton className="h-[14px] w-28" />
+              <Skeleton className="ml-auto h-[14px] w-16" />
+              <Skeleton className="ml-auto h-[14px] w-16" />
+              <Skeleton className="mx-auto h-5 w-9 rounded-full" />
+              <span />
+            </div>
+          ))}
         </div>
-      ))}
+      ) : (
+        <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
+          <ul>
+            {Array.from({ length: 4 }, (_, i) => (
+              <RecurringRowSkeleton key={i} />
+            ))}
+          </ul>
+        </div>
+      )}
     </SkeletonScreen>
   );
 }

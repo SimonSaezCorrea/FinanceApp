@@ -1382,20 +1382,12 @@
       "MONTHLY": "Mensuales",
       "YEARLY": "Anuales",
       "PAUSED": "Pausados",
-      "activeMeta": "{{count}} activo(s) · {{sum}} al mes",
-      "pausedMeta": "{{count}} · no genera movimientos",
-      "FINISHED": "Finalizados",
-      "finishedMeta": "{{count}} · ya no se cobran"
+      "FINISHED": "Finalizados"
     },
     "due": {
       "today": "hoy",
       "tomorrow": "mañana",
       "inDays": "en {{count}} días"
-    },
-    "row": {
-      "overdueMeta": "Venció {{date}} · sin movimiento",
-      "pausedMeta": "{{frequency}} · pausado desde {{date}}",
-      "finishedMeta": "{{frequency}} · último pago el {{date}}"
     },
     "actions": {
       "pause": "Pausar",
@@ -1458,7 +1450,14 @@
       "leaveDiscard": "Descartar cambios",
       "endDate": "Último pago (si terminó)"
     },
-    "finished": "Finalizado"
+    "finished": "Finalizado",
+    "share": {
+      "weight": "Peso en el mes",
+      "perMonthShort": "al mes",
+      "of": "{{percent}}% del mes",
+      "pausedMeta": "{{amount}} · pausado desde {{date}}",
+      "finishedMeta": "{{amount}} · último pago el {{date}}"
+    }
   },
   "savings": {
     "title": "Ahorros",

@@ -17,6 +17,7 @@ import { PageHeader } from "../../../shared/ui/page-header";
 import { ErrorState } from "../../../shared/ui/states";
 import { RecurringAutoGenerationStrip } from "../components/RecurringAutoGenerationStrip";
 import { RecurringEmptyRow } from "../components/RecurringEmptyRow";
+import { RecurringFilters } from "../components/RecurringFilters";
 import { RecurringCalendar } from "../components/RecurringCalendar";
 import { RecurringTable } from "../components/RecurringTable";
 import { RecurringDeleteConfirm } from "../components/RecurringDeleteConfirm";
@@ -27,12 +28,13 @@ import {
   RecurringFormPanel,
   type RecurringFormValue,
 } from "../components/RecurringFormPanel";
-import { RecurringGroup } from "../components/RecurringGroup";
+import { RecurringShareList, SHARE_COLUMNS_MIN_WIDTH } from "../components/RecurringShareList";
 import { RecurringPauseModal } from "../components/RecurringPauseModal";
 import { RecurringSkeleton } from "../components/RecurringSkeleton";
 import { RecurringTotalCard } from "../components/RecurringTotalCard";
 import { useRecurring, useRecurringMutations } from "../hooks/useRecurring";
-import { FREQUENCY_ORDER, recurringByCurrency } from "../lib/recurringMetrics";
+import { type FrequencyFilter, recurringMatches } from "../lib/recurringFilter";
+import { monthShares, recurringByCurrency } from "../lib/recurringMetrics";
 import { useLinkedSelection } from "../../../shared/lib/useLinkedSelection";
 
 type RecurringView = "list" | "calendar";
@@ -50,8 +52,9 @@ const todayInput = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Recurrentes: total comprometido al mes (per currency), an automatic
- * generation strip, and one group per periodicity (Semanales → Mensuales →
- * Anuales), with Pausados last. See `RecurringPauseModal` and
+ * generation strip, and the list: a table from the wide width, otherwise one
+ * list ordered by weight in the month (bar + percentage per row), with
+ * Pausados and Finalizados last. See `RecurringPauseModal` and
  * `RecurringDetailPanel` for the two known data-model gaps this redesign
  * works around: no persisted pause-effective-date (only `active`) and no
  * link from a series to the movements it would have generated.
@@ -75,6 +78,9 @@ export function RecurringRoute() {
       /* a remembered preference only */
     }
   }
+  // Search + periodicity, applied by every list layout (wide table and phone/tablet groups).
+  const [query, setQuery] = useState("");
+  const [frequency, setFrequency] = useState<FrequencyFilter>("ALL");
   const [selectedId, setSelectedId] = useLinkedSelection("recurring");
   const [form, setForm] = useState<{ mode: "create" | "edit"; id: string | null } | null>(null);
   const [formValue, setFormValue] = useState<RecurringFormValue>(() =>
@@ -100,34 +106,30 @@ export function RecurringRoute() {
 
   const selected = list.find((r) => r.id === selectedId) ?? null;
   const activeCount = list.filter((r) => r.status === "ACTIVE").length;
+  const matches = useMemo(() => recurringMatches(query, frequency), [query, frequency]);
   const pausedList = useMemo(
     () =>
       list
-        .filter((r) => r.status === "PAUSED")
+        .filter((r) => r.status === "PAUSED" && matches(r))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    [list],
+    [list, matches],
   );
   // Ended series: kept for their history, listed apart, most recently ended first.
   const finishedList = useMemo(
     () =>
       list
-        .filter((r) => r.status === "FINISHED")
+        .filter((r) => r.status === "FINISHED" && matches(r))
         .sort((a, b) => (b.endDate ?? "").localeCompare(a.endDate ?? "")),
-    [list],
+    [list, matches],
   );
 
+  // The calendar and the totals look at every running series; only the list layouts filter.
   const activeList = useMemo(() => list.filter((r) => r.status === "ACTIVE"), [list]);
+  const activeFiltered = useMemo(() => activeList.filter(matches), [activeList, matches]);
+  const nothingMatches = activeFiltered.length + pausedList.length + finishedList.length === 0;
 
-  const groups = useMemo(
-    () =>
-      FREQUENCY_ORDER.map((freq) => ({
-        freq,
-        items: list
-          .filter((r) => r.status === "ACTIVE" && r.frequency === freq)
-          .sort((a, b) => (a.nextDueAt ?? "").localeCompare(b.nextDueAt ?? "")),
-      })).filter((g) => g.items.length > 0),
-    [list],
-  );
+  // Weight of each running series in its month (whole list, so a search never changes it).
+  const shares = useMemo(() => monthShares(list), [list]);
 
   const currencyGroups = useMemo(() => recurringByCurrency(list), [list]);
 
@@ -272,7 +274,7 @@ export function RecurringRoute() {
         }
       />
 
-      {isLoading && <RecurringSkeleton label={t("app.loading")} />}
+      {isLoading && <RecurringSkeleton label={t("app.loading")} wide={wide} />}
       {!isLoading && isError && <ErrorState error={error} onRetry={() => refetch()} />}
       {!isLoading && !isError && list.length === 0 && (
         <>
@@ -300,6 +302,15 @@ export function RecurringRoute() {
             className="self-start sm:hidden"
           />
 
+          {view === "list" ? (
+            <RecurringFilters
+              query={query}
+              onQueryChange={setQuery}
+              frequency={frequency}
+              onFrequencyChange={setFrequency}
+            />
+          ) : null}
+
           {view === "calendar" ? (
             <RecurringCalendar
               active={activeList}
@@ -308,7 +319,7 @@ export function RecurringRoute() {
             />
           ) : wide ? (
             <RecurringTable
-              active={activeList}
+              active={activeFiltered}
               paused={pausedList}
               finished={finishedList}
               accounts={accountList}
@@ -319,41 +330,20 @@ export function RecurringRoute() {
             />
           ) : null}
 
-          {view === "list" &&
-            !wide &&
-            groups.map((g) => (
-              <RecurringGroup
-                key={g.freq}
-                title={t(`recurring.groups.${g.freq}`)}
-                items={g.items}
-                accounts={accountList}
-                onSelect={(r) => setSelectedId(r.id)}
-                onTogglePause={openPause}
-                onEdit={openEdit}
-                onDelete={setDeleteTarget}
-              />
-            ))}
-
-          {view === "list" && !wide && pausedList.length > 0 ? (
-            <RecurringGroup
-              title={t("recurring.groups.PAUSED")}
-              items={pausedList}
-              accounts={accountList}
-              paused
-              onSelect={(r) => setSelectedId(r.id)}
-              onTogglePause={openPause}
-              onEdit={openEdit}
-              onDelete={setDeleteTarget}
-            />
+          {view === "list" && !wide && nothingMatches ? (
+            <p className="rounded-[9.6px] border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+              {t("recurring.table.noMatch")}
+            </p>
           ) : null}
 
-          {view === "list" && !wide && finishedList.length > 0 ? (
-            <RecurringGroup
-              title={t("recurring.groups.FINISHED")}
-              items={finishedList}
+          {view === "list" && !wide && !nothingMatches ? (
+            <RecurringShareList
+              active={activeFiltered}
+              paused={pausedList}
+              finished={finishedList}
               accounts={accountList}
-              paused
-              finished
+              shares={shares}
+              columns={contentWidth !== null && contentWidth >= SHARE_COLUMNS_MIN_WIDTH}
               onSelect={(r) => setSelectedId(r.id)}
               onTogglePause={openPause}
               onEdit={openEdit}

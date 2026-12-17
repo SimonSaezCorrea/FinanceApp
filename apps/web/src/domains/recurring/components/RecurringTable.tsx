@@ -1,5 +1,5 @@
-import { Pencil, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { accounts as accountsContract, recurring } from "@finance/contracts";
@@ -7,18 +7,16 @@ import { formatMoney } from "@finance/money";
 
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { CategoryIcon } from "../../reference/components/CategoryIcon";
-import { Segmented } from "../../../shared/ui/segmented";
 import { Switch } from "../../../shared/ui/switch";
 import {
   dueNote,
-  FREQUENCY_ORDER,
   formatLongDate,
   formatShortDate,
   isOverdue,
   monthlyAmount,
 } from "../lib/recurringMetrics";
 
-const COLUMNS = "grid-cols-[2.2fr_1fr_1.5fr_1.4fr_1fr_1fr_64px_72px]";
+export const COLUMNS = "grid-cols-[2.2fr_1fr_1.5fr_1.4fr_1fr_1fr_64px_72px]";
 
 interface Props {
   readonly active: recurring.RecurringExpense[];
@@ -31,12 +29,11 @@ interface Props {
   readonly onDelete: (r: recurring.RecurringExpense) => void;
 }
 
-type FrequencyFilter = "ALL" | recurring.RecurrenceFrequency;
-
 /**
  * Wide-layout list: ONE table with every column a fixed expense has (what it
- * charges each time, what that is per month, who pays it, when it's next due),
- * search + periodicity filter, and the on/off switch inline. Running series
+ * charges each time, what that is per month, who pays it, when it's next due)
+ * and the on/off switch inline. The lists arrive already filtered by the route's
+ * search + periodicity toolbar (shared with the narrow layouts). Running series
  * first (by next charge), then paused, then finished — dimmed.
  */
 export function RecurringTable({
@@ -50,56 +47,18 @@ export function RecurringTable({
   onDelete,
 }: Props) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState("");
-  const [frequency, setFrequency] = useState<FrequencyFilter>("ALL");
   const [showFinished, setShowFinished] = useState(false);
 
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? "—";
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (r: recurring.RecurringExpense) =>
-      (frequency === "ALL" || r.frequency === frequency) &&
-      (q === "" || r.label.toLowerCase().includes(q));
-  }, [query, frequency]);
-
-  const activeRows = useMemo(
-    () =>
-      active.filter(matches).sort((a, b) => (a.nextDueAt ?? "").localeCompare(b.nextDueAt ?? "")),
-    [active, matches],
+  const activeRows = [...active].sort((x, y) =>
+    (x.nextDueAt ?? "").localeCompare(y.nextDueAt ?? ""),
   );
-  const pausedRows = useMemo(() => paused.filter(matches), [paused, matches]);
-  const finishedRows = useMemo(() => finished.filter(matches), [finished, matches]);
+  const pausedRows = paused;
+  const finishedRows = finished;
   const empty = activeRows.length + pausedRows.length + finishedRows.length === 0;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="relative min-w-[220px] flex-1 sm:max-w-xs">
-          <span className="sr-only">{t("recurring.table.search")}</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("recurring.table.search")}
-            className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </label>
-        <Segmented<FrequencyFilter>
-          aria-label={t("recurring.table.frequency")}
-          variant="neutral"
-          value={frequency}
-          onChange={setFrequency}
-          options={[
-            { value: "ALL", label: t("recurring.table.all") },
-            ...FREQUENCY_ORDER.map((f) => ({ value: f, label: t(`recurring.groups.${f}`) })),
-          ]}
-        />
-      </div>
-
       <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
         <div
           className={cn(
@@ -288,7 +247,7 @@ function Row({
   );
 }
 
-function SectionBar({
+export function SectionBar({
   label,
   count,
   toggle,

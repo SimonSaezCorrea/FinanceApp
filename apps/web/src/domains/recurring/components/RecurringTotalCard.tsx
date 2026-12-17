@@ -51,7 +51,7 @@ export function RecurringTotalCard({ groups }: Props) {
         </div>
 
         {g.breakdown.length > 0 ? (
-          <div className="flex min-w-[280px] flex-1 flex-col gap-2">
+          <div className="flex min-w-[min(280px,100%)] flex-1 flex-col gap-2">
             <div className="flex h-[10px] w-full overflow-hidden rounded-full bg-track">
               {g.breakdown.map((b, i) => (
                 <div

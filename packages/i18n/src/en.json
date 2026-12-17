@@ -1382,20 +1382,12 @@
       "MONTHLY": "Monthly",
       "YEARLY": "Yearly",
       "PAUSED": "Paused",
-      "activeMeta": "{{count}} active · {{sum}} per month",
-      "pausedMeta": "{{count}} · doesn't generate movements",
-      "FINISHED": "Finished",
-      "finishedMeta": "{{count}} · no longer charged"
+      "FINISHED": "Finished"
     },
     "due": {
       "today": "today",
       "tomorrow": "tomorrow",
       "inDays": "in {{count}} days"
-    },
-    "row": {
-      "overdueMeta": "Due {{date}} · no movement",
-      "pausedMeta": "{{frequency}} · paused since {{date}}",
-      "finishedMeta": "{{frequency}} · last paid {{date}}"
     },
     "actions": {
       "pause": "Pause",
@@ -1458,7 +1450,14 @@
       "leaveDiscard": "Discard changes",
       "endDate": "Last payment (if it ended)"
     },
-    "finished": "Finished"
+    "finished": "Finished",
+    "share": {
+      "weight": "Share of the month",
+      "perMonthShort": "a month",
+      "of": "{{percent}}% of the month",
+      "pausedMeta": "{{amount}} · paused since {{date}}",
+      "finishedMeta": "{{amount}} · last paid {{date}}"
+    }
   },
   "savings": {
     "title": "Savings",

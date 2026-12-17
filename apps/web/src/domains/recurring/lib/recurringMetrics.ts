@@ -123,3 +123,32 @@ export function formatLongDate(iso: string, locale: string): string {
     year: "numeric",
   });
 }
+
+/**
+ * Each running series' weight in its own month, in percent (0-100, unrounded):
+ * its monthly amount over the monthly total of ALL running series in the same
+ * currency. Computed on the whole list, never on a filtered one, so a search
+ * doesn't change what "69% of the month" means. Currencies never mix (no FX in
+ * this app): each has its own 100%. Paused and finished series have no entry.
+ */
+export function monthShares(list: recurring.RecurringExpense[]): Map<string, number> {
+  const active = activeOnly(list);
+  const totals = new Map<string, Decimal>();
+  for (const r of active) {
+    totals.set(r.currency, (totals.get(r.currency) ?? new Decimal(0)).plus(monthlyAmount(r)));
+  }
+  const shares = new Map<string, number>();
+  for (const r of active) {
+    const total = totals.get(r.currency)!;
+    shares.set(
+      r.id,
+      total.isZero() ? 0 : new Decimal(monthlyAmount(r)).dividedBy(total).times(100).toNumber(),
+    );
+  }
+  return shares;
+}
+
+/** Whole percent to print: a series that weighs something never reads "0%". */
+export function sharePercent(share: number): number {
+  return share > 0 ? Math.max(1, Math.round(share)) : 0;
+}
