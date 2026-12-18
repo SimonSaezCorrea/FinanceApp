@@ -10,7 +10,7 @@ import {
   Search,
   Star,
 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 
@@ -131,11 +131,36 @@ function CountBadge({ count }: Readonly<{ count: number }>) {
 
 /** The rail's own label: shown on hover AND on keyboard focus (a native `title` does neither
  * reliably, and never on touch). The control keeps its `aria-label`; this is visual only. */
+/**
+ * The label beside a rail icon. The rail scrolls when the window is short, and a scroller clips
+ * whatever sticks out of it, so the label is `fixed` and placed from its button's rect when the
+ * pointer or focus arrives (a fixed box is not clipped by the scroller).
+ */
 function RailTip({ children }: Readonly<{ children: string }>) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const tip = ref.current;
+    const host = tip?.parentElement;
+    if (!tip || !host) return;
+    const place = () => {
+      const r = host.getBoundingClientRect();
+      tip.style.top = `${r.top + r.height / 2}px`;
+      tip.style.left = `${r.right + 12}px`;
+    };
+    host.addEventListener("mouseenter", place);
+    host.addEventListener("focusin", place);
+    return () => {
+      host.removeEventListener("mouseenter", place);
+      host.removeEventListener("focusin", place);
+    };
+  }, []);
+
   return (
     <span
+      ref={ref}
       aria-hidden
-      className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none fixed z-40 -translate-y-1/2 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {children}
     </span>
@@ -996,9 +1021,10 @@ export function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
           <aside
             className={cn(
               "relative z-20 flex h-full shrink-0 flex-col border-r bg-card",
-              // The rail can't scroll: overflow would clip its labels, which stick out to the right.
+              // The rail scrolls when the window is short (scrollbar hidden: 72px has no room for
+              // one); its labels and menu are `fixed`, so the scroller doesn't clip them.
               rail
-                ? "w-[4.5rem] items-center gap-1 px-2 py-3"
+                ? "w-[4.5rem] items-center gap-1 overflow-y-auto overflow-x-hidden px-2 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 : "scrollbar-thin w-60 overflow-y-auto p-3",
             )}
           >

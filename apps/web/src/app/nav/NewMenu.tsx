@@ -24,7 +24,15 @@ export function NewMenu({
   const [active, setActive] = useState(0);
   const menuId = useId();
   const root = useRef<HTMLDivElement>(null);
+  // Beside the rail the menu is `fixed` (the rail scrolls and would clip it): where its trigger is.
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!open || side !== "right") return;
+    const r = root.current?.getBoundingClientRect();
+    if (r) setAnchor({ top: r.top, left: r.right + 12 });
+  }, [open, side]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,9 +89,10 @@ export function NewMenu({
           role="menu"
           aria-label={t("nav.new")}
           onKeyDown={onKeyDown}
+          style={side === "right" && anchor ? anchor : undefined}
           className={cn(
-            "absolute z-50 w-72 rounded-xl border bg-card p-1.5 shadow-lg",
-            side === "bottom" ? "left-0 top-full mt-1.5" : "left-full top-0 ml-3",
+            "z-50 w-72 rounded-xl border bg-card p-1.5 shadow-lg",
+            side === "bottom" ? "absolute left-0 top-full mt-1.5" : "fixed",
           )}
         >
           {actions.map((action, i) => {
