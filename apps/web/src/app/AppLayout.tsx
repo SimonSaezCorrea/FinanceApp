@@ -2,13 +2,18 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import {
   ChevronDown,
   ChevronRight,
+  Eye,
+  EyeOff,
   LogOut,
+  Monitor,
+  Moon,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   Search,
   Star,
+  Sun,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +24,8 @@ import { rememberSection } from "../domains/support/lib/lastSection";
 import { minWidth } from "@finance/ui/breakpoints";
 import { useAuth } from "../domains/auth/hooks/useAuth";
 import { ThemeSync } from "../domains/profile/components/ThemeSync";
+import { useProfileMutations } from "../domains/profile/hooks/useProfile";
+import { type ThemeMode, useTheme } from "@finance/ui/src/theme/useTheme";
 import { useHasUnseenReleaseNotes } from "../domains/release-notes/hooks/useReleaseNotes";
 import { TransactionCreateModal } from "../domains/transactions/components/TransactionCreateModal";
 import { HelpPanelProvider } from "../domains/help/hooks/useHelpPanel";
@@ -666,6 +673,43 @@ function PhoneSheet({
   );
 }
 
+const THEME_CYCLE: ThemeMode[] = ["system", "light", "dark"];
+const THEME_ICON = { system: Monitor, light: Sun, dark: Moon } as const;
+
+/** Two settings people flip on the go, one tap each: hide balances, and the theme. */
+function QuickToggles() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { updatePreferences } = useProfileMutations();
+  const { mode, setMode } = useTheme();
+  const hidden = user?.hideBalances ?? false;
+  const ThemeIcon = THEME_ICON[mode];
+  const BalanceIcon = hidden ? EyeOff : Eye;
+  const chip =
+    "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border bg-background px-3 text-sm font-medium transition-colors active:bg-muted";
+  return (
+    <div className="flex shrink-0 gap-2">
+      <button
+        type="button"
+        aria-pressed={hidden}
+        onClick={() => updatePreferences.mutate({ hideBalances: !hidden })}
+        className={chip}
+      >
+        <BalanceIcon className="h-4 w-4 text-primary" aria-hidden />
+        {hidden ? t("nav.quick.showBalances") : t("nav.quick.hideBalances")}
+      </button>
+      <button
+        type="button"
+        onClick={() => setMode(THEME_CYCLE[(THEME_CYCLE.indexOf(mode) + 1) % THEME_CYCLE.length]!)}
+        className={chip}
+      >
+        <ThemeIcon className="h-4 w-4 text-primary" aria-hidden />
+        {t(`nav.quick.theme.${mode}`)}
+      </button>
+    </div>
+  );
+}
+
 /** Phone: the bottom tab bar (in thumb reach), "+" with the actions, and "Más" with the rest. */
 function PhoneNav({
   onLeave,
@@ -881,6 +925,7 @@ function PhoneNav({
           )
         ) : (
           <>
+            <QuickToggles />
             {urgent ? (
               <Link
                 to={urgent.href}
@@ -904,7 +949,7 @@ function PhoneNav({
             {PHONE_GROUPS.map((group) => (
               <section key={group.key} aria-label={t(group.key)} className="flex flex-col gap-1.5">
                 <p className="text-xs font-semibold text-muted-foreground">{t(group.key)}</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   {group.items.map(({ to, key, icon: Icon }) => {
                     const due = attention.countBySection[to] ?? 0;
                     return (
@@ -915,12 +960,12 @@ function PhoneNav({
                         className={({ isActive }) =>
                           cn(
                             // A two-line label ("Columnas propias") stays centred, and every tile keeps one height.
-                            "relative flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-xs font-medium leading-tight transition-colors",
+                            "relative flex min-h-[3.75rem] flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 text-center text-[11px] font-medium leading-tight transition-colors",
                             isActive ? "bg-primary/10 text-primary" : "bg-muted text-foreground",
                           )
                         }
                       >
-                        <Icon className="h-5 w-5 text-primary" aria-hidden />
+                        <Icon className="h-[18px] w-[18px] text-primary" aria-hidden />
                         {t(key)}
                         {due > 0 ? (
                           <span className="absolute right-1.5 top-1.5">

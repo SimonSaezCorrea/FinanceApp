@@ -106,6 +106,15 @@
     }
   },
   "nav": {
+    "quick": {
+      "hideBalances": "Hide balances",
+      "showBalances": "Show balances",
+      "theme": {
+        "system": "Theme: system",
+        "light": "Theme: light",
+        "dark": "Theme: dark"
+      }
+    },
     "dashboard": "Dashboard",
     "menu": "Menu",
     "collapse": "Collapse sidebar",

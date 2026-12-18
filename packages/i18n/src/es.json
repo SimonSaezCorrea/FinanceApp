@@ -106,6 +106,15 @@
     }
   },
   "nav": {
+    "quick": {
+      "hideBalances": "Ocultar saldos",
+      "showBalances": "Mostrar saldos",
+      "theme": {
+        "system": "Tema: sistema",
+        "light": "Tema: claro",
+        "dark": "Tema: oscuro"
+      }
+    },
     "dashboard": "Panel",
     "menu": "Menú",
     "collapse": "Colapsar barra lateral",
