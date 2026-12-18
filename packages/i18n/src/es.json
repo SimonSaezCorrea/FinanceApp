@@ -986,7 +986,12 @@
       "nextDue": "Próxima cuota",
       "activePlans": "Planes activos",
       "nothingDue": "Sin cuotas pendientes",
-      "overdueOn": "Vencida · {{date}}"
+      "overdueOn": "Vencida · {{date}}",
+      "overdue_one": "{{count}} vencida",
+      "overdue_other": "{{count}} vencidas",
+      "viewOverdue": "Ver",
+      "pendingShort": "Pendiente {{amount}}",
+      "paidOf": "{{paid}} de {{total}} cuotas pagadas"
     },
     "filters": {
       "all": "Todas",
@@ -1041,7 +1046,9 @@
     },
     "list": {
       "remaining": "Restan {{amount}}",
-      "progressAndStatus": "{{paid}}/{{total}} · {{status}}"
+      "progressAndStatus": "{{paid}}/{{total}} · {{status}}",
+      "chargedOnStatement": "Se cobra en tu factura",
+      "done": "Completo"
     },
     "detail": {
       "eyebrow": "Detalle del plan",

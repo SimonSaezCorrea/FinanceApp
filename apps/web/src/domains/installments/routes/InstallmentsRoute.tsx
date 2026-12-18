@@ -338,7 +338,7 @@ export function InstallmentsRoute() {
           (`PlanEmptyRow`/`ErrorState inline`, below). */}
       {!isLoading && (
         <>
-          <InstallmentKpiStrip plans={plans} />
+          <InstallmentKpiStrip plans={plans} onOpenPlan={selectPlan} />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">

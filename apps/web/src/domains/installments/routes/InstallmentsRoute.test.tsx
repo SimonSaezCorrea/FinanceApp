@@ -124,8 +124,9 @@ describe("InstallmentsRoute", () => {
     renderRoute();
     await waitFor(() => expect(screen.getByText("Fridge")).toBeDefined());
     // Two plans listed, one of them finished.
-    expect(screen.getByText(i18n.t("installments.kpi.activePlans"))).toBeDefined();
-    expect(screen.getByText("1")).toBeDefined();
+    // The count shows in the desktop tiles AND the compact card (CSS picks one).
+    expect(screen.getAllByText(i18n.t("installments.kpi.activePlans")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1").length).toBeGreaterThan(0);
   });
 
   it("shows the empty state when there are no plans", async () => {

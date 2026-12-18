@@ -1,5 +1,6 @@
 import type { installments } from "@finance/contracts";
 import { formatMoney } from "@finance/money";
+import { CreditCard } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -68,12 +69,18 @@ export function InstallmentPlanList({
     );
   }
 
+  const dateLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString(i18n.language, { day: "numeric", month: "short" });
+
   return (
     <ul className="flex flex-col divide-y divide-border rounded-lg border bg-card">
       {plans.map((plan) => {
         const next = nextDuePayment(plan.payments);
         const money = (value: string) =>
           formatMoney(value, { locale: i18n.language, currency: plan.currency });
+        // A credit-card plan is charged by its card's statement, never paid one by one.
+        const onStatement = !plan.generatesMovementOnPay;
+        const overdue = plan.status === "OVERDUE";
 
         return (
           <li key={plan.id}>
@@ -87,74 +94,102 @@ export function InstallmentPlanList({
               <div
                 aria-current={selectedId === plan.id ? "true" : undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40",
+                  "flex w-full flex-col gap-2.5 p-4 text-left transition-colors hover:bg-muted/40",
                   selectedId === plan.id && "bg-accent/5",
-                  plan.status === "OVERDUE" && "border-l-2 border-l-destructive",
+                  overdue && "border-l-2 border-l-destructive",
                 )}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-chip text-muted-foreground">
-                  <CategoryIcon categoryId={plan.categoryId} className="h-4 w-4" />
-                </span>
+                <div className="flex w-full items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-chip text-muted-foreground">
+                    <CategoryIcon categoryId={plan.categoryId} className="h-4 w-4" />
+                  </span>
 
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate font-medium text-foreground">{plan.title}</span>
-                    {/* The coloured pill only earns its room from `sm` up — on
-                        a phone the same words fold into the subtitle below. */}
-                    <span className="hidden sm:inline-flex">
+
+                    {/* Phone: one plain line, progress and status. */}
+                    <span
+                      className={cn(
+                        "truncate text-xs sm:hidden",
+                        overdue ? "text-warning" : "text-muted-foreground",
+                      )}
+                    >
+                      {t("installments.list.progressAndStatus", {
+                        paid: paidCount(plan),
+                        total: plan.installmentCount,
+                        status: planStatusText(plan.status, plan.nextDueDate, t, i18n.language),
+                      })}
+                    </span>
+
+                    {/* Tablet and up: the badge, the fraction and a short bar. */}
+                    <span className="hidden items-center gap-2 sm:flex">
                       <PlanStatusBadge status={plan.status} nextDueDate={plan.nextDueDate} />
+                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                        {paidCount(plan)}/{plan.installmentCount}
+                      </span>
+                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-track">
+                        <span
+                          className="block h-full rounded-full bg-primary"
+                          style={{ width: `${Math.round(progressRatio(plan) * 100)}%` }}
+                        />
+                      </span>
                     </span>
-                  </span>
 
-                  {/* Phone: one plain line, same shape as Movimientos' own
-                      subtitle — progress and status, nothing else. */}
-                  <span className="truncate text-xs text-muted-foreground sm:hidden">
-                    {t("installments.list.progressAndStatus", {
-                      paid: paidCount(plan),
-                      total: plan.installmentCount,
-                      status: planStatusText(plan.status, plan.nextDueDate, t, i18n.language),
-                    })}
-                  </span>
-
-                  {/* Tablet and up: the bar earns its room once the pill above
-                      already has its own line. */}
-                  <span className="hidden items-center gap-3 sm:flex">
-                    <span className="h-1.5 w-24 overflow-hidden rounded-full bg-track">
-                      <span
-                        className="block h-full rounded-full bg-primary"
-                        style={{ width: `${Math.round(progressRatio(plan) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {paidCount(plan)}/{plan.installmentCount}
-                    </span>
-                  </span>
-
-                  {/* Spec 014, FR-019: only relevant to a credit-card plan. */}
-                  {plan.billedCount > 0 && (
-                    <span className="hidden truncate text-xs text-muted-foreground sm:block">
-                      {t("installments.counters.billed", { count: plan.billedCount })}
-                      {plan.scheduledCount > 0 &&
-                        ` · ${t("installments.counters.scheduled", { count: plan.scheduledCount })}`}
-                    </span>
-                  )}
-                </span>
-
-                {/* Trailing amount column, vertically centered with the icon —
-                    same position Movimientos keeps its own amount in. The
-                    remaining total stacks under it only from `sm` up. */}
-                <span className="flex shrink-0 flex-col items-end gap-0.5">
-                  <span
-                    className={cn(
-                      "font-medium tabular-nums",
-                      next ? "text-destructive" : "text-muted-foreground",
+                    {/* Spec 014, FR-019 + proposal 3: say who charges it. */}
+                    {onStatement && (
+                      <span className="hidden items-center gap-1.5 truncate text-xs text-muted-foreground sm:flex">
+                        <CreditCard className="h-3 w-3 shrink-0" aria-hidden />
+                        {t("installments.list.chargedOnStatement")}
+                        {plan.billedCount > 0 &&
+                          ` · ${t("installments.counters.billed", { count: plan.billedCount })}`}
+                        {plan.scheduledCount > 0 &&
+                          ` · ${t("installments.counters.scheduled", { count: plan.scheduledCount })}`}
+                      </span>
                     )}
-                  >
-                    {next ? `−${money(next.dueAmount)}` : "—"}
                   </span>
-                  <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
-                    {t("installments.list.remaining", { amount: money(plan.remainingAmount) })}
+
+                  {/* Tablet: when it falls due, in its own column. */}
+                  <span className="hidden w-20 shrink-0 text-sm tabular-nums sm:block">
+                    {plan.nextDueDate ? (
+                      <span className={cn("whitespace-nowrap", overdue && "text-warning")}>
+                        {dateLabel(plan.nextDueDate)}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </span>
+
+                  <span className="flex shrink-0 flex-col items-end gap-0.5">
+                    <span
+                      className={cn(
+                        "whitespace-nowrap font-medium tabular-nums",
+                        next ? "text-destructive" : "text-muted-foreground",
+                      )}
+                    >
+                      {next ? `−${money(next.dueAmount)}` : "—"}
+                    </span>
+                    {/* Phone: the date under the amount; tablet: what is left. */}
+                    <span className="flex items-center gap-1 whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:hidden">
+                      {onStatement && (
+                        <CreditCard
+                          className="h-3 w-3"
+                          aria-label={t("installments.list.chargedOnStatement")}
+                        />
+                      )}
+                      {plan.nextDueDate ? dateLabel(plan.nextDueDate) : t("installments.list.done")}
+                    </span>
+                    <span className="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:inline">
+                      {t("installments.list.remaining", { amount: money(plan.remainingAmount) })}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Phone: the progress as a hairline inside the row. */}
+                <span className="h-1 w-full overflow-hidden rounded-full bg-track sm:hidden">
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: `${Math.round(progressRatio(plan) * 100)}%` }}
+                  />
                 </span>
               </div>
             </SwipeRow>

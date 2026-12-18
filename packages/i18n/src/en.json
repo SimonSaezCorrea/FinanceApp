@@ -986,7 +986,12 @@
       "nextDue": "Next instalment",
       "activePlans": "Active plans",
       "nothingDue": "Nothing due",
-      "overdueOn": "Overdue · {{date}}"
+      "overdueOn": "Overdue · {{date}}",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue",
+      "viewOverdue": "View",
+      "pendingShort": "Pending {{amount}}",
+      "paidOf": "{{paid}} of {{total}} instalments paid"
     },
     "filters": {
       "all": "All",
@@ -1041,7 +1046,9 @@
     },
     "list": {
       "remaining": "{{amount}} left",
-      "progressAndStatus": "{{paid}}/{{total}} · {{status}}"
+      "progressAndStatus": "{{paid}}/{{total}} · {{status}}",
+      "chargedOnStatement": "Charged on your statement",
+      "done": "Complete"
     },
     "detail": {
       "eyebrow": "Plan detail",
