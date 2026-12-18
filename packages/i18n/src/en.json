@@ -3580,6 +3580,15 @@
     "back": "Back",
     "contents": "On this page",
     "jumpTo": "Jump to…",
+    "inContent": "In the content",
+    "feedback": {
+      "question": "Was this guide helpful?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks, glad it helped.",
+      "improve": "Tell us what was missing and we will improve it.",
+      "tell": "Tell us what was missing"
+    },
     "close": "Close the guide",
     "loadError": "We could not load this guide.",
     "retry": "Try again",

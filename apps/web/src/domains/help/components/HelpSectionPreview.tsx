@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { helpSection, type HelpSectionId } from "@finance/help";
 import { loadHelpPage } from "@finance/help/lazy";
+import { shotFigure, shotSources } from "@finance/help/render";
 import { buttonClasses } from "@finance/ui/src/shared/ui/button-classes";
 
 import { Skeleton } from "../../../shared/ui/skeleton";
@@ -29,6 +30,8 @@ export default function HelpSectionPreview({
     staleTime: Infinity,
   });
   const name = t(`help.sections.${section}`);
+  const first = page.data?.shots[0];
+  const shot = first ? shotFigure(shotSources(first.id), first.alt) : null;
   const topics = page.data?.anchors.filter((a) => a.level === 3).slice(0, 6) ?? [];
 
   return (
@@ -58,6 +61,14 @@ export default function HelpSectionPreview({
       {page.data ? (
         <>
           <p className="text-[15px] leading-relaxed">{page.data.description}</p>
+          {shot ? (
+            <div
+              aria-hidden={false}
+              className={`overflow-hidden rounded-xl border bg-muted/30 [mask-image:linear-gradient(to_bottom,black_75%,transparent)] ${compact ? "max-h-40" : "max-h-72"}`}
+              // Our own bundled screenshot markup (never user input).
+              dangerouslySetInnerHTML={{ __html: shot }}
+            />
+          ) : null}
           {topics.length > 0 ? (
             <div className="flex flex-col">
               <p className="pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -7,6 +7,7 @@ import { helpSection, neighbours, type HelpSectionId } from "@finance/help";
 import { buttonClasses } from "@finance/ui/src/shared/ui/button-classes";
 
 import { Skeleton } from "../../../shared/ui/skeleton";
+import { HelpFeedback } from "../components/HelpFeedback";
 import { HelpJump, HelpRail } from "../components/HelpContents";
 import { useHelpPanel } from "../hooks/helpPanelContext";
 import { useHelpPage } from "../hooks/useHelpPage";
@@ -37,6 +38,33 @@ export function HelpPageView({
 
   useEffect(() => markSeen(section), [section, markSeen]);
 
+  // Reading progress: a hairline at the top, written straight to the DOM (no re-render per scroll).
+  const bar = useRef<HTMLSpanElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const el = body.current;
+      if (!el || !bar.current) return;
+      const r = el.getBoundingClientRect();
+      const total = r.height - window.innerHeight;
+      const done = total <= 0 ? 1 : Math.min(1, Math.max(0, -r.top / total));
+      bar.current.style.transform = `scaleX(${done})`;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    // `main` scrolls, not the window: scroll doesn't bubble, so listen in the capture phase.
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ready, section]);
+
   return (
     <div
       className={
@@ -45,7 +73,12 @@ export function HelpPageView({
           : "flex min-w-0 flex-col gap-6 pb-16"
       }
     >
-      <div className="flex min-w-0 flex-col gap-6">
+      <span
+        ref={bar}
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-0.5 origin-left scale-x-0 bg-primary"
+      />
+      <div ref={body} className="flex min-w-0 flex-col gap-6">
         <Suspense
           fallback={
             <div className="flex flex-col gap-3" aria-busy="true">
@@ -64,6 +97,8 @@ export function HelpPageView({
             onHelpLink={(target) => navigate(appHelpHref(target))}
           />
         </Suspense>
+
+        <HelpFeedback key={section} section={section} />
 
         <Link
           to={helpSection(section).appPath}

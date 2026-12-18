@@ -1,21 +1,20 @@
 import { Check, ChevronDown, Search } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { sectionsByGroup, type HelpSectionId } from "@finance/help";
+import { loadHelpPage } from "@finance/help/lazy";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { useHelpPanel } from "../hooks/helpPanelContext";
+import { helpLanguage } from "../lib/helpLinks";
+import { buildIndex, plain, searchBlocks } from "../lib/helpSearch";
 import { SectionIcon } from "../lib/sectionIcon";
 
 const HelpSectionPreview = lazy(() => import("../components/HelpSectionPreview"));
-
-const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
 
 function SeenMark({ seen }: Readonly<{ seen: boolean }>) {
   const { t } = useTranslation();
@@ -32,7 +31,8 @@ function SeenMark({ seen }: Readonly<{ seen: boolean }>) {
  * accordion, each row opening in place with the same preview.
  */
 export function HelpHome({ wide }: Readonly<{ wide: boolean }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = helpLanguage(i18n.language);
   const { isSeen } = useHelpPanel();
   const [query, setQuery] = useState("");
   const groups = useMemo(() => sectionsByGroup(), []);
@@ -51,6 +51,23 @@ export function HelpHome({ wide }: Readonly<{ wide: boolean }>) {
         : sections,
     }))
     .filter((g) => g.sections.length > 0);
+
+  // Searching INSIDE the guides: from two letters on, every page is read (cached after the first).
+  const searching = q.length >= 2;
+  const pages = useQueries({
+    queries: all.map((s) => ({
+      queryKey: ["help-page", s.id, lang],
+      queryFn: () => loadHelpPage(s.id, lang),
+      staleTime: Infinity,
+      enabled: searching,
+    })),
+  });
+  const loaded = pages.flatMap((p) => (p.data ? [p.data] : []));
+  const hits = useMemo(
+    () => (searching ? searchBlocks(buildIndex(loaded), query) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `loaded` is rebuilt each render; its size is the signal
+    [searching, query, loaded.length],
+  );
 
   const pick = (id: HelpSectionId) => setChosen(wide ? id : chosen === id ? null : id);
   const openId = wide ? selected : chosen;
@@ -90,8 +107,31 @@ export function HelpHome({ wide }: Readonly<{ wide: boolean }>) {
         </span>
       </div>
 
-      {visible.length === 0 ? (
+      {visible.length === 0 && hits.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">{t("help.noResults", { q: query })}</p>
+      ) : null}
+
+      {hits.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <p className="px-2.5 pb-1 text-xs font-semibold text-muted-foreground">
+            {t("help.inContent")}
+          </p>
+          <ul className="flex flex-col">
+            {hits.map((h) => (
+              <li key={`${h.section}#${h.anchor}`}>
+                <Link
+                  to={`/help/${h.section}#${h.anchor}`}
+                  className="flex min-h-11 flex-col justify-center gap-0.5 rounded-lg px-2.5 py-1.5 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {t(`help.sections.${h.section}`)} · {h.heading}
+                  </span>
+                  <span className="line-clamp-2 text-sm">{h.snippet}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       <nav aria-label={t("help.title")} className="flex flex-col gap-4">
