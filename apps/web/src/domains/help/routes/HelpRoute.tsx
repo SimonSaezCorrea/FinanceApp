@@ -7,6 +7,7 @@ import { withBrand } from "@finance/ui/src/shared/lib/brand";
 
 import { HELP_PANES_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
 import { PageHeader } from "../../../shared/ui/page-header";
+import { HelpHome } from "./HelpHome";
 import { HelpIndex } from "./HelpIndex";
 import { HelpPageView } from "./HelpPageView";
 
@@ -37,21 +38,17 @@ export function HelpRoute() {
           {t("help.title")}
         </Link>
       )}
-      {wide ? (
+      {section === undefined ? (
+        <HelpHome wide={wide} />
+      ) : wide ? (
         <div className="grid grid-cols-[14rem_minmax(0,1fr)] items-start gap-8">
           <aside className="sticky top-0">
             <HelpIndex compact />
           </aside>
-          {section ? (
-            <HelpPageView section={section} />
-          ) : (
-            <p className="text-sm text-muted-foreground">{withBrand(t("help.subtitle"))}</p>
-          )}
+          <HelpPageView section={section} />
         </div>
-      ) : section ? (
-        <HelpPageView section={section} />
       ) : (
-        <HelpIndex />
+        <HelpPageView section={section} />
       )}
     </div>
   );

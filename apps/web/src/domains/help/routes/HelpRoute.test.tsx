@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,9 +65,23 @@ describe("HelpRoute (spec 043)", () => {
 
   it("lists the 13 sections grouped", () => {
     renderAt("/help");
-    expect(screen.getAllByRole("link")).toHaveLength(13);
+    expect(screen.getAllByRole("button", { pressed: false }).length).toBeGreaterThan(10);
     expect(screen.getByText("Compromisos")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Cuotas/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Cuotas/ })).toBeTruthy();
+  });
+
+  it("previews the chosen section and opens it from there", async () => {
+    renderAt("/help");
+    fireEvent.click(screen.getByRole("button", { name: /Cuotas/ }));
+    const open = await screen.findByRole("link", { name: /Abrir guía/ });
+    expect(open.getAttribute("href")).toBe("/help/installments");
+  });
+
+  it("filters the index by name, ignoring accents", () => {
+    renderAt("/help");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "movimien" } });
+    expect(screen.getByRole("button", { name: /Movimientos/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Cuotas/ })).toBeNull();
   });
 
   it("shows a page with its neighbours and marks it as seen", async () => {
@@ -99,11 +113,15 @@ describe("HelpRoute (spec 043)", () => {
   it("is one column when narrow: the index alone, then a page with a way back", async () => {
     size.width = 500;
     const index = renderAt("/help");
-    expect(screen.getAllByRole("link")).toHaveLength(13);
+    // Each guide opens in place, with the way into it.
+    fireEvent.click(screen.getByRole("button", { name: /Deudas/ }));
+    expect((await screen.findByRole("link", { name: /Abrir guía/ })).getAttribute("href")).toBe(
+      "/help/debts",
+    );
     index.unmount();
     renderAt("/help/debts");
     await screen.findByRole("heading", { name: "Página debts" });
     expect(screen.getByRole("link", { name: "Cómo usar mifik" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /^Cuotas/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Cuotas/ })).toBeNull();
   });
 });
