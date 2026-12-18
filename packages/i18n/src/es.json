@@ -3258,6 +3258,8 @@
     "count_one": "1 movimiento marcado",
     "count_other": "{{count}} movimientos marcados",
     "limit": "{{count}} de {{max}} columnas",
+    "fullHint": "Elimina una columna para crear otra.",
+    "inMovements": "En Movimientos",
     "back": "Columnas propias",
     "scopeText": {
       "allMovements": "Todos los movimientos",
@@ -3337,6 +3339,9 @@
     "freeAmount": "Monto libre",
     "limit": "{{count}} de {{max}} plantillas",
     "use": "Usar plantilla",
+    "fullHint": "Elimina una plantilla para crear otra.",
+    "listHint": "Toca ⚡ para registrar el movimiento ya cargado. Desliza una fila para editar o eliminar.",
+    "useNamed": "Usar la plantilla «{{name}}»",
     "empty": {
       "title": "Todavía no tienes plantillas",
       "description": "Una plantilla guarda la cuenta, la tarjeta, la categoría y lo demás de un movimiento que repites, como «Bencina» o «Arriendo». Al registrar un movimiento eliges «Usar plantilla» y solo confirmas.",

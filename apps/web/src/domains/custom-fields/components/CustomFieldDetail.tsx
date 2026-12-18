@@ -14,6 +14,7 @@ import { useFieldSummary } from "../hooks/useCustomFields";
 import { ValueRowsSkeleton } from "./CustomFieldsSkeleton";
 import { HelpButton } from "../../help/components/HelpButton";
 import { displayValue } from "../lib/fieldValues";
+import { ScreenActionBar } from "../../../shared/ui/screen-chrome";
 
 interface Props {
   field: customFields.CustomField;
@@ -39,7 +40,7 @@ function filterQuery(fieldId: string, key: string): string {
 }
 
 /** "Gastos con tarjeta de crédito o débito, en todas las cuentas." — the scope read as a sentence. */
-function scopeSentence(
+export function scopeSentence(
   field: customFields.CustomField,
   accounts: readonly accounts.BankAccount[],
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -186,7 +187,7 @@ export function CustomFieldDetail({
       ) : null}
 
       {compact ? (
-        <div className="flex flex-col gap-2">
+        <div className={cn("flex flex-col gap-2", asScreen && "order-2")}>
           <h3 className="text-xs font-medium text-muted-foreground">
             {t("customFields.detail.values")}
           </h3>
@@ -272,6 +273,7 @@ export function CustomFieldDetail({
         <div
           className={cn(
             "flex gap-4 rounded-xl bg-surface2 px-5 py-4",
+            asScreen && "order-1",
             asScreen ? "flex-col" : "flex-wrap items-center justify-between",
           )}
         >
@@ -289,7 +291,7 @@ export function CustomFieldDetail({
         </div>
       ) : null}
 
-      <dl className={cn("grid gap-4 text-sm", asScreen ? "grid-cols-2" : "sm:grid-cols-3")}>
+      <dl className={cn("grid gap-4 text-sm", asScreen ? "order-3 grid-cols-2" : "sm:grid-cols-3")}>
         <div className="flex flex-col gap-1">
           <dt className="text-muted-foreground">{t("customFields.detail.type")}</dt>
           <dd>{t(`customFields.type.${field.type}`)}</dd>
@@ -307,7 +309,7 @@ export function CustomFieldDetail({
           </dd>
         </div>
       </dl>
-      {asScreen ? actions : null}
+      {asScreen ? <ScreenActionBar>{actions}</ScreenActionBar> : null}
     </section>
   );
 }

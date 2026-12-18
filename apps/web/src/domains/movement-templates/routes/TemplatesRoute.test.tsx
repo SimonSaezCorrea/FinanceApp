@@ -92,18 +92,23 @@ describe("TemplatesRoute (specs/037)", () => {
     expect(screen.getByText(i18n.t("templates.freeAmount"))).toBeTruthy();
     expect(screen.getAllByText("Gasto · Corriente").length).toBe(2);
     expect(screen.getByText(i18n.t("templates.limit", { count: 2, max: 5 }))).toBeTruthy();
+    // One tap uses the template, without opening it.
+    expect(
+      screen.getByRole("button", {
+        name: i18n.t("templates.useNamed", { name: "Arriendo mensual" }),
+      }),
+    ).toBeTruthy();
   });
 
   it("opens a template as its own screen with the movement it records", async () => {
     api.list.mockResolvedValue([template({ amount: "30000", currency: "CLP", lugar: "Copec" })]);
-    renderRoute();
-    fireEvent.click(await screen.findByRole("link", { name: /Bencina/ }));
+    renderRoute("/templates?plantilla=019a0000-0000-7000-8000-0000000000t1");
     expect(await screen.findByRole("heading", { level: 2, name: "Bencina" })).toBeTruthy();
     const preview = screen.getByRole("region", { name: i18n.t("templates.preview.label") });
     expect(preview.textContent).toContain("−$30.000");
     expect(preview.textContent).toContain("Copec");
     expect(screen.getByRole("button", { name: i18n.t("templates.use") })).toBeTruthy();
-    expect(screen.getByRole("link", { name: i18n.t("templates.back") })).toBeTruthy();
+    expect(screen.getByRole("link", { name: i18n.t("templates.title") })).toBeTruthy();
   });
 
   it("deletes a template after confirming", async () => {

@@ -3258,6 +3258,8 @@
     "count_one": "1 movement marked",
     "count_other": "{{count}} movements marked",
     "limit": "{{count}} of {{max}} columns",
+    "fullHint": "Delete a column to create another.",
+    "inMovements": "In Movements",
     "back": "Custom columns",
     "scopeText": {
       "allMovements": "All movements",
@@ -3337,6 +3339,9 @@
     "freeAmount": "Any amount",
     "limit": "{{count}} of {{max}} templates",
     "use": "Use a template",
+    "fullHint": "Delete a template to create another.",
+    "listHint": "Tap ⚡ to record the movement, already filled in. Swipe a row to edit or delete.",
+    "useNamed": "Use the template “{{name}}”",
     "empty": {
       "title": "You don't have any templates yet",
       "description": "A template keeps the account, card, category and the rest of a movement you repeat, like “Fuel” or “Rent”. When recording a movement, pick “Use a template” and just confirm.",

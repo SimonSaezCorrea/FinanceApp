@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { movementTemplates } from "@finance/contracts";
@@ -16,6 +16,8 @@ import { CategoryIcon } from "../../reference/components/CategoryIcon";
 import { TransactionCreateModal } from "../../transactions/components/TransactionCreateModal";
 import { TEMPLATES_PANES_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
 import { PageHeader } from "../../../shared/ui/page-header";
+import { ScreenBackBar } from "../../../shared/ui/screen-chrome";
+import { SwipeRow } from "../../../shared/ui/swipe-row";
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { ErrorState } from "../../../shared/ui/states";
 import { TemplateDetail } from "../components/TemplateDetail";
@@ -46,6 +48,8 @@ export function TemplatesRoute() {
   const [editing, setEditing] = useState<movementTemplates.MovementTemplate | undefined>();
   const [deleting, setDeleting] = useState<movementTemplates.MovementTemplate | null>(null);
   const [using, setUsing] = useState<string | null>(null);
+  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const full = templates.length >= movementTemplates.MOVEMENT_TEMPLATE_MAX;
 
   // The open template: the one in the URL, else (two panes) the first. In one column, none
@@ -106,6 +110,22 @@ export function TemplatesRoute() {
         />
       )}
 
+      {!panes && !detailScreen && templates.length > 0 ? (
+        <div className="-mt-3 flex flex-col gap-2">
+          <span className="self-start rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {t("templates.limit", {
+              count: templates.length,
+              max: movementTemplates.MOVEMENT_TEMPLATE_MAX,
+            })}
+          </span>
+          {full ? (
+            <p className="rounded-lg bg-surface2 px-3 py-2.5 text-sm text-muted-foreground">
+              {t("templates.fullHint")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {isLoading ? (
         <div className={cn("flex gap-6", !panes && "flex-col")} aria-busy>
           <div className={cn("flex flex-col gap-2", panes && "w-72 shrink-0")}>
@@ -145,6 +165,60 @@ export function TemplatesRoute() {
               ]
                 .filter(Boolean)
                 .join(" · ");
+              if (!panes) {
+                return (
+                  <SwipeRow
+                    key={template.id}
+                    open={openSwipeId === template.id}
+                    onOpenChange={(next) => setOpenSwipeId(next ? template.id : null)}
+                    onEdit={() => openEdit(template)}
+                    onDelete={() => setDeleting(template)}
+                    onTap={() => navigate(`?${OPEN_PARAM}=${template.id}`)}
+                    className="rounded-xl border border-border bg-card"
+                  >
+                    <div className="flex min-h-[72px] items-center gap-3 py-2 pl-4 pr-2">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-chip">
+                        <CategoryIcon
+                          categoryId={template.categoryId}
+                          className="h-4 w-4 text-muted-foreground"
+                        />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate font-semibold">{template.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">{meta}</span>
+                        <span
+                          className={cn(
+                            "text-sm font-medium tabular-nums",
+                            !template.amount && "text-muted-foreground",
+                            template.amount &&
+                              (template.type === "INCOME" ? "text-success" : "text-destructive"),
+                          )}
+                        >
+                          {template.amount && template.currency
+                            ? `${template.type === "INCOME" ? "+" : "−"}${formatMoney(
+                                template.amount,
+                                {
+                                  currency: template.currency,
+                                  locale: i18n.language,
+                                },
+                              )}`
+                            : t("templates.freeAmount")}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        // The swipe row listens for pointers on the whole row: keep this one out of it.
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => setUsing(template.id)}
+                        aria-label={t("templates.useNamed", { name: template.name })}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary transition-colors active:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Zap className="h-5 w-5" aria-hidden />
+                      </button>
+                    </div>
+                  </SwipeRow>
+                );
+              }
               return (
                 <Link
                   key={template.id}
@@ -188,25 +262,21 @@ export function TemplatesRoute() {
                 </Link>
               );
             })}
-            <p className={cn("pt-2 text-xs text-dim", panes && "px-4")}>
-              {t("templates.limit", {
-                count: templates.length,
-                max: movementTemplates.MOVEMENT_TEMPLATE_MAX,
-              })}
-            </p>
+            {panes ? (
+              <p className="px-4 pt-2 text-xs text-dim">
+                {t("templates.limit", {
+                  count: templates.length,
+                  max: movementTemplates.MOVEMENT_TEMPLATE_MAX,
+                })}
+              </p>
+            ) : (
+              <p className="pt-2 text-xs text-dim">{t("templates.listHint")}</p>
+            )}
           </nav>
         ) : null}
         {open ? (
           <div ref={detailRef} className="flex min-w-0 flex-1 flex-col gap-3">
-            {panes ? null : (
-              <Link
-                to="?"
-                className="flex min-h-11 items-center gap-1 self-start text-sm text-primary hover:underline"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden />
-                {t("templates.back")}
-              </Link>
-            )}
+            {panes ? null : <ScreenBackBar to="?" label={t("templates.title")} />}
             <TemplateDetail
               template={open}
               accounts={accounts ?? []}

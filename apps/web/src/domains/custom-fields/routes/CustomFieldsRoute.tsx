@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Columns3, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
@@ -20,7 +20,7 @@ import { ErrorState } from "../../../shared/ui/states";
 import { CustomFieldsEmpty } from "../components/CustomFieldsEmpty";
 import { exampleForm } from "../lib/examples";
 import { CustomFieldsSkeleton } from "../components/CustomFieldsSkeleton";
-import { CustomFieldDetail } from "../components/CustomFieldDetail";
+import { CustomFieldDetail, scopeSentence } from "../components/CustomFieldDetail";
 import {
   CustomFieldFormPanel,
   emptyCustomFieldForm,
@@ -28,6 +28,7 @@ import {
   type CustomFieldFormValue,
 } from "../components/CustomFieldFormPanel";
 import { sendable } from "../lib/fieldValues";
+import { ScreenBackBar } from "../../../shared/ui/screen-chrome";
 import { useCustomFieldMutations, useCustomFields } from "../hooks/useCustomFields";
 
 function errorMessage(error: unknown, t: (key: string) => string): string {
@@ -44,7 +45,7 @@ const OPEN_PARAM = "columna";
  * opening as its own screen. Plus the panel to create, edit or delete them.
  */
 export function CustomFieldsRoute() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data, isLoading, isError, error, refetch } = useCustomFields();
   const { data: accounts } = useAccounts({ status: "active" });
   // Every account, inactive too: a column's scope may name one, and its detail says which.
@@ -135,6 +136,7 @@ export function CustomFieldsRoute() {
   // One column with a column open: the detail is its own screen, with the way back on top
   // instead of the page header and its "Nueva columna".
   const detailScreen = !panes && open !== undefined;
+  const full = fields.length >= customFields.CUSTOM_FIELD_MAX_FIELDS;
 
   return (
     <div ref={measure} className="flex flex-col gap-6">
@@ -144,13 +146,29 @@ export function CustomFieldsRoute() {
           title={t("customFields.title")}
           description={t("customFields.subtitle")}
           actions={
-            <Button variant="accent" onClick={() => openCreate()}>
+            <Button variant="accent" onClick={() => openCreate()} disabled={full}>
               <Plus className="h-4 w-4" aria-hidden />
               {t("customFields.new")}
             </Button>
           }
         />
       )}
+
+      {!panes && !detailScreen && fields.length > 0 ? (
+        <div className="-mt-3 flex flex-col gap-2">
+          <span className="self-start rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+            {t("customFields.limit", {
+              count: fields.length,
+              max: customFields.CUSTOM_FIELD_MAX_FIELDS,
+            })}
+          </span>
+          {full ? (
+            <p className="rounded-lg bg-surface2 px-3 py-2.5 text-sm text-muted-foreground">
+              {t("customFields.fullHint")}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {isLoading ? <CustomFieldsSkeleton panes={panes} /> : null}
       {!isLoading && isError ? <ErrorState error={error} onRetry={() => refetch()} /> : null}
@@ -181,11 +199,24 @@ export function CustomFieldsRoute() {
                   )}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-semibold">{field.name}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-semibold">{field.name}</span>
+                      {!panes && field.showAsColumn ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-px text-[11px] font-medium text-primary">
+                          <Columns3 className="h-3 w-3" aria-hidden />
+                          {t("customFields.inMovements")}
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       {t(`customFields.type.${field.type}`)} ·{" "}
                       {t("customFields.count", { count: field.valueCount })}
                     </span>
+                    {panes ? null : (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {scopeSentence(field, allAccounts ?? [], t, i18n.language)}
+                      </span>
+                    )}
                   </span>
                   {panes ? null : (
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -193,25 +224,19 @@ export function CustomFieldsRoute() {
                 </Link>
               );
             })}
-            <p className={cn("pt-2 text-xs text-dim", panes && "px-4")}>
-              {t("customFields.limit", {
-                count: fields.length,
-                max: customFields.CUSTOM_FIELD_MAX_FIELDS,
-              })}
-            </p>
+            {panes ? (
+              <p className="px-4 pt-2 text-xs text-dim">
+                {t("customFields.limit", {
+                  count: fields.length,
+                  max: customFields.CUSTOM_FIELD_MAX_FIELDS,
+                })}
+              </p>
+            ) : null}
           </nav>
         ) : null}
         {open ? (
           <div ref={detailRef} className="flex min-w-0 flex-1 flex-col gap-3">
-            {panes ? null : (
-              <Link
-                to="?"
-                className="flex min-h-11 items-center gap-1 self-start text-sm text-primary hover:underline"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden />
-                {t("customFields.back")}
-              </Link>
-            )}
+            {panes ? null : <ScreenBackBar to="?" label={t("customFields.title")} />}
             <CustomFieldDetail
               field={open}
               accounts={allAccounts ?? []}

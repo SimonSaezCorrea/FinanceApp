@@ -11,6 +11,7 @@ import { useCategoryCatalog } from "../../reference/hooks/useCategoryCatalog";
 import { useRecurring } from "../../recurring/hooks/useRecurring";
 import type { TransactionFormValue } from "../../transactions/components/TransactionFormPanel";
 import { emptyTransactionForm } from "../../transactions/lib/emptyForm";
+import { ScreenActionBar } from "../../../shared/ui/screen-chrome";
 import { TemplatePreview } from "./TemplatePreview";
 
 /** The template as the movement form would hold it — what the preview card draws. */
@@ -88,6 +89,38 @@ export function TemplateDetail({
       .map(([key, value]) => ({ label: t(`transactions.form.${key}`), value: value! })),
   ];
 
+  const actions = (
+    <div className={cn("flex shrink-0 gap-2", asScreen && "w-full")}>
+      <Button
+        variant="primary"
+        size={asScreen ? "md" : "sm"}
+        className={cn(asScreen && "h-11 flex-1")}
+        onClick={onUse}
+      >
+        <Zap className="h-4 w-4" aria-hidden />
+        {t("templates.use")}
+      </Button>
+      <Button
+        variant="outline"
+        size={asScreen ? "md" : "sm"}
+        className={cn(asScreen && "h-11")}
+        onClick={onEdit}
+      >
+        <Pencil className="h-4 w-4" aria-hidden />
+        {t("templates.detail.edit")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className={cn("px-0 text-destructive", asScreen ? "h-11 w-11" : "h-9 w-9")}
+        onClick={onDelete}
+        aria-label={t("templates.deleteNamed", { name: template.name })}
+      >
+        <Trash2 className="h-4 w-4" aria-hidden />
+      </Button>
+    </div>
+  );
+
   return (
     <section
       className={cn(
@@ -99,35 +132,7 @@ export function TemplateDetail({
         <h2 className={cn("truncate font-bold", asScreen ? "text-2xl" : "text-xl")} tabIndex={-1}>
           {template.name}
         </h2>
-        <div className={cn("flex shrink-0 gap-2", asScreen && "w-full")}>
-          <Button
-            variant="primary"
-            size={asScreen ? "md" : "sm"}
-            className={cn(asScreen && "h-11 flex-1")}
-            onClick={onUse}
-          >
-            <Zap className="h-4 w-4" aria-hidden />
-            {t("templates.use")}
-          </Button>
-          <Button
-            variant="outline"
-            size={asScreen ? "md" : "sm"}
-            className={cn(asScreen && "h-11")}
-            onClick={onEdit}
-          >
-            <Pencil className="h-4 w-4" aria-hidden />
-            {t("templates.detail.edit")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn("px-0 text-destructive", asScreen ? "h-11 w-11" : "h-9 w-9")}
-            onClick={onDelete}
-            aria-label={t("templates.deleteNamed", { name: template.name })}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden />
-          </Button>
-        </div>
+        {asScreen ? null : actions}
       </header>
 
       <TemplatePreview name={template.name} form={previewForm(template)} accounts={accountList} />
@@ -137,6 +142,7 @@ export function TemplateDetail({
           <DetailRow key={row.label} label={row.label} value={row.value} />
         ))}
       </div>
+      {asScreen ? <ScreenActionBar>{actions}</ScreenActionBar> : null}
     </section>
   );
 }
