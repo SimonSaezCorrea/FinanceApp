@@ -1,12 +1,16 @@
-import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 
 import { isHelpSectionId } from "@finance/help";
 import { withBrand } from "@finance/ui/src/shared/lib/brand";
 
-import { HELP_PANES_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
+import {
+  HELP_PANES_MIN_WIDTH,
+  HELP_RAIL_MIN_WIDTH,
+  useElementWidth,
+} from "../../../shared/lib/useElementWidth";
 import { PageHeader } from "../../../shared/ui/page-header";
+import { ScreenBackBar } from "../../../shared/ui/screen-chrome";
 import { HelpHome } from "./HelpHome";
 import { HelpIndex } from "./HelpIndex";
 import { HelpPageView } from "./HelpPageView";
@@ -22,6 +26,8 @@ export function HelpRoute() {
   const { section } = useParams();
   const [measure, width] = useElementWidth();
   const wide = width !== null && width >= HELP_PANES_MIN_WIDTH;
+  // The "En esta página" rail needs room for index + guide + rail.
+  const rail = width !== null && width >= HELP_RAIL_MIN_WIDTH;
 
   if (section !== undefined && !isHelpSectionId(section)) return <Navigate to="/help" replace />;
 
@@ -30,13 +36,7 @@ export function HelpRoute() {
       {wide || !section ? (
         <PageHeader title={t("help.title")} description={withBrand(t("help.subtitle"))} />
       ) : (
-        <Link
-          to="/help"
-          className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-md px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="h-4 w-4" aria-hidden />
-          {t("help.title")}
-        </Link>
+        <ScreenBackBar to="/help" label={t("help.title")} />
       )}
       {section === undefined ? (
         <HelpHome wide={wide} />
@@ -45,10 +45,10 @@ export function HelpRoute() {
           <aside className="sticky top-0">
             <HelpIndex compact />
           </aside>
-          <HelpPageView section={section} />
+          <HelpPageView section={section} rail={rail} />
         </div>
       ) : (
-        <HelpPageView section={section} />
+        <HelpPageView section={section} rail={false} />
       )}
     </div>
   );

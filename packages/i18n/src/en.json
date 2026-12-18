@@ -3579,6 +3579,7 @@
     "next": "Next",
     "back": "Back",
     "contents": "On this page",
+    "jumpTo": "Jump to…",
     "close": "Close the guide",
     "loadError": "We could not load this guide.",
     "retry": "Try again",

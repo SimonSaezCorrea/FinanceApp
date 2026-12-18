@@ -1,8 +1,6 @@
 import { type MouseEvent, useEffect, useMemo, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
-import { loadHelpPage } from "@finance/help/lazy";
 import {
   renderHelpBody,
   shotSources,
@@ -13,6 +11,7 @@ import { cn } from "@finance/ui/src/shared/lib/cn";
 
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { ErrorState } from "../../../shared/ui/states";
+import { useHelpPage } from "../hooks/useHelpPage";
 import { appHelpHref, parseHelpLink } from "../lib/helpLinks";
 
 /**
@@ -28,6 +27,8 @@ export default function HelpArticle({
   lang,
   onHelpLink,
   showTitle = false,
+  contents = "inline",
+  onRendered,
   className,
 }: Readonly<{
   target: HelpTarget;
@@ -35,15 +36,15 @@ export default function HelpArticle({
   onHelpLink: (target: HelpTarget) => void;
   /** The "Cómo usar mifik" page shows the page title as its h1; the panel names it in its header. */
   showTitle?: boolean;
+  /** "none" when the page draws its own contents (the side rail or the "Ir a…" sheet). */
+  contents?: "inline" | "none";
+  /** Called once the headings are in the DOM, so a rail can start watching them. */
+  onRendered?: () => void;
   className?: string;
 }>) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
-  const page = useQuery({
-    queryKey: ["help-page", target.section, lang],
-    queryFn: () => loadHelpPage(target.section, lang),
-    staleTime: Infinity,
-  });
+  const page = useHelpPage(target.section, lang);
 
   const html = useMemo(
     () =>
@@ -55,11 +56,13 @@ export default function HelpArticle({
   useEffect(() => {
     if (!html) return;
     const root = ref.current;
+    onRendered?.();
     if (!target.anchor) {
       root?.scrollIntoView?.({ block: "start" });
       return;
     }
     root?.querySelector(`[id="${target.anchor}"]`)?.scrollIntoView?.({ block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onRendered is a stable setter
   }, [html, target.anchor]);
 
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -97,27 +100,29 @@ export default function HelpArticle({
 
   const sections = page.data.anchors.filter((a) => a.level === 2);
   return (
-    <article ref={ref} className={cn("flex flex-col gap-4", className)}>
+    <article ref={ref} data-help-article className={cn("flex flex-col gap-4", className)}>
       {showTitle ? (
         <h1 className="text-2xl font-semibold tracking-tight">{page.data.title}</h1>
       ) : null}
       <p className="text-sm text-muted-foreground">{page.data.description}</p>
-      <nav aria-label={t("help.contents")} className="rounded-xl border bg-muted/40 px-4 py-3">
-        <p className="text-xs font-semibold text-muted-foreground">{t("help.contents")}</p>
-        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {sections.map((a) => (
-            <li key={a.id}>
-              <a
-                href={`#${a.id}`}
-                onClick={(e) => jump(e, a.id)}
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                {a.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {contents === "inline" ? (
+        <nav aria-label={t("help.contents")} className="rounded-xl border bg-muted/40 px-4 py-3">
+          <p className="text-xs font-semibold text-muted-foreground">{t("help.contents")}</p>
+          <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {sections.map((a) => (
+              <li key={a.id}>
+                <a
+                  href={`#${a.id}`}
+                  onClick={(e) => jump(e, a.id)}
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  {a.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       {/* Our own Markdown, rendered by the shared renderer (never user input). */}
       <div className="prose-fik" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
     </article>

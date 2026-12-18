@@ -92,3 +92,5 @@ export const RELEASE_NOTES_PANES_MIN_WIDTH = 720;
 export const SUPPORT_PANES_MIN_WIDTH = 760;
 /** Cómo usar mifik (spec 043): the index of sections beside the open guide from this width. */
 export const HELP_PANES_MIN_WIDTH = 720;
+/** Cómo usar mifik: the "En esta página" rail sits beside the guide from this width. */
+export const HELP_RAIL_MIN_WIDTH = 1000;
