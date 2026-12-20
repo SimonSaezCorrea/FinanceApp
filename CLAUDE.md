@@ -1341,6 +1341,22 @@ now)`** walks back `SERIES_DAYS` (30) from the hero: a day's point is the hero m
     `import.template.ui.scopedNoReplace`), wherever the file is uploaded — replacing everything
     from one account's file would delete the rest. i18n `import.accountPanel.*`,
     `import.template.content.accountPrefilled.*`.
+    Amendment (Cuentas and Importar as two panes, 2026-12-20): both screens now follow the master-detail
+    pattern of Perfil/Soporte/Ayuda, decided by the page's OWN width (`useElementWidth`):
+    `ACCOUNTS_PANES_MIN_WIDTH`/`IMPORT_PANES_MIN_WIDTH` (640) = list beside the chosen account, and
+    `PANES_ROOMY_MIN_WIDTH` (1000) = full detail (below it, a tablet gets narrower list rows and a
+    `compact` pane: no balance chart, fewer movements). **Cuentas**: the grid of `AccountCard` tiles is
+    gone; `AccountListRow` (icon, name, balance, selected = soft fill + left mark) in the same groups
+    (currency/type) and `AccountPane` (the account's active cards as `AccountVisualCard`, primary first,
+    the 30-day balance, latest movements, "Importar" and "Abrir cuenta"). The chosen account lives in
+    the URL as `?cuenta=<id>` (first one when absent). **Below 640px (phone) there is no pane: tapping a
+    row navigates straight to `/accounts/:id`** (a side panel with a summary first was tried and
+    dropped). **Importar**: `ImportPane` shows the chosen account (movement count, last movement date)
+    or "Todas las cuentas" (the whole mifik spreadsheet, template only), and `ImportActions` offers
+    the three ways in as buttons (bank statement first, download and upload the template);
+    `AccountImportPanel` stays as the narrow-width surface. i18n `accounts.pane.*`, `import.pane.*`.
+    Cuotas: from `sm` the plan row's progress bar grows into the free room (`InstallmentPlanList`)
+    instead of a fixed 64px.
     Amendment (template v2: accounts, cards, statements and "Reemplazar todo", 2026-10-07):
     `TEMPLATE_VERSION` = 2 (a v1 file is refused as outdated). Three new sheets, defined in
     `templateSpec.ts`: **Cuentas** (name, type, currency, institution [linked to the catalogue by
@@ -2057,7 +2073,10 @@ chromium`): it signs in as the DEMO account (RUT 123456785) against the app on l
   `migrate deploy` + `prisma:seed`, API started with that `DATABASE_URL`). ONE renderer
   (`renderHelpBody`, `marked`) for both surfaces, only the `help:` hrefs differ; a screenshot is a
   `<figure class="help-shot">` with a light and a dark `<picture>` (phone `<source>` up to 639px),
-  `packages/ui/src/styles/help.css` hides the other theme's, so one variant downloads. Entries:
+  `packages/ui/src/styles/help.css` hides the other theme's, so one variant downloads. The renderer also gives the page its structure for the
+  stylesheet (2026-12-20): every `##` is a `<section class="help-section help-section--<id>">`, each `###`
+  of `{#how}` is a `<div class="help-topic">` (a numbered step card, CSS counter in `help.css`, which also
+  draws `{#purpose}` as a callout) and a screenshot's alt text is its visible `<figcaption>`. Entries:
   `@finance/help` (registry: `HELP_SECTIONS`, `HELP_SCREENS` = screen → section#anchor, neighbours;
   light, what the shell imports), `/render` (parser, renderer, screenshots, catalog), `/lazy`
   (`loadHelpPage`, app: one chunk per page), `/site` (`helpCatalog`, public site: every page at build,
@@ -2911,6 +2930,7 @@ false })` + `useJsonBodyLimit`; no urlencoded), and `infra/http/origin-check.ts`
   layout classes are now conditional (`cn(isDesktop && …)`, threaded into the sections as
   `columnScroll`) so CSS and JS can't disagree. `DESKTOP_QUERY` remains only for genuinely
   viewport-driven cases.
+  Two-pane screens (Cuentas, Importar, Perfil, Soporte, Ayuda) each keep their own `*_PANES_MIN_WIDTH` constant in that file.
   Tailwind also sets `future.hoverOnlyWhenSupported` so every `hover:` compiles inside
   `@media (hover: hover)` — without it a tap on a touch device leaves the hover state stuck on.
   Amendment (brand mark "Cordillera", 2026-09-24 — design 2A): `shared/ui/brand-mark.tsx`
