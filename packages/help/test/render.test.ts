@@ -57,7 +57,8 @@ describe("renderHelpBody", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const figure = doc.querySelector("figure.help-shot");
     expect(figure).not.toBeNull();
-    expect(figure!.parentElement!.tagName).toBe("BODY");
+    expect(figure!.parentElement!.tagName).not.toBe("P");
+    expect(figure!.querySelector("figcaption")).not.toBeNull();
     const pictures = figure!.querySelectorAll("picture");
     expect([...pictures].map((p) => p.className)).toEqual(["help-shot__light", "help-shot__dark"]);
     const source = pictures[0]!.querySelector("source")!;

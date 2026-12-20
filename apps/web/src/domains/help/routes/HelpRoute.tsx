@@ -32,7 +32,7 @@ export function HelpRoute() {
   if (section !== undefined && !isHelpSectionId(section)) return <Navigate to="/help" replace />;
 
   return (
-    <div ref={measure} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div ref={measure} className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       {wide || !section ? (
         <PageHeader title={t("help.title")} description={withBrand(t("help.subtitle"))} />
       ) : (

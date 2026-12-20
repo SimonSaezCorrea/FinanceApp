@@ -53,6 +53,13 @@ export function shotFigure(sources: ShotSources, alt: string): string {
   return `<figure class="help-shot">${picture("light", sources, alt)}${picture("dark", sources, alt)}</figure>\n`;
 }
 
+/** The page's own screenshots say what they show in a visible caption (the alt text). */
+function withCaption(figure: string, alt: string): string {
+  return alt
+    ? figure.replace("</figure>", `<figcaption>${attr(alt)}</figcaption></figure>`)
+    : figure;
+}
+
 function shotOf(token: Token): { id: string; alt: string } | null {
   if (token.type !== "image") return null;
   const image = token as Tokens.Image;
@@ -72,13 +79,13 @@ export function renderHelpBody(page: HelpPage, options: RenderOptions): string {
     // A paragraph holding nothing but a screenshot becomes the figure itself (no <p> around it).
     const content = token.tokens.filter((t) => !(t.type === "text" && !t.raw.trim()));
     const shot = content.length === 1 ? shotOf(content[0]!) : null;
-    if (shot) return shotFigure(options.shot(shot.id), shot.alt);
+    if (shot) return withCaption(shotFigure(options.shot(shot.id), shot.alt), shot.alt);
     return `<p>${this.parser.parseInline(token.tokens)}</p>\n`;
   };
   renderer.image = function (token) {
     const shot = shotOf(token);
     if (!shot) return "";
-    return shotFigure(options.shot(shot.id), shot.alt);
+    return withCaption(shotFigure(options.shot(shot.id), shot.alt), shot.alt);
   };
   renderer.link = function (token) {
     const inner = this.parser.parseInline(token.tokens);
@@ -97,5 +104,36 @@ export function renderHelpBody(page: HelpPage, options: RenderOptions): string {
   };
 
   const marked = new Marked({ gfm: true, renderer });
-  return marked.parser(structuredClone(page.body)) as string;
+  const html = (tokens: Token[]) => marked.parser(structuredClone(tokens)) as string;
+
+  // Structure for the stylesheet: every `##` opens a <section>, and in "Cómo se hace" each `###`
+  // opens its own <div class="help-topic"> (a step card). Same HTML on the site and in the app.
+  const isHeading = (t: Token, depth: number) =>
+    t.type === "heading" && (t as Tokens.Heading).depth === depth;
+  const groups = (tokens: Token[], depth: number): { head: Token | null; rest: Token[] }[] => {
+    const out: { head: Token | null; rest: Token[] }[] = [{ head: null, rest: [] }];
+    for (const t of tokens) {
+      if (isHeading(t, depth)) out.push({ head: t, rest: [] });
+      else out[out.length - 1]!.rest.push(t);
+    }
+    return out;
+  };
+
+  return groups(page.body, 2)
+    .map(({ head, rest }) => {
+      if (!head) return html(rest);
+      const id = (head as HelpHeading).id;
+      const inner =
+        id === "how"
+          ? groups(rest, 3)
+              .map((g) =>
+                g.head
+                  ? `<div class="help-topic">${html([g.head, ...g.rest])}</div>\n`
+                  : html(g.rest),
+              )
+              .join("")
+          : html(rest);
+      return `<section class="help-section help-section--${attr(id)}">${html([head])}${inner}</section>\n`;
+    })
+    .join("");
 }
