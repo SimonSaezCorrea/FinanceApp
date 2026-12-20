@@ -92,9 +92,15 @@ function frontmatter(file: string, raw: string): { meta: Record<string, string>;
   const meta: Record<string, string> = {};
   for (const line of match[1]!.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const kv = /^([a-zA-Z]+):\s*(.*)$/.exec(line);
-    if (!kv) throw new HelpContentError(file, `unreadable frontmatter line "${line}"`);
-    meta[kv[1]!] = kv[2]!.trim().replace(/^"(.*)"$/, "$1");
+    // `key: value`, split at the first colon (no pattern that backtracks over the value).
+    const colon = line.indexOf(":");
+    const key = colon > 0 ? line.slice(0, colon) : "";
+    if (!/^[a-zA-Z]+$/.test(key))
+      throw new HelpContentError(file, `unreadable frontmatter line "${line}"`);
+    meta[key] = line
+      .slice(colon + 1)
+      .trim()
+      .replace(/^"(.*)"$/, "$1");
   }
   return { meta, rest: raw.slice(match[0].length) };
 }

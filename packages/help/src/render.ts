@@ -42,8 +42,8 @@ function picture(theme: "light" | "dark", sources: ShotSources, alt: string): st
   const { desktop, phone } = sources.size;
   return (
     `<picture class="help-shot__${theme}">` +
-    `<source media="${PHONE_MEDIA}" srcset="${attr(urls.phone)}" width="${phone.width}" height="${phone.height}">` +
-    `<img src="${attr(urls.desktop)}" width="${desktop.width}" height="${desktop.height}" alt="${attr(alt)}" loading="lazy" decoding="async">` +
+    `<source media="${PHONE_MEDIA}" srcset="${attr(urls.phone)}" width="${Number(phone.width)}" height="${Number(phone.height)}">` +
+    `<img src="${attr(urls.desktop)}" width="${Number(desktop.width)}" height="${Number(desktop.height)}" alt="${attr(alt)}" loading="lazy" decoding="async">` +
     `</picture>`
   );
 }

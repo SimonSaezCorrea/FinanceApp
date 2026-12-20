@@ -41,7 +41,7 @@ export function buildEnv(appRoot) {
 /** `'sha256-…'` for every distinct inline executable script in `html`. */
 export function inlineScriptHashes(html) {
   const hashes = new Set();
-  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
     const [, attrs, body] = match;
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const type = (/\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1] ?? "").toLowerCase();

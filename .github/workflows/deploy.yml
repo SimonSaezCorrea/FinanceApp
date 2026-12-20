@@ -204,7 +204,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+      # No `cache: pnpm`: a cache written by another workflow could poison what is published.
       - run: pnpm install --frozen-lockfile
       - name: Build the app
         run: pnpm exec turbo run build --filter=@finance/web
@@ -279,7 +279,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: pnpm
+      # No `cache: pnpm`: a cache written by another workflow could poison what is published.
       - run: pnpm install --frozen-lockfile
       - name: Build the public site
         run: pnpm exec turbo run build --filter=@finance/landing
