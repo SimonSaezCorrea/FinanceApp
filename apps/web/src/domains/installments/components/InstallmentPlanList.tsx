@@ -121,13 +121,13 @@ export function InstallmentPlanList({
                       })}
                     </span>
 
-                    {/* Tablet and up: the badge, the fraction and a short bar. */}
-                    <span className="hidden items-center gap-2 sm:flex">
+                    {/* Tablet and up: the badge, the fraction and a bar that takes the room the row leaves. */}
+                    <span className="hidden items-center gap-2 sm:flex sm:max-w-md">
                       <PlanStatusBadge status={plan.status} nextDueDate={plan.nextDueDate} />
                       <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                         {paidCount(plan)}/{plan.installmentCount}
                       </span>
-                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-track">
+                      <span className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-track">
                         <span
                           className="block h-full rounded-full bg-primary"
                           style={{ width: `${Math.round(progressRatio(plan) * 100)}%` }}
