@@ -1,4 +1,4 @@
-import { ChevronRight, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -7,7 +7,11 @@ import type { accounts } from "@finance/contracts";
 import { toast } from "sonner";
 
 import { cn } from "@finance/ui/src/shared/lib/cn";
-import { Button } from "@finance/ui/src/shared/ui/button";
+import {
+  IMPORT_PANES_MIN_WIDTH,
+  PANES_ROOMY_MIN_WIDTH,
+  useElementWidth,
+} from "../../../shared/lib/useElementWidth";
 import { PageHeader } from "../../../shared/ui/page-header";
 import { Skeleton, SkeletonScreen } from "../../../shared/ui/skeleton";
 import { EmptyState, ErrorState } from "../../../shared/ui/states";
@@ -17,6 +21,7 @@ import { useAccounts } from "../../accounts/hooks/useAccounts";
 import { useAllowedCurrencies } from "../../reference/hooks/useAllowedCurrencies";
 import { useCategories, useInstitutions } from "../../reference/hooks/useReference";
 import { AccountImportPanel, type AccountImportAction } from "../components/AccountImportPanel";
+import { ImportPane } from "../components/ImportPane";
 import { DownloadTemplateDialog, type TemplateContent } from "../components/DownloadTemplateDialog";
 import { ImportMovementsPanel } from "../components/ImportMovementsPanel";
 import { TemplateImportPanel } from "../components/TemplateImportPanel";
@@ -40,8 +45,13 @@ import { saveFile } from "../../../shared/lib/saveFile";
 export function ImportRoute() {
   const { t, i18n } = useTranslation();
   const query = useAccounts({ status: "active" });
+  const [measure, width] = useElementWidth();
+  const wide = width !== null && width >= IMPORT_PANES_MIN_WIDTH;
   const [target, setTarget] = useState<accounts.BankAccount | null>(null);
-  // Kept after closing so the panels' exit animation still has an account to render.
+  /** The row chosen in the list: an account id, or "all" for the whole spreadsheet. */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Narrow layouts: the choices open in a surface. Kept after closing for its exit animation.
+  const [choiceAccount, setChoiceAccount] = useState<accounts.BankAccount | null>(null);
   const [choiceOpen, setChoiceOpen] = useState(false);
   const [open, setOpen] = useState(false);
   /** The account the template download/upload is for; null = the whole template above the list. */
@@ -106,117 +116,137 @@ export function ImportRoute() {
     }
   }
 
-  function pick(account: accounts.BankAccount) {
-    setTarget(account);
+  const effectiveId = selectedId ?? list[0]?.id ?? "all";
+  const selected = list.find((a) => a.id === effectiveId) ?? null;
+  const ready = {
+    download: !query.data || !categories.data,
+    upload: !query.data,
+  };
+
+  /** A row of the list: the wide layout shows its actions beside it, the narrow one in a surface. */
+  function pick(id: string) {
+    setSelectedId(id);
+    if (wide) return;
+    setChoiceAccount(list.find((a) => a.id === id) ?? null);
     setChoiceOpen(true);
   }
 
-  /** One of the account panel's choices: each opens its own panel for that account. */
-  function act(action: AccountImportAction) {
-    if (!target) return;
+  /** One of the choices, for an account or (null) the whole spreadsheet. */
+  function act(action: AccountImportAction, account: accounts.BankAccount | null) {
     setChoiceOpen(false);
-    if (action === "statement") {
+    if (action === "statement" && account) {
+      setTarget(account);
       setOpen(true);
       return;
     }
-    setTemplateAccount(target);
+    setTemplateAccount(account);
     if (action === "download") setDownloadOpen(true);
     else setTemplateOpen(true);
   }
 
-  /** The whole template above the list: no account. */
-  function openWhole(which: "download" | "upload") {
-    setTemplateAccount(null);
-    if (which === "download") setDownloadOpen(true);
-    else setTemplateOpen(true);
-  }
+  const row = (id: string, inner: React.ReactNode, dashed = false) => (
+    <li key={id}>
+      <button
+        type="button"
+        onClick={() => pick(id)}
+        aria-current={wide && effectiveId === id ? "true" : undefined}
+        className={cn(
+          "flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          dashed && "border border-dashed",
+          wide && effectiveId === id
+            ? "bg-primary/10 shadow-[inset_3px_0_0_hsl(var(--primary))]"
+            : "hover:bg-muted/60",
+        )}
+      >
+        {inner}
+      </button>
+    </li>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={measure} className="flex flex-col gap-6">
       <PageHeader
         help="import"
         title={t("import.title")}
         description={t("import.pageDescription")}
       />
 
-      <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-chip text-muted-foreground">
-          <FileSpreadsheet className="h-5 w-5" aria-hidden />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-sm font-medium">{withBrand(t("import.template.cardTitle"))}</h2>
-          <p className="text-sm text-muted-foreground">{t("import.template.cardDescription")}</p>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!query.data || !categories.data}
-            onClick={() => openWhole("download")}
-          >
-            <Download className="h-4 w-4" aria-hidden />
-            {t("import.template.download")}
-          </Button>
-          <Button
-            variant="accent"
-            size="sm"
-            disabled={!query.data}
-            onClick={() => openWhole("upload")}
-          >
-            <Upload className="h-4 w-4" aria-hidden />
-            {t("import.template.upload")}
-          </Button>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">{t("import.pickAccount")}</h2>
-        {query.isLoading ? (
-          <AccountGridSkeleton label={t("app.loading")} />
-        ) : query.isError ? (
-          <ErrorState inline error={query.error} onRetry={() => void query.refetch()} />
-        ) : list.length === 0 ? (
-          <EmptyState title={t("accounts.empty")} />
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {list.map((account) => {
-              const Icon = ACCOUNT_ICON[account.type];
-              const isCredit = isCreditType(account.type);
-              return (
-                <li key={account.id}>
-                  <button
-                    type="button"
-                    onClick={() => pick(account)}
-                    className={cn(
-                      "group flex w-full items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition-colors",
-                      isCredit ? "hover:border-accent/60" : "hover:border-primary/40",
-                    )}
-                  >
+      <div
+        className={cn(
+          "grid gap-6",
+          wide &&
+            (width >= PANES_ROOMY_MIN_WIDTH
+              ? "grid-cols-[22rem_minmax(0,1fr)] items-start"
+              : "grid-cols-[17rem_minmax(0,1fr)] items-start gap-5"),
+        )}
+      >
+        <div className="flex flex-col gap-2">
+          <ul className="flex flex-col">
+            {row(
+              "all",
+              <>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-chip text-primary">
+                  <FileSpreadsheet className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-semibold">
+                    {t("import.pane.wholeTitle")}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {withBrand(t("import.pane.wholeHint"))}
+                  </span>
+                </span>
+              </>,
+              true,
+            )}
+          </ul>
+          <h2 className="px-3 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("import.yourAccounts")}
+          </h2>
+          {query.isLoading ? (
+            <AccountGridSkeleton label={t("app.loading")} />
+          ) : query.isError ? (
+            <ErrorState inline error={query.error} onRetry={() => void query.refetch()} />
+          ) : list.length === 0 ? (
+            <EmptyState title={t("accounts.empty")} />
+          ) : (
+            <ul className="flex flex-col">
+              {list.map((account) => {
+                const Icon = ACCOUNT_ICON[account.type];
+                const isCredit = isCreditType(account.type);
+                return row(
+                  account.id,
+                  <>
                     <span
                       className={cn(
-                        "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] bg-chip",
+                        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-chip",
                         isCredit ? "text-accent" : "text-muted-foreground",
                       )}
                     >
-                      <Icon className="h-[17px] w-[17px]" aria-hidden />
+                      <Icon className="h-5 w-5" aria-hidden />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{account.name}</span>
+                      <span className="truncate text-sm font-semibold">{account.name}</span>
                       <span className="truncate text-xs text-muted-foreground">
                         {accountMetaLine(account, typeLabel)}
                       </span>
                     </span>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                      aria-hidden
-                    />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                  </>,
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {wide ? (
+          <ImportPane
+            key={effectiveId}
+            account={selected}
+            onPick={(action) => act(action, selected)}
+            disabled={{ download: ready.download, upload: ready.upload }}
+          />
+        ) : null}
+      </div>
 
       <DownloadTemplateDialog
         open={downloadOpen}
@@ -227,21 +257,15 @@ export function ImportRoute() {
       />
       <TemplateImportPanel open={templateOpen} onOpenChange={setTemplateOpen} refs={refs} />
 
+      <AccountImportPanel
+        account={choiceAccount}
+        open={choiceOpen}
+        onOpenChange={setChoiceOpen}
+        onPick={(action) => act(action, choiceAccount)}
+        disabled={{ download: ready.download, upload: ready.upload }}
+      />
       {target ? (
-        <>
-          <AccountImportPanel
-            account={target}
-            open={choiceOpen}
-            onOpenChange={setChoiceOpen}
-            onPick={act}
-          />
-          <ImportMovementsPanel
-            key={target.id}
-            open={open}
-            onOpenChange={setOpen}
-            account={target}
-          />
-        </>
+        <ImportMovementsPanel key={target.id} open={open} onOpenChange={setOpen} account={target} />
       ) : null}
     </div>
   );
@@ -252,19 +276,14 @@ export function ImportRoute() {
 function AccountGridSkeleton({ label }: Readonly<{ label: string }>) {
   return (
     <SkeletonScreen label={label}>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="flex flex-col">
         {["w-32", "w-40", "w-28", "w-36", "w-24", "w-44"].map((w) => (
-          <li
-            key={w}
-            className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm"
-            aria-hidden
-          >
-            <Skeleton className="h-[34px] w-[34px] shrink-0 rounded-[9px]" />
+          <li key={w} className="flex items-center gap-3 p-3" aria-hidden>
+            <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Skeleton className={cn("h-3.5", w)} />
               <Skeleton className="h-3 w-3/4" />
             </span>
-            <Skeleton className="h-4 w-4 shrink-0 rounded-sm" />
           </li>
         ))}
       </ul>

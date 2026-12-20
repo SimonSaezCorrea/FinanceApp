@@ -94,3 +94,9 @@ export const SUPPORT_PANES_MIN_WIDTH = 760;
 export const HELP_PANES_MIN_WIDTH = 720;
 /** Cómo usar mifik: the "En esta página" rail sits beside the guide from this width. */
 export const HELP_RAIL_MIN_WIDTH = 1000;
+/** Importar: the accounts list sits beside the chosen account's actions from this width. */
+export const IMPORT_PANES_MIN_WIDTH = 640;
+/** Cuentas: the accounts list sits beside the chosen account (its card and movements) from this width. */
+export const ACCOUNTS_PANES_MIN_WIDTH = 640;
+/** From here the two-pane views show their full detail; below it (tablet) they trim it. */
+export const PANES_ROOMY_MIN_WIDTH = 1000;

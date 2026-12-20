@@ -1,17 +1,23 @@
 import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { formatMoney } from "@finance/money";
 
 import { ApproxAmount } from "../../exchange-rates/components/ApproxAmount";
 import { Button } from "@finance/ui/src/shared/ui/button";
+import {
+  ACCOUNTS_PANES_MIN_WIDTH,
+  PANES_ROOMY_MIN_WIDTH,
+  useElementWidth,
+} from "../../../shared/lib/useElementWidth";
 import { PageHeader } from "../../../shared/ui/page-header";
 import { Segmented } from "../../../shared/ui/segmented";
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { EmptyState, ErrorState } from "../../../shared/ui/states";
-import { AccountCard } from "../components/AccountCard";
+import { AccountListRow } from "../components/AccountListRow";
+import { AccountPane } from "../components/AccountPane";
 import { AccountCreateModal } from "../components/AccountCreateModal";
 import { FirstStepsCard } from "../components/FirstStepsCard";
 import { useFirstSteps } from "../hooks/useFirstSteps";
@@ -30,6 +36,12 @@ export function AccountsRoute() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const primaryCurrency = user?.preferredCurrency ?? "CLP";
+  // Wide: the list sits beside the chosen account (its cards and movements). Narrower: the same
+  // rows, and tapping one goes straight to the account's detail.
+  const [measure, width] = useElementWidth();
+  const wide = width !== null && width >= ACCOUNTS_PANES_MIN_WIDTH;
+  const roomy = width !== null && width >= PANES_ROOMY_MIN_WIDTH;
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [groupBy, setGroupBy] = useState<GroupBy>("currency");
   // Arriving from the guide (`/accounts?nueva=1`) opens the form; the parameter is then dropped
@@ -58,6 +70,18 @@ export function AccountsRoute() {
   // cuentas") right next to "se nos cortó la conexión". Treat it as empty
   // whenever the CURRENT state is an error, stale cache or not.
   const list = useMemo(() => (isError ? [] : (data ?? [])), [data, isError]);
+
+  const selectedId = searchParams.get("cuenta");
+  const selected = list.find((a) => a.id === selectedId) ?? list[0] ?? null;
+  const select = (id: string) =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set("cuenta", id);
+        return next;
+      },
+      { replace: true },
+    );
 
   const subtitle = useMemo(() => {
     const currencies = new Set(list.map((a) => a.currency)).size;
@@ -109,7 +133,7 @@ export function AccountsRoute() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div ref={measure} className="flex flex-col gap-5">
       <PageHeader
         help="accounts"
         title={t("accounts.title")}
@@ -171,38 +195,69 @@ export function AccountsRoute() {
           ) : list.length === 0 ? (
             <EmptyState title={t("accounts.empty")} />
           ) : (
-            groups.map((group) => {
-              const total = groupTotal(group.totals);
-              return (
-                <section key={group.key} className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-xs sm:text-[11px] font-semibold uppercase tracking-[0.09em] text-dim">
-                      {group.title}
-                      <span className="ml-2 font-normal normal-case tracking-normal">
-                        {t("accounts.groupBy.count", { count: group.accounts.length })}
-                      </span>
-                    </h2>
-                    <span className="h-px flex-1 bg-border" />
-                    {/* A multi-currency group lists one total per currency (no summing across). */}
-                    <span className="text-[12.5px] font-semibold tabular-nums">
-                      {total.native}
-                      {total.single ? (
-                        <ApproxAmount
-                          amount={total.single.total}
-                          currency={total.single.currency}
-                          className="ml-1.5 font-normal text-dim"
-                        />
-                      ) : null}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-3.5">
-                    {group.accounts.map((acc) => (
-                      <AccountCard key={acc.id} account={acc} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })
+            <div
+              className={
+                wide
+                  ? roomy
+                    ? "grid grid-cols-[24rem_minmax(0,1fr)] items-start gap-8"
+                    : "grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-5"
+                  : "contents"
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-5">
+                {groups.map((group) => {
+                  const total = groupTotal(group.totals);
+                  return (
+                    <section key={group.key} className="flex flex-col gap-3">
+                      <div className="flex items-center gap-3">
+                        <h2 className="text-xs sm:text-[11px] font-semibold uppercase tracking-[0.09em] text-dim">
+                          {group.title}
+                          <span className="ml-2 font-normal normal-case tracking-normal">
+                            {t("accounts.groupBy.count", { count: group.accounts.length })}
+                          </span>
+                        </h2>
+                        <span className="h-px flex-1 bg-border" />
+                        {/* A multi-currency group lists one total per currency (no summing across). */}
+                        <span className="text-[12.5px] font-semibold tabular-nums">
+                          {total.native}
+                          {total.single ? (
+                            <ApproxAmount
+                              amount={total.single.total}
+                              currency={total.single.currency}
+                              className="ml-1.5 font-normal text-dim"
+                            />
+                          ) : null}
+                        </span>
+                      </div>
+                      <div className="flex flex-col">
+                        {group.accounts.map((acc) => (
+                          <AccountListRow
+                            key={acc.id}
+                            account={acc}
+                            compact={wide && !roomy}
+                            selected={wide && selected?.id === acc.id}
+                            onSelect={() => {
+                              if (wide) select(acc.id);
+                              else navigate(`/accounts/${acc.id}`);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+              {wide && selected ? (
+                <div className="sticky top-0">
+                  <AccountPane
+                    key={selected.id}
+                    account={selected}
+                    holder={user?.name ?? undefined}
+                    compact={wide && !roomy}
+                  />
+                </div>
+              ) : null}
+            </div>
           )}
         </>
       )}

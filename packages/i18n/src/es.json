@@ -222,6 +222,15 @@
     "newSubtitle": "Registra una cuenta bancaria, tarjeta o efectivo",
     "currentBalance": "Saldo actual",
     "summary": "{{accounts}} cuentas · {{currencies}} monedas",
+    "pane": {
+      "open": "Abrir cuenta",
+      "import": "Importar",
+      "recent": "Últimos movimientos",
+      "none": "Sin movimientos todavía",
+      "all": "Ver todos",
+      "series": "Saldo, últimos 30 días",
+      "cards": "Tarjetas"
+    },
     "type": {
       "CHECKING": "Corriente",
       "SIGHT": "Vista",
@@ -1702,6 +1711,25 @@
     "title": "Importar",
     "pageDescription": "Carga movimientos desde la cartola que exportas de tu banco, en Excel (.xlsx) o CSV.",
     "pickAccount": "¿A qué cuenta los importas?",
+    "yourAccounts": "Tus cuentas",
+    "pane": {
+      "wholeTitle": "Todas las cuentas",
+      "wholeHint": "Planilla completa mifik",
+      "wholeDescription": "Para llevar todo tu Excel de una vez: movimientos, traspasos, deudas, cuotas, gastos fijos y metas.",
+      "common": "Lo más común",
+      "lastMovement": "Último movimiento: {{date}}",
+      "noMovements": "Sin movimientos todavía",
+      "movements_one": "{{count}} movimiento",
+      "movements_other": "{{count}} movimientos",
+      "choose": "Elegir archivo",
+      "get": "Descargar",
+      "send": "Subir",
+      "steps": [
+        { "title": "Descarga la plantilla", "hint": "Viene con tus cuentas y categorías." },
+        { "title": "Copia tus datos", "hint": "Cada hoja dice qué es cada fila." },
+        { "title": "Súbela", "hint": "Revisas el resumen antes de guardar." }
+      ]
+    },
     "panelTitle": "Importar movimientos",
     "panelDescription": "Desde la cartola que exportas de tu banco, en Excel (.xlsx) o CSV.",
     "changeFile": "Cambiar archivo",

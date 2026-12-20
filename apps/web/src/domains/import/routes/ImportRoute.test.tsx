@@ -61,21 +61,21 @@ describe("ImportRoute", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   });
 
-  it("offers the fik template next to the statement importer's account list", async () => {
+  it("lists the whole spreadsheet first, then the accounts to import into", async () => {
     renderRoute();
-    // "fik" goes in italics (its own <i>): the heading's accessible name joins the text back.
-    expect(screen.getByRole("heading", { name: "Plantilla mifik" })).toBeTruthy();
-    // The statement importer still lists the accounts to import into.
+    expect(screen.getByRole("button", { name: /Todas las cuentas/ })).toBeTruthy();
     expect(await screen.findByText("BCI")).toBeTruthy();
   });
 
   it("downloads a template built with the user's active accounts, cards and categories", async () => {
     renderRoute();
-    const button = await screen.findByRole("button", { name: "Descargar plantilla" });
+    fireEvent.click(screen.getByRole("button", { name: /Todas las cuentas/ }));
+    const choices = await screen.findByRole("dialog", { name: "Todas las cuentas" });
+    const button = within(choices).getByRole("button", { name: /Descargar plantilla/ });
     await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
     fireEvent.click(button);
     // Empty is the default choice.
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: "Descargar plantilla" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Descargar" }));
     await waitFor(() => expect(buildTemplate).toHaveBeenCalled());
     const [{ refs, locale, existing }] = vi.mocked(buildTemplate).mock.calls[0]!;

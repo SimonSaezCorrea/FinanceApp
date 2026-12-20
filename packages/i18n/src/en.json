@@ -222,6 +222,15 @@
     "newSubtitle": "Register a bank account, card, or cash",
     "currentBalance": "Current balance",
     "summary": "{{accounts}} accounts · {{currencies}} currencies",
+    "pane": {
+      "open": "Open account",
+      "import": "Import",
+      "recent": "Recent movements",
+      "none": "No movements yet",
+      "all": "See all",
+      "series": "Balance, last 30 days",
+      "cards": "Cards"
+    },
     "type": {
       "CHECKING": "Checking",
       "SIGHT": "Sight",
@@ -1702,6 +1711,25 @@
     "title": "Import",
     "pageDescription": "Load movements from the statement your bank exports, as Excel (.xlsx) or CSV.",
     "pickAccount": "Which account are you importing into?",
+    "yourAccounts": "Your accounts",
+    "pane": {
+      "wholeTitle": "All accounts",
+      "wholeHint": "Full mifik spreadsheet",
+      "wholeDescription": "To bring your whole Excel in one go: movements, transfers, debts, instalments, fixed expenses and goals.",
+      "common": "Most common",
+      "lastMovement": "Last movement: {{date}}",
+      "noMovements": "No movements yet",
+      "movements_one": "{{count}} movement",
+      "movements_other": "{{count}} movements",
+      "choose": "Choose file",
+      "get": "Download",
+      "send": "Upload",
+      "steps": [
+        { "title": "Download the template", "hint": "It comes with your accounts and categories." },
+        { "title": "Copy your data", "hint": "Each sheet says what each row is." },
+        { "title": "Upload it", "hint": "You review the summary before saving." }
+      ]
+    },
     "panelTitle": "Import movements",
     "panelDescription": "From the statement you export from your bank, as Excel (.xlsx) or CSV.",
     "changeFile": "Change file",
