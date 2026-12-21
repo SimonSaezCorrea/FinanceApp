@@ -29,11 +29,11 @@
     "@radix-ui/react-dialog": "^1.1.16",
     "astro": "7.5.1",
     "cookie": "^2.0.1",
-    "i18next": "^26.4.2",
+    "i18next": "^27.2.15",
     "lucide-react": "^1.49.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.0.15"
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
