@@ -20,6 +20,6 @@
     "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   }
 }
