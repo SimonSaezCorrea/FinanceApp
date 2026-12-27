@@ -12,11 +12,11 @@ Cloudflare ─── mifik.cl ─────► Cloudflare Pages (landing, apps
    │       └── app.mifik.cl ─► Cloudflare Pages (app, apps/web)
    │ HTTPS · certificado de origen · Authenticated Origin Pulls
    ▼ api.mifik.cl
-EC2 t4g.small, AWS Ohio (us-east-2)
+EC2 t4g.small, AWS Chile (sa-west-1)
    Docker: Caddy (TLS) → API NestJS
    │ red privada de AWS, TLS
    ▼
-RDS PostgreSQL 16 db.t4g.micro (us-east-2): 5432 solo para el servidor y las IP admitidas
+RDS PostgreSQL 16 db.t4g.micro (sa-west-1): 5432 solo para el servidor y las IP admitidas
 ```
 
 - **Solo Cloudflare llega al servidor:** el security group abre el puerto 443 solo a las IP de
@@ -24,15 +24,14 @@ RDS PostgreSQL 16 db.t4g.micro (us-east-2): 5432 solo para el servidor y las IP 
   se entra con AWS Systems Manager (Session Manager).
 - **Sin load balancer ni NAT Gateway** (cada uno sumaría ~US$16–32/mes).
 - **ARM (Graviton):** ~20% más barato; GitHub Actions construye la imagen para `linux/arm64`.
-- **Costo (precios de AWS, 2026-10-11, 730 h/mes):** EC2 US$12,3 + disco 20 GB US$1,6 + IP pública
-  US$3,7 + RDS US$11,7 + disco RDS 20 GB US$2,3 ≈ **US$32/mes**. Todo se cobra por hora de existencia,
-  no por uso.
-- **Por qué Ohio y no São Paulo (2026-10-11):** São Paulo costaba ≈ US$55/mes con el mismo diseño
-  (EC2 US$0,0268/h y RDS US$0,034/h contra US$0,0168 y US$0,016). Medido desde Chile, Ohio suma
-  ~100 ms por llamada (~170 ms contra ~66 ms); Virginia cuesta lo mismo con ~10 ms menos, pero es la
-  región con más caídas grandes. México no conviene (mismo precio, más latencia). AWS aún no abre
-  Santiago. Mudarse después: réplica de RDS entre regiones + promover, servidor recreado con estos
-  scripts, IP nueva en Cloudflare.
+- **Costo (precios de AWS, 2026-12-27, 730 h/mes, sin impuestos):** EC2 US$13,5 + disco 20 GB US$1,8 + IP
+  pública US$4,0 + RDS US$12,8 + disco RDS 20 GB US$2,5 ≈ **US$35/mes**. Todo se cobra por hora de
+  existencia, no por uso. Salida a internet: 100 GB al mes gratis, después US$0,15/GB.
+- **Región Chile desde el 2026-12-27.** Se empezó en Ohio (2026-10-11) porque AWS no tenía Chile y São
+  Paulo costaba ≈ US$55; Chile cuesta ≈ 10 % más que Ohio. Cómo se hizo la mudanza y qué falta apagar en
+  Ohio: `docs/MIGRACION_CHILE.md`. **Latencia real:** el servidor está a ~14 ms de Santiago, pero la API
+  pasa por Cloudflare, y una conexión chilena puede entrar por su nodo de Buenos Aires (~150 ms, medido
+  el 2026-12-27): una llamada tarda ~180 ms.
 
 ## 1. Cuenta de AWS
 
@@ -42,7 +41,8 @@ RDS PostgreSQL 16 db.t4g.micro (us-east-2): 5432 solo para el servidor y las IP 
    queda solo para facturación.
 4. **Alerta de presupuesto:** _Billing → Budgets_ → US$45/mes, aviso al 80% y al 100% (y al 100%
    proyectado). Es una alarma, no un tope: AWS sigue cobrando.
-5. Región arriba a la derecha: **US East (Ohio) `us-east-2`**. Todo va ahí.
+5. Región arriba a la derecha: **South America (Chile) `sa-west-1`**. Todo va ahí. Es una región
+   _opt-in_: se activa una vez en _Account → AWS Regions_ (o `aws account enable-region`) y tarda minutos.
 
 ## 2. Red y firewalls (VPC por defecto)
 
@@ -77,7 +77,7 @@ fik-db --backup-retention-period 7 --apply-immediately`, requiere el plan pagado
   gratuito lo limita a 1). Cifrado: **activado**. **Deletion protection: activado**. PostgreSQL
   16.15.
 
-Al terminar, copiar el **endpoint** (`fik-db.xxxx.us-east-2.rds.amazonaws.com`).
+Al terminar, copiar el **endpoint** (`fik-db.xxxx.sa-west-1.rds.amazonaws.com`).
 
 **Usuarios de la base** (2026-10-11, `deploy/aws/db-roles.sql`, correrlo una vez como `fik_admin`
 con las contraseñas de Parameter Store; volver a correrlo es seguro):
@@ -215,7 +215,7 @@ Con Session Manager (o `aws ssm send-command`), crear en `/opt/fik`:
 | `vector.yaml`           | `deploy/vector.yaml`        | plantilla del recolector de logs    |
 
 **`api.env` no se escribe a mano.** Las variables del API viven en **Parameter Store**
-(Systems Manager → Parameter Store → Ohio, gratis): **cada parámetro `/fik/prod/<NOMBRE>` es una
+(Systems Manager → Parameter Store → Chile, gratis): **cada parámetro `/fik/prod/<NOMBRE>` es una
 variable del API con ese nombre**: _SecureString_ para secretos, _String_ para el resto.
 `render-api-env.sh` las lee todas y escribe `/opt/fik/api.env` (chmod 600); `deploy.sh` lo corre
 antes de cada despliegue, así que **agregar o cambiar una variable = crear o editar el parámetro y
@@ -262,17 +262,17 @@ _Actions → Deploy → Run workflow_ con `changed` / `all` / `api` / `web` / `l
    environment). Opcional: _Required reviewers_, para aprobar cada despliegue a mano.
 2. _Settings → Secrets and variables → Actions_:
    - Variables: `AWS_DEPLOY_ROLE_ARN` (ARN de `fik-github-deploy`), `AWS_API_INSTANCE_ID` (`i-...`),
-     `CLOUDFLARE_ACCOUNT_ID`.
+     `AWS_REGION` (`sa-west-1`), `CLOUDFLARE_ACCOUNT_ID`.
    - Secret: `CLOUDFLARE_API_TOKEN`, un token de cuenta con **Cloudflare Pages · Edit** y nada más.
 3. La primera imagen del API tarda ~15 min (emulación ARM); después usa caché.
 4. **Documento SSM propio** (recomendado, 2026-11-12): con `AWS-RunShellScript` el rol de GitHub
    puede correr _cualquier_ comando como root en el servidor. `deploy/aws/fik-deploy-document.json`
    solo ejecuta `/opt/fik/deploy.sh <tag>`, y el tag debe tener 12 caracteres hex. En este orden,
    para no cortar ningún despliegue:
-   1. Crear el documento (Ohio):
-      `aws ssm create-document --name fik-deploy --document-type Command --document-format JSON --content file://deploy/aws/fik-deploy-document.json --region us-east-2`
+   1. Crear el documento (Chile):
+      `aws ssm create-document --name fik-deploy --document-type Command --document-format JSON --content file://deploy/aws/fik-deploy-document.json --region sa-west-1`
    2. En el rol `fik-github-deploy`, permitir `ssm:SendCommand` también sobre
-      `arn:aws:ssm:us-east-2:<cuenta>:document/fik-deploy` (dejando por ahora `AWS-RunShellScript`).
+      `arn:aws:ssm:sa-west-1:<cuenta>:document/fik-deploy` (dejando por ahora `AWS-RunShellScript`).
    3. Crear la variable de Actions **`AWS_DEPLOY_DOCUMENT`** = `fik-deploy`. Desde ahí el workflow
       usa el documento.
    4. Después de un despliegue que funcione, quitar `AWS-RunShellScript` de la política. Queda como
@@ -344,7 +344,9 @@ línea JSON por mensaje (`main.ts`), así que `level`, `context` y `message` lle
 
 Seis alarmas (2026-11-04, nivel gratuito: hasta 10) avisan por correo con el tema SNS **`fik-alarms`**
 (suscripción de `mifik.general@gmail.com`, confirmada desde el correo). Cada una avisa también cuando
-vuelve a OK.
+vuelve a OK. **SNS en la región Chile no admite correo** (2026-12-27), así que las alarmas de Chile viajan por
+EventBridge: regla `fik-alarms-forward` (Chile, rol `fik-alarms-forward`) → bus de Ohio → regla
+`fik-alarms-chile` → el tema `fik-alarms` de **Ohio**, que envía el correo. No borrar esas piezas.
 
 | Alarma                   | Condición                                               | Acción además del aviso |
 | ------------------------ | ------------------------------------------------------- | ----------------------- |
@@ -363,15 +365,15 @@ Lo normal hoy (2026-11-04): ~200 MB de memoria libre, CPU ~4 %, 288 créditos, 1
 
 | Qué                              | Dónde                                                                                                |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Estado de la base (CPU, espacio) | AWS → RDS → Ohio → `fik-db`                                                                          |
+| Estado de la base (CPU, espacio) | AWS → RDS → Chile → `fik-db`                                                                         |
 | Datos de la base                 | DBeaver/psql desde un PC (sección siguiente)                                                         |
-| Variables del API                | AWS → Systems Manager → Parameter Store → Ohio → `/fik/prod/*`                                       |
+| Variables del API                | AWS → Systems Manager → Parameter Store → Chile → `/fik/prod/*`                                      |
 | `api.env` en uso                 | EC2 → `fik-api` → Connect → Session Manager → `sudo cat /opt/fik/api.env` (se genera, no se edita)   |
 | Despliegues (API, app, landing)  | GitHub → Actions → Deploy                                                                            |
 | Versiones publicadas de Pages    | Cloudflare → Workers & Pages → `fik-landing` / `fik-app` → Deployments                               |
 | Logs del API                     | Better Stack → Telemetry → la fuente de fik; en el servidor, Session Manager → Mantenimiento (Logs)  |
 | Costos                           | AWS → Billing → Bills (y el presupuesto `fik-monthly`, US$45, que avisa a `mifik.general@gmail.com`) |
-| Alarmas (servidor y base)        | AWS → CloudWatch → Ohio → Alarms (`fik-*`); avisan por SNS `fik-alarms` a `mifik.general@gmail.com`  |
+| Alarmas (servidor y base)        | AWS → CloudWatch → Chile → Alarms (`fik-*`); avisan a `mifik.general@gmail.com` vía SNS de Ohio      |
 
 ## Ver la base desde un PC
 
@@ -384,7 +386,7 @@ Amazon.SessionManagerPlugin`, luego abrir una terminal nueva) y tener el AWS CLI
 2. Abrir el túnel y dejar la terminal abierta mientras se usa (Ctrl+C lo cierra):
    `AWS_PROFILE=fik bash deploy/aws/db-tunnel.sh` → `localhost:15432` llega a la base (15432 para no
    chocar con el Postgres local de desarrollo en 5432; otro puerto: `db-tunnel.sh 25432`).
-3. Certificado de la región: `https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem`.
+3. Certificado de la región: `https://truststore.pki.rds.amazonaws.com/sa-west-1/sa-west-1-bundle.pem`.
 4. DBeaver → PostgreSQL: host `localhost`, puerto `15432`, base `fik`, usuario **`fik_readonly`**
    (contraseña: Parameter Store `/fik/admin/DATABASE_READONLY_PASSWORD`). Pestaña **SSL**: _Use SSL_,
    _Root certificate_ = el archivo del paso 3, _SSL mode_ = **`verify-ca`** (el certificado nombra el
@@ -439,9 +441,8 @@ certificate chain`, 2026-10-11), por eso `bootstrap-ec2.sh` extrae la raíz de l
   contraseña para pasar por Resend, dejando su token en un tercero (las páginas de la landing borran el
   token y usan `no-referrer` justamente para que no salga). _TLS_: **Enforced**. _Enable Receiving_
   apagado: el correo entrante de `@mifik.cl` lo recibe Cloudflare Email Routing (MX).
-- **Ley 21.719:** los datos quedan en Estados Unidos: antes de tener usuarios reales, aceptar con AWS el
+- **Ley 21.719:** los datos se guardan en Chile desde el 2026-12-27, pero AWS es una empresa de EE. UU.: antes de tener usuarios reales, aceptar con AWS el
   mecanismo de transferencia (cláusulas contractuales modelo) y declararlo en la política de
   privacidad (`.compliance/docs/21719-anexo-transferencias.md`). Lo mismo con Resend.
-- **Región Santiago (o volver a São Paulo):** cuando AWS la abra, mover la base con una réplica
-  entre regiones y promoverla (minutos de corte), recrear el servidor con estos scripts y cambiar la
-  IP de `api` en Cloudflare.
+- **Mudarse de región:** seguir `docs/MIGRACION_CHILE.md` (réplica entre regiones, ensayo, promover, IP de
+  `api` en Cloudflare): el corte de 2026-12-27 duró ~5 minutos.

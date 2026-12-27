@@ -2,22 +2,24 @@
 
 > Mecanismo: **Cláusulas Contractuales Modelo** aprobadas por el Ministerio de Economía (Resolución RAEX202503748, Diario Oficial 19-12-2025). Texto oficial en `sources/clausulas-modelo-transferencia-economia.pdf` (dentro de la skill `compliance-cl`).
 >
-> Actualizado el 2026-10-11 con la infraestructura real de producción (`docs/DEPLOY.md`).
+> Actualizado el 2026-12-27: el API y la base de datos se mudaron de AWS Ohio a **AWS Chile** (`docs/DEPLOY.md`).
 
 - **Exportador de datos (todas las transferencias):** fik (antes "FinanceApp"), proyecto operado por Simón Sáez como persona natural, RUT 20.640.480-9, Chile.
 - **Resumen:** cinco encargados extranjeros activos (el quinto, Google, solo para el buzón de contacto). AWS y Cloudflare reciben **todos** los datos de la app (AWS los guarda; Cloudflare los ve en tránsito); Resend recibe correos y contenido de los avisos; IPinfo recibe solo IPs.
 
-| Encargado  | País donde se tratan          | Qué datos                               | Garantía hoy (DPA leído el 2026-10-11)               | Mecanismo chileno |
-| ---------- | ----------------------------- | --------------------------------------- | ---------------------------------------------------- | ----------------- |
-| AWS        | EE.UU. (Ohio, `us-east-2`)    | todos los datos de la cuenta, cifrados  | DPA de AWS: obligaciones de encargado (automático)   | ⚠️ no incorporado |
-| Cloudflare | red global (empresa EE.UU.)   | todo el tráfico, descifrado en su borde | DPA v6.4: se somete a la ley del país de origen      | ⚠️ no incorporado |
-| Resend     | EE.UU. y Brasil (`sa-east-1`) | correo, contenido de avisos, aperturas  | DPA con lista cerrada de leyes (el más débil)        | ⚠️ no incorporado |
-| IPinfo     | EE.UU.                        | IP de cada inicio de sesión             | DPA de autoservicio: toda ley aplicable, incluye IPs | ⚠️ no incorporado |
+| Encargado  | País donde se tratan                | Qué datos                               | Garantía hoy (DPA leído el 2026-10-11)               | Mecanismo chileno |
+| ---------- | ----------------------------------- | --------------------------------------- | ---------------------------------------------------- | ----------------- |
+| AWS        | Chile (`sa-west-1`), empresa EE.UU. | todos los datos de la cuenta, cifrados  | DPA de AWS: obligaciones de encargado (automático)   | ⚠️ no incorporado |
+| Cloudflare | red global (empresa EE.UU.)         | todo el tráfico, descifrado en su borde | DPA v6.4: se somete a la ley del país de origen      | ⚠️ no incorporado |
+| Resend     | EE.UU. y Brasil (`sa-east-1`)       | correo, contenido de avisos, aperturas  | DPA con lista cerrada de leyes (el más débil)        | ⚠️ no incorporado |
+| IPinfo     | EE.UU.                              | IP de cada inicio de sesión             | DPA de autoservicio: toda ley aplicable, incluye IPs | ⚠️ no incorporado |
 
 ## 1. Amazon Web Services (alojamiento del API y la base de datos)
 
 - **Importador de datos:** Amazon Web Services, Inc. (EE.UU.), encargado del tratamiento.
-- **Dónde:** región **US East (Ohio) `us-east-2`**, Estados Unidos. Se eligió en vez de São Paulo por costo (≈ US$32 contra ≈ US$55 al mes, ver `docs/DEPLOY.md`); para la ley ambas son transferencia internacional.
+- **Dónde:** desde el 2026-12-27, región **South America (Chile) `sa-west-1`**. Antes (2026-10-11 → 2026-12-27), US East (Ohio) `us-east-2`.
+- **⚠️ Copia residual en Ohio:** la base antigua y el snapshot `fik-db-antes-de-chile-20261227` siguen en `us-east-2`, cifrados y sin uso, hasta completar la fase 5 de `docs/MIGRACION_CHILE.md`. Mientras existan, sigue habiendo datos guardados en Estados Unidos. Por Ohio pasan también los avisos de las alarmas (nombre de la alarma y su estado, sin datos personales).
+- **⚠️ Por revisar (legal):** los datos se guardan en Chile, pero el encargado es una empresa de Estados Unidos. Si eso sigue contando como transferencia internacional no está resuelto; por prudencia se mantiene esta sección y sus garantías.
 - **Servicios:** EC2 (el API), RDS PostgreSQL 16 (la base de datos), ECR (imágenes del API), Systems Manager / Parameter Store (configuración y secretos).
 - **Datos transferidos:** **todos** los datos que el titular ingresa a fik: identificación (nombre, RUT, correo, fecha de nacimiento, teléfono y dirección si los completa), datos financieros (cuentas, tarjetas, movimientos, deudas, cuotas, ahorros: **dato sensible**, situación socioeconómica, Art. 2 letra g), sesiones (IP, dispositivo, país aproximado), consentimientos y autorizaciones de tutor.
 - **Finalidad:** prestar el servicio (guardar y procesar los datos de la cuenta).
@@ -33,7 +35,7 @@
   - mantener las medidas de seguridad del Anexo 1 (control de acceso, pruebas de penetración, gestión de incidentes, destrucción segura de discos) (§5);
   - avisar con 30 días antes de sumar un subencargado, imponerle las mismas obligaciones y responder por él (§6);
   - notificar una brecha de seguridad sin demora indebida y ayudar a notificarla (§9);
-  - no sacar los datos de la región elegida (Ohio) salvo lo necesario para el servicio o por orden legal (§12.1);
+  - no sacar los datos de la región elegida (Chile) salvo lo necesario para el servicio o por orden legal (§12.1);
   - devolver o borrar los datos al terminar, con 90 días de plazo (§14).
 - **Lo que NO cubre:** las Cláusulas Contractuales Tipo europeas incorporadas al DPA **solo se aplican a datos sujetos al RGPD que salen del Espacio Económico Europeo** (DPA §12.2; Service Terms §1.14.3). Los datos de fik no lo están, así que esas cláusulas no son la garantía de esta transferencia.
 - **⚠️ Mecanismo chileno pendiente:** las cláusulas modelo chilenas (Resolución RAEX202503748) no están incorporadas. Con un proveedor como AWS no se negocian contratos individuales: el DPA es lo disponible. Ver "Cómo se aborda sin abogado" al final.
@@ -103,7 +105,7 @@
 
 **Hoy inerte** (sin `S3_BUCKET` configurado, la función de adjuntos está deshabilitada: `503 ATTACHMENTS_UNAVAILABLE`). Si en el futuro se activa:
 
-- Con **AWS S3 en `us-east-2`** (lo natural, junto al resto): se suma a la transferencia de la sección 1, con el mismo mecanismo; agregar S3 a la lista de servicios.
+- Con **AWS S3 en `sa-west-1`** (Chile; lo natural, junto al resto): se suma a la transferencia de la sección 1, con el mismo mecanismo; agregar S3 a la lista de servicios.
 - Con un proveedor con datacenter **en Chile**: evaluar si deja de ser transferencia internacional.
 
 ## Compromisos del importador (aplican a cualquier proveedor extranjero que se use)

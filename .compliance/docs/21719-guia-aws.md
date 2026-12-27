@@ -3,12 +3,13 @@
 > Paso a paso para dejar documentado que la transferencia internacional de datos personales a
 > Amazon Web Services (AWS) tiene garantías contractuales (Ley 21.719). Orientación práctica, **no
 > asesoría legal**: antes de tener usuarios reales, que la revise un abogado.
-> Última revisión: 2026-10-11.
+> Última revisión: 2026-12-27 (mudanza a la región Chile).
 
 ## Por qué hace falta
 
-Los datos de los usuarios de fik salen de Chile: el API y la base de datos corren en **AWS, región
-US East (Ohio) `us-east-2`, Estados Unidos**. La Ley 21.719 permite transferir datos a un país sin
+Desde el 2026-12-27 el API y la base de datos corren en **AWS, región South America (Chile)
+`sa-west-1`**; antes, en Ohio. AWS sigue siendo una empresa de Estados Unidos, así que estas garantías
+se mantienen mientras no se resuelva si aún hay transferencia internacional. La Ley 21.719 permite transferir datos a un país sin
 nivel adecuado de protección si hay **garantías apropiadas**, típicamente cláusulas contractuales.
 
 Lo que tiene AWS:
@@ -65,7 +66,7 @@ Completa en `21719-anexo-transferencias.md` (sección AWS):
 | Dato          | Valor                                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Proveedor     | Amazon Web Services, Inc. (encargado)                                                                                                                        |
-| País / región | Estados Unidos, US East (Ohio) `us-east-2`                                                                                                                   |
+| País / región | Chile, South America (Chile) `sa-west-1`, empresa de EE. UU.                                                                                                 |
 | Servicios     | EC2 (API), RDS PostgreSQL (base de datos), ECR (imágenes), Systems Manager / Parameter Store (configuración y secretos)                                      |
 | Datos         | Todos los datos de la cuenta del usuario: identificación (RUT, nombre, correo), datos financieros (cuentas, movimientos, deudas), sesiones (IP, dispositivo) |
 | Garantía      | AWS GDPR DPA + SCC, incorporados a los Service Terms (Pasos 1 y 2)                                                                                           |

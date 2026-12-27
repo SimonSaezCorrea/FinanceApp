@@ -1,4 +1,4 @@
-**Last updated:** November 20, 2026
+**Last updated:** December 27, 2026
 
 _This is a translation for convenience. The [Spanish version](/es/privacy-policy/) is the one that legally applies._
 
@@ -42,11 +42,11 @@ If a company is incorporated later, this policy will be updated with its legal n
 
 ## 4. Who we share your data with
 
-To work, _mifik_ uses providers that process your data **on our behalf**: they may only use it to provide their service to us, never for their own purposes. **All of them are outside Chile**, so using _mifik_ means your data is transferred abroad:
+To work, _mifik_ uses providers that process your data **on our behalf**: they may only use it to provide their service to us, never for their own purposes. Your data is **stored in Chile**, on servers of Amazon Web Services, a United States company. The other providers process it **outside Chile**, so using _mifik_ means some of your data is transferred abroad:
 
 | Provider                      | What for                                                            | Where                                  | Which data                                                                                                                                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Amazon Web Services (AWS)** | Hosting the application and the database                            | United States (Ohio)                   | All your account data, financial data included, stored encrypted                                                                                                                                           |
+| **Amazon Web Services (AWS)** | Hosting the application and the database                            | Chile (United States company)          | All your account data, financial data included, stored encrypted                                                                                                                                           |
 | **Cloudflare**                | Serving the site and the app, and protecting the link to our server | Global network (United States company) | Your IP and browser, and what you send to and receive from the app in transit: it is encrypted, but Cloudflare decrypts it in its network to pass it on                                                    |
 | **Resend**                    | Sending your account emails and telling us about your messages      | United States and Brazil               | Your email address, the content of those emails (never financial data) and whether you opened them; and, for each message you write to us from the app, your name, your confirmed email and what you wrote |
 | **IPinfo**                    | Showing you the approximate country of each sign-in                 | United States                          | The IP of each sign-in                                                                                                                                                                                     |

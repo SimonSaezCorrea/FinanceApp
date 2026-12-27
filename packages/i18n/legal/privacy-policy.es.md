@@ -1,4 +1,4 @@
-**Última actualización:** 20 de noviembre de 2026
+**Última actualización:** 27 de diciembre de 2026
 
 Esta política explica qué datos personales trata _mifik_, para qué, con quién los comparte, cuánto tiempo los guarda y cómo ejerces tus derechos, conforme a la Ley 19.628 y la Ley 21.719 sobre protección de datos personales.
 
@@ -40,11 +40,11 @@ Si más adelante se constituye una sociedad, esta política se actualizará con 
 
 ## 4. Con quién compartimos tus datos
 
-Para funcionar, _mifik_ usa proveedores que tratan tus datos **por encargo nuestro**: solo pueden usarlos para prestarnos su servicio, nunca para fines propios. **Todos están fuera de Chile**, así que usar _mifik_ implica transferir tus datos al extranjero:
+Para funcionar, _mifik_ usa proveedores que tratan tus datos **por encargo nuestro**: solo pueden usarlos para prestarnos su servicio, nunca para fines propios. Tus datos se **guardan en Chile**, en servidores de Amazon Web Services, una empresa de Estados Unidos. Los demás proveedores los tratan **fuera de Chile**, así que usar _mifik_ implica transferir datos tuyos al extranjero:
 
 | Proveedor                     | Para qué                                                                | Dónde                                  | Qué datos                                                                                                                                                                                          |
 | ----------------------------- | ----------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Amazon Web Services (AWS)** | Alojar la aplicación y la base de datos                                 | Estados Unidos (Ohio)                  | Todos los datos de tu cuenta, incluidos los financieros, guardados cifrados                                                                                                                        |
+| **Amazon Web Services (AWS)** | Alojar la aplicación y la base de datos                                 | Chile (empresa de Estados Unidos)      | Todos los datos de tu cuenta, incluidos los financieros, guardados cifrados                                                                                                                        |
 | **Cloudflare**                | Entregar el sitio y la app, y proteger la conexión con nuestro servidor | Red global (empresa de Estados Unidos) | Tu IP y navegador, y lo que envías y recibes de la app mientras viaja: va cifrado, pero Cloudflare lo descifra en su red para reenviarlo                                                           |
 | **Resend**                    | Enviar los correos de tu cuenta y avisarnos de tus mensajes             | Estados Unidos y Brasil                | Tu correo, el contenido de esos correos (nunca datos financieros) y si los abriste; y, de cada mensaje que nos escribes desde la app, tu nombre, tu correo confirmado y lo que escribiste          |
 | **IPinfo**                    | Mostrarte el país aproximado de cada inicio de sesión                   | Estados Unidos                         | La IP de cada inicio de sesión                                                                                                                                                                     |

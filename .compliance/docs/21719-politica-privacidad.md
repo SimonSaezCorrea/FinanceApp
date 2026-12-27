@@ -1,6 +1,6 @@
 # Política de Privacidad — fik
 
-**Última actualización:** 2026-10-14
+**Última actualización:** 2026-12-27
 
 > ✅ **Publicada el 2026-10-11** en `mifik.cl/es/privacy-policy/` (y su traducción en `/en/privacy-policy/`), enlazada desde el pie de página, la página de Privacidad y el consentimiento del registro. **El texto público vive en `packages/i18n/legal/privacy-policy.es.md`** (y `.en.md`): cualquier cambio se hace ahí. Este archivo conserva el borrador con notas internas; mantener ambos en línea.
 
@@ -34,11 +34,11 @@ RUT: 20.640.480-9 (persona natural). Si más adelante se constituye una sociedad
 
 ## 4. Con quién compartimos los datos
 
-Para funcionar, fik usa proveedores que tratan tus datos **por encargo nuestro** (encargados del tratamiento): solo pueden usarlos para prestarnos su servicio, no para fines propios. **Todos están fuera de Chile**, así que usar fik implica transferir tus datos al extranjero:
+Para funcionar, fik usa proveedores que tratan tus datos **por encargo nuestro** (encargados del tratamiento): solo pueden usarlos para prestarnos su servicio, no para fines propios. Tus datos se **guardan en Chile**, en servidores de Amazon Web Services, una empresa de Estados Unidos. Los demás proveedores los tratan **fuera de Chile**, así que usar fik implica transferir datos tuyos al extranjero:
 
 | Proveedor                     | Para qué                                                                | Dónde                                  | Qué datos                                                                                                                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Amazon Web Services (AWS)** | Alojar la aplicación y la base de datos                                 | Estados Unidos (Ohio)                  | Todos los datos de tu cuenta, incluidos los financieros, guardados cifrados                                                                                                 |
+| **Amazon Web Services (AWS)** | Alojar la aplicación y la base de datos                                 | Chile (empresa de Estados Unidos)      | Todos los datos de tu cuenta, incluidos los financieros, guardados cifrados                                                                                                 |
 | **Cloudflare**                | Entregar el sitio y la app, y proteger la conexión con nuestro servidor | Red global (empresa de Estados Unidos) | Tu IP y navegador, y el contenido de lo que envías y recibes de la app mientras viaja: va cifrado, pero Cloudflare lo descifra en su red para reenviarlo a nuestro servidor |
 | **Resend**                    | Enviar los correos de tu cuenta                                         | Estados Unidos y Brasil                | Tu correo, el contenido de esos correos (nunca datos financieros) y si los abriste                                                                                          |
 | **IPinfo**                    | Mostrarte el país aproximado de cada inicio de sesión                   | Estados Unidos                         | La IP de cada inicio de sesión                                                                                                                                              |
