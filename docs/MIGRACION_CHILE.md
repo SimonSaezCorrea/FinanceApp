@@ -143,17 +143,18 @@ Cloudflare reutilizó sus conexiones unos 2,5 minutos y devolvía 502 intermiten
 - [ ] Revisar (legal) si AWS, empresa de EE. UU. con los datos en Chile, sigue contando como transferencia.
 - [ ] En el PC: certificado de RDS de DBeaver (`sa-west-1-bundle.pem`).
 
-## Fase 5 · Apagar Ohio (7 días después)
+## Fase 5 · Borrar Ohio
 
-El día del corte: detener el EC2 y la base de Ohio. RDS **se enciende sola a los 7 días**, así que esa es
-la fecha límite. Luego, con confirmación explícita porque no tiene vuelta:
+**Hecho el 2026-12-27**, adelantado a pedido del dueño después de probar Chile. Borrado en `us-east-2`: la base
+con sus respaldos automáticos, el snapshot `fik-db-antes-de-chile-20261227`, el EC2 con su disco, la Elastic
+IP, las imágenes de ECR, los 26 parámetros `/fik/*` (antes se comprobó que Chile tenía los mismos), las 6
+alarmas, el documento `fik-deploy` y los grupos de seguridad. Las dos políticas de IAM ya no nombran Ohio.
+**No queda copia de los datos fuera de Chile en AWS, ni forma de volver atrás.**
 
-1. Snapshot final de la base y conservarlo 30 días; quitar deletion protection y borrarla.
-2. Terminar el EC2 y **liberar la Elastic IP** (se cobra aunque no se use).
-3. Borrar ECR, parámetros `/fik/*`, alarmas y documento SSM de `us-east-2`. **Conservar** el tema SNS
-   `fik-alarms` y la regla `fik-alarms-chile`: por ahí llegan los correos de Chile (gratis).
-4. Quitar los ARN de Ohio de las dos políticas de IAM.
-5. Revisar en Billing, a los 2 días, que `us-east-2` solo cobre el snapshot.
+**Se conserva, y no se borra:** el tema SNS `fik-alarms` y la regla de EventBridge `fik-alarms-chile`. Por ahí
+llegan los correos de las alarmas de Chile.
+
+- [ ] Revisar en Billing, desde el 2026-12-29, que `us-east-2` no cobre nada.
 
 ## Costo de la mudanza
 

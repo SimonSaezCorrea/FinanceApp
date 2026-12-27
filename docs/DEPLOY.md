@@ -28,8 +28,8 @@ RDS PostgreSQL 16 db.t4g.micro (sa-west-1): 5432 solo para el servidor y las IP 
   pública US$4,0 + RDS US$12,8 + disco RDS 20 GB US$2,5 ≈ **US$35/mes**. Todo se cobra por hora de
   existencia, no por uso. Salida a internet: 100 GB al mes gratis, después US$0,15/GB.
 - **Región Chile desde el 2026-12-27.** Se empezó en Ohio (2026-10-11) porque AWS no tenía Chile y São
-  Paulo costaba ≈ US$55; Chile cuesta ≈ 10 % más que Ohio. Cómo se hizo la mudanza y qué falta apagar en
-  Ohio: `docs/MIGRACION_CHILE.md`. **Latencia real:** el servidor está a ~14 ms de Santiago, pero la API
+  Paulo costaba ≈ US$55; Chile cuesta ≈ 10 % más que Ohio. Cómo se hizo la mudanza:
+  `docs/MIGRACION_CHILE.md`; en Ohio solo queda el envío de correos de las alarmas. **Latencia real:** el servidor está a ~14 ms de Santiago, pero la API
   pasa por Cloudflare, y una conexión chilena puede entrar por su nodo de Buenos Aires (~150 ms, medido
   el 2026-12-27): una llamada tarda ~180 ms.
 

@@ -18,7 +18,7 @@
 
 - **Importador de datos:** Amazon Web Services, Inc. (EE.UU.), encargado del tratamiento.
 - **Dónde:** desde el 2026-12-27, región **South America (Chile) `sa-west-1`**. Antes (2026-10-11 → 2026-12-27), US East (Ohio) `us-east-2`.
-- **⚠️ Copia residual en Ohio:** la base antigua y el snapshot `fik-db-antes-de-chile-20261227` siguen en `us-east-2`, cifrados y sin uso, hasta completar la fase 5 de `docs/MIGRACION_CHILE.md`. Mientras existan, sigue habiendo datos guardados en Estados Unidos. Por Ohio pasan también los avisos de las alarmas (nombre de la alarma y su estado, sin datos personales).
+- **Sin copia en Ohio:** la base antigua, sus respaldos y el snapshot de la mudanza se borraron el 2026-12-27 (`docs/MIGRACION_CHILE.md`, fase 5). Por Ohio pasan solo los avisos de las alarmas (nombre de la alarma y su estado, sin datos personales).
 - **⚠️ Por revisar (legal):** los datos se guardan en Chile, pero el encargado es una empresa de Estados Unidos. Si eso sigue contando como transferencia internacional no está resuelto; por prudencia se mantiene esta sección y sus garantías.
 - **Servicios:** EC2 (el API), RDS PostgreSQL 16 (la base de datos), ECR (imágenes del API), Systems Manager / Parameter Store (configuración y secretos).
 - **Datos transferidos:** **todos** los datos que el titular ingresa a fik: identificación (nombre, RUT, correo, fecha de nacimiento, teléfono y dirección si los completa), datos financieros (cuentas, tarjetas, movimientos, deudas, cuotas, ahorros: **dato sensible**, situación socioeconómica, Art. 2 letra g), sesiones (IP, dispositivo, país aproximado), consentimientos y autorizaciones de tutor.
