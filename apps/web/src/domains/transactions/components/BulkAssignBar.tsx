@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -51,7 +52,7 @@ interface Props {
 
 /** "Los 70 movimientos del filtro", "69 de los 70 del filtro" or "19 seleccionados". */
 function selectionLabel(
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
   allFiltered: boolean,
   count: number,
   filteredTotal: number,

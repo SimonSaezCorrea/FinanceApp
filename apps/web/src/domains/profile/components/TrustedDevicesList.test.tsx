@@ -63,10 +63,10 @@ describe("TrustedDevicesList (specs/040)", () => {
     listTrustedDevices.mockResolvedValue({ items: [device()] });
     removeTrustedDevice.mockResolvedValue(undefined);
     renderList();
-    await screen.findByText("Chrome · Windows");
-
+    // The query cache outlives a test: the previous one's two devices show until this list arrives,
+    // so wait for the only "Quitar" instead of taking what is on screen.
     fireEvent.click(
-      screen.getByRole("button", { name: i18n.t("profile.security.mfa.devices.remove") }),
+      await screen.findByRole("button", { name: i18n.t("profile.security.mfa.devices.remove") }),
     );
     await screen.findByText(i18n.t("profile.security.mfa.devices.removeTitle"));
     // The modal hides the row behind it, so its own "Quitar" is the only one left to press.

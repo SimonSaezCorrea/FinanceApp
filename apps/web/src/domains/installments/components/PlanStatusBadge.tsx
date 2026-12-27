@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { installments } from "@finance/contracts";
 import { useTranslation } from "react-i18next";
 
@@ -38,7 +39,7 @@ interface PlanStatusBadgeProps {
 export function planStatusText(
   status: installments.InstallmentPlanStatus,
   nextDueDate: string | null,
-  t: (key: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
   locale: string,
 ): string {
   const date =

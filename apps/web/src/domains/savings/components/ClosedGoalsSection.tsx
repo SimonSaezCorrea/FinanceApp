@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { Archive, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +19,7 @@ interface Props {
 }
 
 function destinationLabel(
-  t: (key: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
   goal: savings.SavingsGoal,
   accounts: { id: string; name: string }[],
   allGoals: savings.SavingsGoal[],

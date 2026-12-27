@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -43,7 +44,7 @@ function filterQuery(fieldId: string, key: string): string {
 export function scopeSentence(
   field: customFields.CustomField,
   accounts: readonly accounts.BankAccount[],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
   locale: string,
 ): string {
   const and = new Intl.ListFormat(locale, { type: "conjunction" });

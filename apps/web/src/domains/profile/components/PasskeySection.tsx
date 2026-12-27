@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check, Info, KeyRound, Pencil, ShieldCheck, Trash2, X } from "lucide-react";
@@ -14,10 +15,7 @@ import { usePasskeysQuery, useProfileMutations } from "../hooks/useProfile";
 import { useStepUp } from "../hooks/useStepUp";
 import { Skeleton, SkeletonScreen } from "../../../shared/ui/skeleton";
 
-function lastUsedLabel(
-  t: (key: string, opts?: Record<string, unknown>) => string,
-  lastUsedAt: string | null,
-) {
+function lastUsedLabel(t: TFunction, lastUsedAt: string | null) {
   if (!lastUsedAt) return t("profile.security.passkey.neverUsed");
   return t("profile.security.passkey.lastUsed", {
     date: new Date(lastUsedAt).toLocaleDateString(),

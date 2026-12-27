@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { formatMoney } from "@finance/money";
 import type { installments } from "@finance/contracts";
 import { ChevronRight, ClockAlert } from "lucide-react";
@@ -148,12 +149,7 @@ function CompactSummary({
   );
 }
 
-function formatNextDue(
-  iso: string,
-  overdue: boolean,
-  locale: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
+function formatNextDue(iso: string, overdue: boolean, locale: string, t: TFunction): string {
   const date = new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
   return overdue ? t("installments.kpi.overdueOn", { date }) : date;
 }

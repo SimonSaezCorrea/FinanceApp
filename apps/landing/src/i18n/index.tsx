@@ -1,5 +1,5 @@
 import { createI18n } from "@finance/i18n";
-import type { i18n as I18nInstance } from "i18next";
+import type { i18n as I18nInstance, TOptions } from "i18next";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 
@@ -25,7 +25,7 @@ export function getI18n(lang: Language): I18nInstance {
 }
 
 /** Translate outside React (Astro frontmatter: titles, meta, nav labels). */
-export function t(lang: Language, key: string, options?: Record<string, unknown>): string {
+export function t(lang: Language, key: string, options: TOptions = {}): string {
   return getI18n(lang).t(key, options);
 }
 
