@@ -63,6 +63,11 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 2
+    ignore:
+      # A Node major is decided by hand, LTS only, and changes the workflows too (24 -> until
+      # April 2028). Node 25+ images no longer ship corepack, which this Dockerfile uses.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker-compose"
     directory: "/deploy"
     target-branch: "dev"

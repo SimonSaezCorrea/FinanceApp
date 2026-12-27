@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report — 2026-12-27 (amendment 2.15.1)
+- Version change: 2.15.0 → 2.15.1 (PATCH: runtime version).
+- RECORDED (Technology & Operational Constraints): the runtime moves from Node 22 (supported until
+  April 2027) to Node 24 LTS (until April 2028) in both Dockerfiles, CI and the deploy workflows.
+- Templates: no change.
+-->
+<!--
 Sync Impact Report — 2026-12-13 (amendment 2.15.0)
 - Version change: 2.14.0 → 2.15.0 (MINOR: the `category` table gains an owner).
 - RECORDED (Principle II): `category` is no longer purely global reference data (specs/044). A row with
@@ -2438,7 +2445,8 @@ identificador adivinable o no.
   `@/i18n/navigation` — where the real catalogs are `apps/web/src/i18n/{es,en}.json` and routing is
   react-router v8 with no locale prefix; intent is unchanged and parity is enforced by
   `src/i18n/parity.test.ts`. Pending its own amendment.)
-- **Runtime:** Node **22** (≥ 22.12, required by Astro; CI runs 22).
+- **Runtime:** Node **24** LTS (images, CI and deploy workflows on the same major; Astro needs
+  ≥ 22.23.4). A Node major is raised by hand, LTS lines only.
 - **Environment:** per `.env.example` — `DATABASE_URL`, JWT secrets, `CORS_ORIGIN` (api; a
   comma-separated list: the public site and the app) and optional `PASSKEY_RP_ID`, `VITE_API_URL`
   and `VITE_LANDING_URL` (web), `PUBLIC_API_URL`/`PUBLIC_APP_URL`/`PUBLIC_SITE_URL` (landing); optional `GOOGLE_CLIENT_*`, `ALPHA_VANTAGE_API_KEY`. Secrets MUST NOT be
@@ -2487,4 +2495,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.15.0 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-12-13
+**Version**: 2.15.1 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-12-27
