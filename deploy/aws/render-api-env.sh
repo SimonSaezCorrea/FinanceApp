@@ -15,7 +15,7 @@
 # either makes stored data unreadable.
 set -euo pipefail
 
-REGION="${AWS_REGION:-us-east-2}"
+REGION="${AWS_REGION:-sa-west-1}"
 PREFIX="/fik/prod"
 OUT="/opt/fik/api.env"
 REQUIRED=(DATABASE_HOST DATABASE_APP_PASSWORD DATABASE_MIGRATE_PASSWORD JWT_ACCESS_SECRET

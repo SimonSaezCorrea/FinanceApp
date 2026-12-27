@@ -25,6 +25,8 @@ fi
 # shellcheck source=/dev/null
 source ./deploy.env
 : "${AWS_REGION:?missing in deploy.env}" "${ECR_REGISTRY:?missing in deploy.env}"
+# The render-*.sh scripts below read it: without the export they would use their own default region.
+export AWS_REGION
 
 export API_IMAGE="${ECR_REGISTRY}/fik-api:${TAG}"
 echo "Deploying ${API_IMAGE}"

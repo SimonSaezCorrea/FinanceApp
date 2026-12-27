@@ -6,9 +6,9 @@
       "Effect": "Allow",
       "Action": ["ssm:GetParametersByPath", "ssm:GetParameters", "ssm:GetParameter"],
       "Resource": [
-        "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/fik/prod",
-        "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/fik/prod/*",
-        "arn:aws:ssm:us-east-2:ACCOUNT_ID:parameter/fik/logs/*"
+        "arn:aws:ssm:sa-west-1:ACCOUNT_ID:parameter/fik/prod",
+        "arn:aws:ssm:sa-west-1:ACCOUNT_ID:parameter/fik/prod/*",
+        "arn:aws:ssm:sa-west-1:ACCOUNT_ID:parameter/fik/logs/*"
       ]
     },
     {

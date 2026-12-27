@@ -48,7 +48,7 @@ const SOURCE_DB = "fik";
 const SOURCE_USER = "fik_readonly";
 const DEMO_PASSWORD = "demo1234";
 const SSM_PARAM = "/fik/admin/DATABASE_READONLY_PASSWORD";
-const REGION = process.env.AWS_REGION ?? "us-east-2";
+const REGION = process.env.AWS_REGION ?? "sa-west-1";
 
 /** Copied with no rows: secrets, sessions, anything that can sign someone in or locate them. */
 const EMPTY_TABLES = [

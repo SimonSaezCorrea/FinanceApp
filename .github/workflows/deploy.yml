@@ -37,7 +37,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: us-east-2
+  # Where the API lives; the repo variable goes together with AWS_API_INSTANCE_ID.
+  AWS_REGION: ${{ vars.AWS_REGION || 'sa-west-1' }}
   ECR_REPOSITORY: fik-api
   SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
   # Pinned with its whole dependency tree in .github/wrangler/package-lock.json (security run-3):

@@ -13,7 +13,7 @@
 # /fik/prod/ so the API never receives the token (render-api-env.sh passes every /fik/prod/ value).
 set -euo pipefail
 
-REGION="${AWS_REGION:-us-east-2}"
+REGION="${AWS_REGION:-sa-west-1}"
 PREFIX="/fik/logs"
 DIR="/opt/fik/logs"
 TEMPLATE="/opt/fik/vector.yaml"

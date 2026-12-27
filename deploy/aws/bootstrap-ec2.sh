@@ -26,7 +26,7 @@ curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
 # Prisma's migration engine reads only the FIRST certificate of its sslcert file, so the 100+ CA
 # bundle fails verification ("self-signed certificate in certificate chain"). It gets the one root
 # that signs this database (CA rds-ca-rsa2048-g1) on its own: certs/rds-ca.pem.
-RDS_REGION="${RDS_REGION:-us-east-2}"
+RDS_REGION="${RDS_REGION:-sa-west-1}"
 tmp="$(mktemp -d)"
 awk -v d="$tmp" '/BEGIN CERT/{n++} {print > (d "/" n ".pem")}' /opt/fik/certs/rds-global-bundle.pem
 for f in "$tmp"/*.pem; do
@@ -35,6 +35,8 @@ for f in "$tmp"/*.pem; do
   fi
 done
 rm -rf "$tmp"
+# Public certificates, read inside the containers by the unprivileged `node` user.
+chmod 644 /opt/fik/certs/rds-global-bundle.pem /opt/fik/certs/rds-ca.pem || true
 test -s /opt/fik/certs/rds-ca.pem || { echo "No RDS root CA for ${RDS_REGION}" >&2; exit 1; }
 # Authenticated Origin Pulls: Caddy trusts only mifik.cl's own client certificate
 # (deploy/origin-pull-mifik.pem in the repo; docs/DEPLOY.md §7.2). Copy it to

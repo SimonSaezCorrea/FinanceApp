@@ -12,7 +12,7 @@
 set -euo pipefail
 
 LOCAL_PORT="${1:-15432}"
-REGION="${2:-${AWS_REGION:-us-east-2}}"
+REGION="${2:-${AWS_REGION:-sa-west-1}}"
 
 command -v session-manager-plugin >/dev/null 2>&1 || {
   echo "Session Manager plugin not found. Install it first (Windows: winget install Amazon.SessionManagerPlugin)." >&2
