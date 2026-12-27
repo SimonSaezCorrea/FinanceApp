@@ -29,12 +29,10 @@ export interface RenderOptions {
 /** The phone screenshot is used up to the app's phone breakpoint (`sm` − 1). */
 export const PHONE_MEDIA = "(max-width: 639px)";
 
+const ENTITIES: Record<string, string> = { "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" };
+
 function attr(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+  return value.replace(/[&"<>]/g, (char) => ENTITIES[char]!);
 }
 
 function picture(theme: "light" | "dark", sources: ShotSources, alt: string): string {
