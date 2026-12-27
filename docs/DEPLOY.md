@@ -322,7 +322,7 @@ de build (`VITE_*`, `PUBLIC_*`) están en `deploy.yml`, no en Cloudflare.
 
 ### Logs en Better Stack
 
-El servicio `logs` de `docker-compose.yml` (Vector, `timberio/vector:0.60.0-alpine`, tope de 128 MB)
+El servicio `logs` de `docker-compose.yml` (Vector, `timberio/vector:0.64.0-alpine`, tope de 128 MB)
 lee de solo lectura los archivos que Docker ya escribe por contenedor (`/var/lib/docker/containers`,
 cada línea con el nombre del contenedor por la opción `tag`) y manda a Better Stack las de `api`,
 `caddy` y `migrate`. No usa el socket de Docker ni toca el API. El API escribe en producción una
