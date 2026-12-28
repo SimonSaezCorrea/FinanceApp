@@ -46,7 +46,7 @@
   "devDependencies": {
     "@finance/config": "workspace:*",
     "@sentry/vite-plugin": "^11.10.0",
-    "@testing-library/react": "^16.1.0",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
