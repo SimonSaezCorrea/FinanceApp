@@ -19,6 +19,12 @@ updates:
       # con la v4 hoy. Se aborda como migracion aparte, no como bump automatico.
       - dependency-name: "tailwindcss"
         update-types: ["version-update:semver-major"]
+      # Prisma 8 is a migration of its own: CLI, client and adapter move together and the
+      # migrations get tested on a copy. A grouped bump raised only the CLI and broke CI (#115).
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
     groups:
       nestjs:
         patterns:
