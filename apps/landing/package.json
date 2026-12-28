@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@astrojs/react": "7.0.0",
-    "@astrojs/sitemap": "3.7.4",
+    "@astrojs/sitemap": "3.7.8",
     "@finance/client": "workspace:*",
     "@finance/contracts": "workspace:*",
     "@finance/i18n": "workspace:*",
