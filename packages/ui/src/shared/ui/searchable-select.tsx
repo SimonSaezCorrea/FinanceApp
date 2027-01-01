@@ -10,6 +10,16 @@ import { Input } from "./input";
 /** Floor for the panel of an `inline` control, which shrink-wraps its own text. */
 const PANEL_MIN_WIDTH = 240;
 
+/** Taller than the shared default: a two-line option takes 48px, so 240 showed only four. */
+const PANEL_MAX_HEIGHT = 320;
+
+/** The panel's height with every option in it (rows as styled below), up to its cap: the room it
+ * needs before flipping above the control, so a short list doesn't flip for nothing. */
+function neededHeight(options: SearchableSelectOption[], hideSearch: boolean): number {
+  const rows = options.reduce((sum, o) => sum + (o.description ? 48 : 32), 0);
+  return Math.min(PANEL_MAX_HEIGHT, rows + 10 + (hideSearch ? 0 : 41));
+}
+
 export interface SearchableSelectOption {
   value: string;
   label: string;
@@ -129,6 +139,7 @@ export function SearchableSelect({
   // drawing its own suggestions on top of this panel.
   const historylessName = `search-${useId()}`;
   const panelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   function updatePosition() {
     const el = containerRef.current;
@@ -138,10 +149,11 @@ export function SearchableSelect({
     // barely a chevron wide — so its own width says nothing about how long the
     // options are. Same floor and right-alignment Combobox already uses; without
     // them the panel rendered as a few-pixel sliver beside the row.
-    const { rect: next, portalTarget: target } = anchoredPanelRect(
-      el,
-      variant === "inline" ? { minWidth: PANEL_MIN_WIDTH, align: align ?? "end" } : {},
-    );
+    const { rect: next, portalTarget: target } = anchoredPanelRect(el, {
+      maxHeight: PANEL_MAX_HEIGHT,
+      minHeight: neededHeight(options, hideSearch),
+      ...(variant === "inline" ? { minWidth: PANEL_MIN_WIDTH, align: align ?? "end" } : {}),
+    });
     setPortalTarget(target);
     setRect(next);
   }
@@ -176,6 +188,16 @@ export function SearchableSelect({
       window.removeEventListener("resize", updatePosition);
     };
   }, [open]);
+
+  // Opens showing the current choice. Moves the list's own scroll only: `scrollIntoView` would
+  // also scroll the form behind it.
+  const placed = open && rect !== null;
+  useEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>("[data-selected]");
+    if (!placed || !list || !row) return;
+    list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  }, [placed]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
@@ -269,13 +291,17 @@ export function SearchableSelect({
                 </div>
               );
               const optionList = (
-                <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-1">
+                <div
+                  ref={listRef}
+                  className="scrollbar-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
+                >
                   {filtered.length > 0 ? (
                     filtered.map((o) => (
                       <button
                         key={o.value}
                         type="button"
                         disabled={o.disabled}
+                        data-selected={o.value === value || undefined}
                         title={o.disabled ? o.disabledReason : undefined}
                         onClick={() => select(o)}
                         className={cn(
