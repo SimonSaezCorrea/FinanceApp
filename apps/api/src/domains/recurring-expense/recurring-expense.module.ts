@@ -6,7 +6,9 @@ import { CategoryDataModule } from "../category/category.data.module";
 import { JwtAuthGuard } from "../../infra/auth/jwt-auth.guard";
 import { BankAccountDataModule } from "../bank-account/bank-account.data.module";
 import { CardAccountDataModule } from "../card-account/card-account.data.module";
+import { TransactionDataModule } from "../transaction/transaction.data.module";
 import { CreateRecurringExpenseHandler } from "./application/commands/create-recurring-expense.handler";
+import { RecordDueRecurringExpensesHandler } from "./application/commands/record-due-recurring-expenses.handler";
 import { RemoveRecurringExpenseHandler } from "./application/commands/remove-recurring-expense.handler";
 import { UpdateRecurringExpenseHandler } from "./application/commands/update-recurring-expense.handler";
 import { GetRecurringExpenseQueryHandler } from "./application/queries/get-recurring-expense.handler";
@@ -18,6 +20,7 @@ const commandHandlers = [
   CreateRecurringExpenseHandler,
   UpdateRecurringExpenseHandler,
   RemoveRecurringExpenseHandler,
+  RecordDueRecurringExpensesHandler,
 ];
 
 const queryHandlers = [ListRecurringExpensesQueryHandler, GetRecurringExpenseQueryHandler];
@@ -29,6 +32,7 @@ const queryHandlers = [ListRecurringExpensesQueryHandler, GetRecurringExpenseQue
     CategoryDataModule,
     BankAccountDataModule,
     CardAccountDataModule,
+    TransactionDataModule,
     RecurringExpenseDataModule,
   ],
   controllers: [RecurringController],

@@ -1,23 +1,40 @@
-import { Zap } from "lucide-react";
+import { TriangleAlert, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-/**
- * The informational strip from the handoff. Its right-hand "Último movimiento
- * generado" is omitted: this domain has no cron/link to `Transaction` (see
- * `RecurringDetailPanel`'s own note on the same gap) so there is no real
- * "last generated" date to show — and the copy itself ("se generan
- * automáticamente") describes a capability this app doesn't implement yet,
- * kept here only because dropping the whole strip would silently break the
- * handoff's literal layout for no functional gain.
- */
-export function RecurringAutoGenerationStrip() {
+import type { recurring } from "@finance/contracts";
+
+interface Props {
+  /** The running series. */
+  readonly active: recurring.RecurringExpense[];
+}
+
+/** How many running series record their own movement on each due date, and which ones couldn't
+ * record the last one. */
+export function RecurringAutoGenerationStrip({ active }: Props) {
   const { t } = useTranslation();
+  if (active.length === 0) return null;
+  const automatic = active.filter((r) => r.autoRecord);
+  const failed = automatic.filter((r) => r.autoRecordError);
+  const key = automatic.length === 0 ? "none" : automatic.length === active.length ? "all" : "some";
+
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[9.6px] border border-border bg-card p-[12px_18px] text-[13px] text-muted-foreground max-sm:flex-col max-sm:items-start">
+    <div className="flex flex-col gap-2 rounded-[9.6px] border border-border bg-card p-[12px_18px] text-[13px] text-muted-foreground">
       <span className="flex items-center gap-2">
-        <Zap className="h-[15px] w-[15px] text-success" aria-hidden />
-        {t("recurring.autoGeneration.message")}
+        <Zap
+          className={`h-[15px] w-[15px] shrink-0 ${automatic.length > 0 ? "text-success" : ""}`}
+          aria-hidden
+        />
+        {t(`recurring.autoGeneration.${key}`, { count: automatic.length, total: active.length })}
       </span>
+      {failed.map((r) => (
+        <span key={r.id} className="flex items-center gap-2 text-warning">
+          <TriangleAlert className="h-[15px] w-[15px] shrink-0" aria-hidden />
+          {t("recurring.autoGeneration.failed", {
+            name: r.label,
+            reason: t(`errors.${r.autoRecordError}`),
+          })}
+        </span>
+      ))}
     </div>
   );
 }

@@ -45,6 +45,9 @@ describe("PrismaRecurringExpenseRepository (integration)", () => {
       active: true,
       endDate: null,
       notes: null,
+      autoRecord: false,
+      autoRecordedThrough: null,
+      autoRecordError: null,
     });
     expenseId = created.id;
     expect(created.toContract(new Date()).label).toBe("Arriendo");

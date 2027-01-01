@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import type { accounts as accountsContract, recurring } from "@finance/contracts";
+import { recurring, type accounts as accountsContract } from "@finance/contracts";
 
 import { accountMetaLine, cardMetaLine } from "../../accounts/lib/accountMeta";
 import { selectableCards } from "../../accounts/lib/selectableCards";
@@ -17,6 +17,7 @@ import {
   FormDateField,
   FormNotice,
   FormSelectField,
+  FormSwitchField,
   FormTextareaField,
 } from "../../../shared/ui/form";
 import { FormSurface } from "@finance/ui/src/shared/ui/overlay";
@@ -35,9 +36,12 @@ export interface RecurringFormValue {
   endDate: string;
   bankAccountId: string;
   /** The card this series is paid with, when it isn't a plain transfer out of
-   * the account above — optional, purely informational. `""` = none. */
+   * the account above. `""` = none. */
   cardId: string;
   active: boolean;
+  /** Record each due date as a movement — only takes effect with an account that
+   * allows it (`recurring.autoRecordProblem`). */
+  autoRecord: boolean;
   notes: string;
 }
 
@@ -114,9 +118,15 @@ export function RecurringFormPanel({
   ];
 
   const unit = t(`debts.form.intervalUnit.${value.frequency}`, { count: value.interval });
-  const noteText = value.active
-    ? t("recurring.form.noteActive", { count: value.interval, unit })
-    : t("recurring.form.notePaused");
+  // Same rule the API applies: why this series can't record itself, if it can't.
+  const autoProblem = recurring.autoRecordProblem(value, selectedAccount);
+  const noteText = !value.active
+    ? t("recurring.form.notePaused")
+    : autoProblem
+      ? t(`recurring.form.noteAutoProblem.${autoProblem}`)
+      : value.autoRecord
+        ? t("recurring.form.noteActive", { count: value.interval, unit })
+        : t("recurring.form.noteManual");
 
   const canSubmit = value.label.trim().length > 0 && value.amount.trim().length > 0;
 
@@ -230,6 +240,13 @@ export function RecurringFormPanel({
               options={cardOptions}
             />
           ) : null}
+
+          <FormSwitchField
+            label={t("recurring.form.autoRecord")}
+            checked={value.autoRecord && autoProblem === null}
+            onChange={(autoRecord) => onChange({ autoRecord })}
+            disabled={autoProblem !== null}
+          />
         </div>
 
         <FormNotice>{noteText}</FormNotice>
@@ -260,6 +277,7 @@ export function emptyRecurringForm(today: string, currency = "CLP"): RecurringFo
     bankAccountId: "",
     cardId: "",
     active: true,
+    autoRecord: true,
     notes: "",
   };
 }
@@ -278,6 +296,7 @@ export function recurringFormFrom(r: recurring.RecurringExpense): RecurringFormV
     bankAccountId: r.bankAccountId ?? "",
     cardId: r.cardId ?? "",
     active: r.active,
+    autoRecord: r.autoRecord ?? false,
     notes: r.notes ?? "",
   };
 }

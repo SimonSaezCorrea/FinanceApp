@@ -1311,7 +1311,15 @@
       },
       "leaveConfirm": "Leave without saving?",
       "leaveConfirmDescription": "You have unsaved changes on this debt. Leaving now will discard them.",
-      "leaveDiscard": "Discard changes"
+      "leaveDiscard": "Discard changes",
+      "recordMovement": "Record the movement",
+      "movementNoAccount": "To record it, you need an account in the same currency that isn't a credit card.",
+      "movementOff": "Your balance doesn't change. Turn it on if the money moved and you haven't recorded it.",
+      "movementOn": {
+        "OWED_TO_YOU": "An expense of {{amount}} will be recorded: the money you lent.",
+        "YOU_OWE": "An income of {{amount}} will be recorded: the money you received."
+      },
+      "movementAccount": "Recorded on"
     },
     "writeOff": {
       "action": {
@@ -1339,7 +1347,8 @@
       "done": "Debt closed unpaid.",
       "reinstate": "Reinstate",
       "reinstated": "Debt reinstated: what was pending counts again."
-    }
+    },
+    "createdWithMovement": "Debt created and movement recorded"
   },
   "recurring": {
     "title": "Fixed expenses",
@@ -1400,7 +1409,11 @@
       "noUpcoming": "No upcoming charges"
     },
     "autoGeneration": {
-      "message": "Movements are generated automatically on each due date."
+      "all": "All your active fixed expenses record their own movement on each date.",
+      "some_one": "{{count}} of {{total}} fixed expenses records its own movement. Turn on the others by editing them.",
+      "some_other": "{{count}} of {{total}} fixed expenses record their own movement. Turn on the others by editing them.",
+      "none": "No fixed expense records its own movement. Turn it on by editing each one.",
+      "failed": "{{name}} couldn't be recorded: {{reason}} We'll try again."
     },
     "groups": {
       "WEEKLY": "Weekly",
@@ -1428,26 +1441,23 @@
       "next": "Next",
       "pausedSince": "Paused since",
       "every": "every {{count}} {{unit}}",
-      "generation": "Generation",
-      "automatic": "Automatic on each due date",
+      "generation": "Recording",
+      "automatic": "Automatic on each date",
       "suspendedSince": "Suspended since {{date}}",
       "noNotes": "No notes",
-      "history": "Occurrence history",
-      "historyEmpty": "No generated occurrences",
-      "historyEmptyHint": "No movement has been generated from this fixed expense yet.",
-      "historyNote": "Movement generated automatically · {{account}}",
-      "historyBadge": "Generated",
-      "endedOn": "Last payment"
+      "history": "Payment history",
+      "historyEmpty": "No payments recorded",
+      "historyEmptyHint": "No movement is linked to this fixed expense yet.",
+      "historyBadge": "Recorded",
+      "endedOn": "Last payment",
+      "manual": "Manual: you record it",
+      "autoFailed": "The last date couldn't be recorded: {{reason}} We'll try again."
     },
     "pause": {
       "titlePause": "Pause «{{name}}»",
       "titleResume": "Resume «{{name}}»",
-      "bodyPause": "It will stop generating automatic movements. Movements already generated aren't changed.",
-      "bodyResume": "It will start generating movements automatically again from the date you set.",
-      "pauseFrom": "Pause from",
-      "resumeFrom": "Resume from",
-      "hintPause": "If you stopped paying it earlier, adjust the date: no movements will be generated after that day.",
-      "hintResume": "If you reactivated it earlier, adjust the date to recover the in-between occurrences.",
+      "bodyPause": "It stops counting toward your total and recording movements from today. Those already recorded don't change.",
+      "bodyResume": "It counts again from today. Dates that went by while paused aren't recorded.",
       "pausedToast": "{{name}} paused",
       "resumedToast": "{{name}} resumed"
     },
@@ -1466,14 +1476,21 @@
       "noAccount": "No linked account",
       "notes": "Note",
       "notesPlaceholder": "Add a note (optional)",
-      "noteActive": "A movement will be generated automatically every {{count}} {{unit}}, with no manual confirmation.",
-      "notePaused": "Paused: no movements will be generated until you resume it.",
+      "noteActive": "A movement will be recorded every {{count}} {{unit}}, with nothing for you to confirm. Dates before today aren't recorded.",
+      "notePaused": "Paused: no movements are recorded until you resume it.",
       "noCategory": "No category",
       "categoryPlaceholder": "Choose category",
       "leaveConfirm": "Leave without saving?",
       "leaveConfirmDescription": "You have unsaved changes on this fixed expense. Leaving now will discard them.",
       "leaveDiscard": "Discard changes",
-      "endDate": "Last payment (if it ended)"
+      "endDate": "Last payment (if it ended)",
+      "autoRecord": "Record automatically",
+      "noteManual": "It doesn't record itself: enter each payment and link it to this fixed expense.",
+      "noteAutoProblem": {
+        "RECURRING_AUTO_ACCOUNT_REQUIRED": "Choose an account so the payment records itself on each date.",
+        "CARD_REQUIRED": "Choose the card you pay it with so it records itself.",
+        "RECURRING_AUTO_CURRENCY_MISMATCH": "The account is in another currency, so this expense can't record itself."
+      }
     },
     "finished": "Finished",
     "share": {
@@ -1725,9 +1742,18 @@
       "get": "Download",
       "send": "Upload",
       "steps": [
-        { "title": "Download the template", "hint": "It comes with your accounts and categories." },
-        { "title": "Copy your data", "hint": "Each sheet says what each row is." },
-        { "title": "Upload it", "hint": "You review the summary before saving." }
+        {
+          "title": "Download the template",
+          "hint": "It comes with your accounts and categories."
+        },
+        {
+          "title": "Copy your data",
+          "hint": "Each sheet says what each row is."
+        },
+        {
+          "title": "Upload it",
+          "hint": "You review the summary before saving."
+        }
       ]
     },
     "panelTitle": "Import movements",
@@ -3002,7 +3028,7 @@
     "DEBT_NOT_SETTLED": "This debt is not settled.",
     "NO_PAYMENTS_TO_UNDO": "There are no payments to undo on this debt.",
     "DEBT_PAYMENT_CURRENCY_MISMATCH": "The chosen account is in a different currency than the debt.",
-    "DEBT_PAYMENT_FROM_CREDIT_ACCOUNT": "You can't pay a debt from a credit card account.",
+    "DEBT_PAYMENT_FROM_CREDIT_ACCOUNT": "A debt can't move on a credit card account.",
     "ACCOUNT_NOT_FOUND": "The account wasn't found.",
     "CATEGORY_NOT_FOUND": "The chosen category doesn't exist.",
     "CATEGORY_NOT_ALLOWED": "That category can't be used for this movement.",
@@ -3087,7 +3113,9 @@
     "SUPPORT_MESSAGE_NOT_FOUND": "We couldn't find that message.",
     "CATEGORY_NAME_TAKEN": "A category with that name already exists (yours or mifik’s).",
     "CATEGORY_LIMIT_REACHED": "You reached the limit of your own categories.",
-    "CATEGORY_KIND_IN_USE": "You can’t change the type: records of the other type use it. Move them first."
+    "CATEGORY_KIND_IN_USE": "You can’t change the type: records of the other type use it. Move them first.",
+    "RECURRING_AUTO_ACCOUNT_REQUIRED": "Choose an account to record the fixed expense automatically.",
+    "RECURRING_AUTO_CURRENCY_MISMATCH": "The account is in a different currency than the fixed expense."
   },
   "exchangeRates": {
     "title": "Exchange rates",

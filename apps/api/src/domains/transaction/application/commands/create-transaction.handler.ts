@@ -8,7 +8,10 @@ import {
   type CategoryLookupPort,
 } from "../../../category/domain/ports/category-lookup.port";
 import { assertSelectableCategory } from "../../../category/domain/category-policy";
-import { RecurringExpenseNotFoundError } from "../../../recurring-expense/domain/errors";
+import {
+  OccurrenceAlreadyRecordedError,
+  RecurringExpenseNotFoundError,
+} from "../../../recurring-expense/domain/errors";
 import {
   RECURRING_EXPENSE_REPOSITORY,
   type RecurringExpenseRepositoryPort,
@@ -177,11 +180,14 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       : null;
 
     // Custom fields (specs/036): the defaults that apply plus what the body names.
-    const fieldValues = resolveCreationValues(
-      await this.customFieldsRepo.listForUser(command.userId),
-      { kind: input.type, bankAccountId: input.bankAccountId, cardKind: card?.kind ?? null },
-      input.customFields,
-    );
+    // Only on movements a person creates: one a fixed expense records has none.
+    const fieldValues = command.recurringDay
+      ? []
+      : resolveCreationValues(
+          await this.customFieldsRepo.listForUser(command.userId),
+          { kind: input.type, bankAccountId: input.bankAccountId, cardKind: card?.kind ?? null },
+          input.customFields,
+        );
 
     return { account, card, cardLimit, contribution, creditStatementId, fieldValues };
   }
@@ -271,6 +277,17 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       ]);
       if (context.cardLimit || input.currency !== context.account.currency) {
         await this.validateMovement(command, context.account, context.card, context.cardLimit);
+      }
+      // A fixed expense's due date is taken in this same transaction, so it is recorded once even
+      // with two runs at the same time; if it was already taken, nothing below happens.
+      if (command.recurringDay && input.recurringExpenseId) {
+        const claimed = await this.recurring.claimOccurrenceWithTx(
+          tx,
+          command.userId,
+          input.recurringExpenseId,
+          command.recurringDay,
+        );
+        if (!claimed) throw new OccurrenceAlreadyRecordedError();
       }
       const row = await this.repo.saveNewWithTx(
         tx,

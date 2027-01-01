@@ -1,12 +1,12 @@
-import type { recurring } from "@finance/contracts";
+import { recurring } from "@finance/contracts";
 
 const dayKey = (d: Date) =>
   d.getUTCFullYear() * 10_000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
 
 /**
  * Days (1-31) of `year`/`month` (0-based) on which a running series charges.
- * Steps forward from the anchor exactly like the API's `nextDue` (UTC, from
- * the previous occurrence), so the calendar never disagrees with `nextDueAt`.
+ * Uses the contract's `occurrenceAt`, like the API, so the calendar never
+ * disagrees with `nextDueAt` nor with the dates recorded automatically.
  * Paused and finished series charge nothing.
  */
 export function occurrencesInMonth(
@@ -15,17 +15,15 @@ export function occurrencesInMonth(
   month: number,
 ): number[] {
   if (r.status !== "ACTIVE") return [];
-  const step = Math.max(1, r.interval);
   const monthEnd = Date.UTC(year, month + 1, 1);
   const endKey = r.endDate ? dayKey(new Date(r.endDate)) : null;
-  const d = new Date(r.anchorDate);
+  const anchor = new Date(r.anchorDate);
   const days: number[] = [];
-  for (let i = 0; i < 20_000 && d.getTime() < monthEnd; i++) {
+  for (let i = 0; i < 20_000; i++) {
+    const d = recurring.occurrenceAt(anchor, r.frequency, r.interval, i);
+    if (d.getTime() >= monthEnd) break;
     if (endKey !== null && dayKey(d) > endKey) break;
     if (d.getUTCFullYear() === year && d.getUTCMonth() === month) days.push(d.getUTCDate());
-    if (r.frequency === "WEEKLY") d.setUTCDate(d.getUTCDate() + 7 * step);
-    else if (r.frequency === "MONTHLY") d.setUTCMonth(d.getUTCMonth() + step);
-    else d.setUTCFullYear(d.getUTCFullYear() + step);
   }
   return days;
 }

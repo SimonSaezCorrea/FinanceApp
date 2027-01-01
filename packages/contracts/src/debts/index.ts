@@ -82,6 +82,11 @@ export const createDebtSchema = z.object({
   frequency: installmentFrequency.default("MONTHLY"),
   frequencyInterval: z.number().int().min(1).max(999).default(1),
   paymentAccountId: rowId.nullable().optional(),
+  /** Also record the money changing hands when the debt was contracted, on this account (same
+   * currency, not a credit card account; it need not be `paymentAccountId`) and dated `openedAt`:
+   * an EXPENSE when you lent it (`OWED_TO_YOU`), an INCOME when you received it (`YOU_OWE`).
+   * Moves that account's balance, so it needs an `Idempotency-Key`. */
+  movementAccountId: rowId.optional(),
 });
 export type CreateDebt = z.infer<typeof createDebtSchema>;
 
@@ -89,12 +94,21 @@ export type CreateDebt = z.infer<typeof createDebtSchema>;
 // absent, unlike v3 — left alone, an omitted field on a PATCH would silently
 // reset currency/totalInstallments/frequency/frequencyInterval to their
 // create-time defaults. Re-declared without defaults here.
-export const updateDebtSchema = createDebtSchema.partial().extend({
-  /** `null` removes the due date (a debt need not have one). */
-  dueAt: z.string().datetime().nullable().optional(),
-  currency: z.string().trim().length(3).optional(),
-  totalInstallments: z.number().int().min(1).optional(),
-  frequency: installmentFrequency.optional(),
-  frequencyInterval: z.number().int().min(1).max(999).optional(),
-});
+export const updateDebtSchema = createDebtSchema
+  .omit({ movementAccountId: true })
+  .partial()
+  .extend({
+    /** `null` removes the due date (a debt need not have one). */
+    dueAt: z.string().datetime().nullable().optional(),
+    currency: z.string().trim().length(3).optional(),
+    totalInstallments: z.number().int().min(1).optional(),
+    frequency: installmentFrequency.optional(),
+    frequencyInterval: z.number().int().min(1).max(999).optional(),
+  });
 export type UpdateDebt = z.infer<typeof updateDebtSchema>;
+
+/** A movement linked to a debt (`debtId`) is either one of its payments or the loan itself
+ * (`movementAccountId`). The loan goes the opposite way: lent money leaves and comes back. */
+export function isDebtPayment(direction: DebtDirection, type: "INCOME" | "EXPENSE"): boolean {
+  return type === (direction === "OWED_TO_YOU" ? "INCOME" : "EXPENSE");
+}

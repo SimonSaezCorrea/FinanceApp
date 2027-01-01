@@ -5,9 +5,12 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import cookieParser from "cookie-parser";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { generateRowId } from "../../../../src/infra/id/generate-row-id";
+import { CommandBus } from "@nestjs/cqrs";
+
+import { RecordDueRecurringExpensesCommand } from "../../../../src/domains/recurring-expense/application/commands/record-due-recurring-expenses.command";
 import { AppModule } from "../../../../src/app.module";
 import { AllExceptionsFilter } from "../../../../src/infra/http/all-exceptions.filter";
 import { PrismaService } from "../../../../src/infra/prisma/prisma.service";
@@ -90,6 +93,7 @@ describe("Recurring HTTP (e2e)", () => {
 
   afterAll(async () => {
     await prisma.recurringExpense.deleteMany({ where: { user: { email } } });
+    await prisma.transaction.deleteMany({ where: { user: { email } } });
     await prisma.bankAccount.deleteMany({ where: { user: { email: otherEmail } } });
     await prisma.user.deleteMany({ where: { email: { in: [email, otherEmail] } } });
     await app.close();
@@ -242,6 +246,136 @@ describe("Recurring HTTP (e2e)", () => {
       expect(foreign.status).toBe(404);
       expect(foreign.body.error.code).toBe("RECURRING_NOT_FOUND");
       await prisma.transaction.deleteMany({ where: { recurringExpenseId: series.id } });
+    });
+  });
+
+  describe("recording itself", () => {
+    // Far ahead, so no other suite's series sharing this database is due by then.
+    const DUE = "2030-07-05";
+    const at = (iso: string) => new Date(iso);
+    const run = (now: string) =>
+      app.get(CommandBus).execute(new RecordDueRecurringExpensesCommand(at(now)));
+    let accountId: string;
+
+    const newAccount = async (body: Record<string, unknown> = {}) =>
+      (
+        await request(app.getHttpServer())
+          .post("/api/v1/accounts")
+          .set("Cookie", cookies)
+          .send({
+            name: `Cuenta ${randomUUID().slice(0, 8)}`,
+            type: "CHECKING",
+            currency: "CLP",
+            accountNumber: "1234",
+            initialBalance: "100000",
+            ...body,
+          })
+      ).body.id as string;
+    const post = (body: Record<string, unknown> = {}) =>
+      request(app.getHttpServer())
+        .post("/api/v1/recurring")
+        .set("Cookie", cookies)
+        .send({
+          label: "Arriendo",
+          amount: "1000",
+          currency: "CLP",
+          frequency: "MONTHLY",
+          // A summer midnight in Chile: in July the same hour is the evening before.
+          anchorDate: "2026-01-05T03:00:00.000Z",
+          bankAccountId: accountId,
+          autoRecord: true,
+          ...body,
+        });
+    /** A recording series with every date before DUE already taken care of. */
+    const series = async (body: Record<string, unknown> = {}) => {
+      const res = await post(body);
+      expect(res.status).toBe(201);
+      await prisma.recurringExpense.update({
+        where: { id: res.body.id },
+        data: { autoRecordedThrough: at("2030-07-04T00:00:00Z") },
+      });
+      return res.body.id as string;
+    };
+    const payments = (id: string) =>
+      prisma.transaction.findMany({
+        where: { recurringExpenseId: id },
+        orderBy: { occurredAt: "asc" },
+      });
+    const balance = async () =>
+      Number(
+        (await prisma.bankAccount.findUniqueOrThrow({ where: { id: accountId } })).currentBalance,
+      );
+
+    beforeEach(async () => {
+      await prisma.recurringExpense.deleteMany({ where: { user: { email } } });
+      accountId = await newAccount();
+    });
+
+    it("records the due date once, with two runs at the same time, and moves the balance", async () => {
+      const id = await series();
+      await run("2030-07-05T02:00:00Z"); // still the 4th in Chile
+      expect(await payments(id)).toHaveLength(0);
+      await Promise.all([run(`${DUE}T13:10:00Z`), run(`${DUE}T13:10:00Z`)]);
+      await run(`${DUE}T19:10:00Z`);
+      const rows = await payments(id);
+      expect(rows.map((r) => r.occurredAt.toISOString())).toEqual([`${DUE}T12:00:00.000Z`]);
+      expect(rows[0]).toMatchObject({ type: "EXPENSE", description: "Arriendo" });
+      expect(await balance()).toBe(99000);
+
+      // Deleting it is the person's call: it doesn't come back.
+      await prisma.transaction.delete({ where: { id: rows[0]!.id } });
+      await run(`${DUE}T23:10:00Z`);
+      expect(await payments(id)).toHaveLength(0);
+    });
+
+    it("doesn't repeat a payment already linked by hand a few days off", async () => {
+      const id = await series();
+      const manual = await request(app.getHttpServer())
+        .post("/api/v1/transactions")
+        .set("Cookie", cookies)
+        .set("Idempotency-Key", randomUUID())
+        .send({
+          type: "EXPENSE",
+          amount: "1000",
+          currency: "CLP",
+          occurredAt: "2030-07-02T04:00:00.000Z",
+          bankAccountId: accountId,
+          recurringExpenseId: id,
+        });
+      expect(manual.status).toBe(201);
+      await run(`${DUE}T13:10:00Z`);
+      expect(await payments(id)).toHaveLength(1);
+      await run("2030-08-05T13:10:00Z");
+      expect(await payments(id)).toHaveLength(2);
+    });
+
+    it("keeps why it failed, retries, and doesn't stop the others", async () => {
+      const prepaid = await newAccount({ type: "PREPAID", initialBalance: "0" });
+      const poor = await series({ bankAccountId: prepaid });
+      const fine = await series();
+      await run(`${DUE}T13:10:00Z`);
+      expect(await payments(poor)).toHaveLength(0);
+      expect(await payments(fine)).toHaveLength(1);
+      const read = async () =>
+        (await request(app.getHttpServer()).get(`/api/v1/recurring/${poor}`).set("Cookie", cookies))
+          .body.autoRecordError;
+      expect(await read()).toBe("PREPAID_INSUFFICIENT_BALANCE");
+
+      await prisma.bankAccount.update({ where: { id: prepaid }, data: { currentBalance: 5000 } });
+      await run("2030-07-06T13:10:00Z");
+      const [paid] = await payments(poor);
+      expect(paid!.occurredAt.toISOString()).toBe(`${DUE}T12:00:00.000Z`);
+      expect(await read()).toBeNull();
+    });
+
+    it("refuses to record itself without an account or in another currency; off is the default", async () => {
+      expect((await post({ bankAccountId: undefined })).body.error.code).toBe(
+        "RECURRING_AUTO_ACCOUNT_REQUIRED",
+      );
+      expect((await post({ currency: "USD" })).body.error.code).toBe(
+        "RECURRING_AUTO_CURRENCY_MISMATCH",
+      );
+      expect((await post({ autoRecord: undefined })).body.autoRecord).toBe(false);
     });
   });
 });

@@ -5,9 +5,10 @@ import { apiFetch } from "@finance/client";
 export const debtsApi = {
   list: () => apiFetch<debts.Debt[]>("/debts"),
 
-  create: (body: debts.CreateDebt) =>
+  create: (idempotencyKey: string, body: debts.CreateDebt) =>
     apiFetch<debts.Debt>("/debts", {
       method: "POST",
+      idempotencyKey,
       body: JSON.stringify(body),
     }),
 

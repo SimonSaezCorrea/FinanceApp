@@ -21,6 +21,7 @@ Arriba, cuánto debes y cuánto te deben en total. Debajo, cada deuda con la per
 2. Elige si **Te deben** o **Debes**, el nombre de la persona y el monto.
 3. Elige si es en un pago o en cuotas, y la fecha de vencimiento si la hay.
 4. Si quieres, elige la cuenta donde suelen moverse los pagos.
+5. Si la plata se movió y aún no la anotaste, activa **Registrar el movimiento** y elige en qué cuenta. Crea un gasto por lo que prestaste, o un ingreso por lo que recibiste, con la fecha de la deuda. Puede ser otra cuenta que la de los pagos.
 
 ### Registrar un pago {#pay}
 
@@ -38,6 +39,7 @@ Si ya no se va a pagar, usa **Dar por perdida** (si te debían) o **Marcar como 
 
 - La cuenta del pago debe estar en la misma moneda que la deuda.
 - No se paga una deuda con una tarjeta de crédito.
+- Eliminar una deuda no borra sus movimientos: bórralos en Movimientos si no corresponden.
 - Las deudas abiertas cuentan en tu patrimonio neto: lo que debes resta y lo que te deben suma.
 
 ## Relacionado {#related}

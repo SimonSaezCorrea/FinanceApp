@@ -21,6 +21,7 @@ At the top, how much you owe and how much you are owed overall. Below, each debt
 2. Choose whether **They owe you** or **You owe**, the person's name and the amount.
 3. Choose one payment or instalments, and the due date if there is one.
 4. If you like, pick the account the payments usually move on.
+5. If the money moved and you haven't recorded it, turn on **Record the movement** and pick the account. It creates an expense for what you lent, or an income for what you received, with the debt's date. It can be a different account from the one the payments use.
 
 ### Register a payment {#pay}
 
@@ -38,6 +39,7 @@ If it is not going to be paid, use **Write off** (when you were owed) or **Mark 
 
 - The payment's account must be in the same currency as the debt.
 - A debt can't be paid with a credit card.
+- Deleting a debt doesn't delete its transactions: delete them in Transactions if they don't belong.
 - Open debts count in your net worth: what you owe subtracts and what you are owed adds.
 
 ## Related {#related}

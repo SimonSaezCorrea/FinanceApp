@@ -31,6 +31,11 @@ describe("occurrencesInMonth", () => {
     expect(occurrencesInMonth(series({}), 2025, 11)).toEqual([]);
   });
 
+  it("a series of the 31st charges on a short month's last day and goes back to the 31st", () => {
+    const s = series({ anchorDate: "2026-01-31T03:00:00.000Z" });
+    expect([1, 2, 3].map((m) => occurrencesInMonth(s, 2026, m))).toEqual([[28], [31], [30]]);
+  });
+
   it("yearly charges only in its month", () => {
     const s = series({ frequency: "YEARLY", anchorDate: "2025-02-02T03:00:00.000Z" });
     expect(occurrencesInMonth(s, 2027, 1)).toEqual([2]);

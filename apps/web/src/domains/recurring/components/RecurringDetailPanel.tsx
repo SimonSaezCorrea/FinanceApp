@@ -28,11 +28,9 @@ interface Props {
 }
 
 /**
- * Full detail of a recurring series. The "Historial de ocurrencias" section
- * reads real `Transaction` rows via `recurringExpenseId` (up to
- * `HISTORY_LIMIT`, most recent first) — but nothing in this app writes that
- * link automatically yet (no generation cron exists): today it is only ever
- * set by hand in the seed, so most series legitimately show the empty state.
+ * Full detail of a recurring series. The history reads the movements linked to it
+ * (`recurringExpenseId`, up to `HISTORY_LIMIT`, most recent first): those it recorded
+ * itself and those linked by hand alike.
  */
 export function RecurringDetailPanel({
   r,
@@ -174,13 +172,20 @@ export function RecurringDetailPanel({
           <DetailRow
             label={t("recurring.detail.generation")}
             value={
-              paused
-                ? t("recurring.detail.suspendedSince", {
-                    date: formatLongDate(d.updatedAt, i18n.language),
-                  })
-                : t("recurring.detail.automatic")
+              !d.autoRecord
+                ? t("recurring.detail.manual")
+                : paused
+                  ? t("recurring.detail.suspendedSince", {
+                      date: formatLongDate(d.updatedAt, i18n.language),
+                    })
+                  : t("recurring.detail.automatic")
             }
           />
+          {d.autoRecord && d.autoRecordError ? (
+            <p className="border-b border-border py-2.5 text-sm text-warning">
+              {t("recurring.detail.autoFailed", { reason: t(`errors.${d.autoRecordError}`) })}
+            </p>
+          ) : null}
           <DetailRow
             label={t("recurring.form.notes")}
             value={d.notes ?? t("recurring.detail.noNotes")}
@@ -203,11 +208,8 @@ export function RecurringDetailPanel({
                       {formatLongDate(tx.occurredAt, i18n.language)}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {t("recurring.detail.historyNote", {
-                        account:
-                          accounts.find((a) => a.id === tx.bankAccountId)?.name ??
-                          t("recurring.form.noAccount"),
-                      })}
+                      {accounts.find((a) => a.id === tx.bankAccountId)?.name ??
+                        t("recurring.form.noAccount")}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm tabular-nums text-foreground">

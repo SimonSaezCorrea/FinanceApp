@@ -10,6 +10,7 @@ import { UserModule } from "../../domains/user/user.module";
 import { CronSwitch } from "../config/cron.config";
 import { ExchangeRateCron } from "./exchange-rate.cron";
 import { MaintenanceCron } from "./maintenance.cron";
+import { RecurringExpenseCron } from "./recurring-expense.cron";
 import { StatementGenerationCron } from "./statement-generation.cron";
 
 /**
@@ -36,6 +37,12 @@ import { StatementGenerationCron } from "./statement-generation.cron";
     StorageDeletionModule,
     UserModule,
   ],
-  providers: [CronSwitch, ExchangeRateCron, MaintenanceCron, StatementGenerationCron],
+  providers: [
+    CronSwitch,
+    ExchangeRateCron,
+    MaintenanceCron,
+    RecurringExpenseCron,
+    StatementGenerationCron,
+  ],
 })
 export class CronModule {}

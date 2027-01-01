@@ -22,6 +22,7 @@ import {
   DebtFormPanel,
   debtFormFrom,
   emptyDebtForm,
+  movementAccount,
   type DebtFormValue,
 } from "../components/DebtFormPanel";
 import { DebtKpiStrip } from "../components/DebtKpiStrip";
@@ -31,6 +32,7 @@ import { DebtTable } from "../components/DebtTable";
 import { DebtsSkeleton } from "../components/DebtsSkeleton";
 import { useDebtMutations } from "../hooks/useDebtMutations";
 import { useDebts } from "../hooks/useDebts";
+import { useIdempotencyKey } from "../../../shared/hooks/useIdempotencyKey";
 import { amountToInput } from "../../../shared/lib/amountInput";
 import { localDateInput, startOfLocalDay } from "../lib/debtDates";
 import {
@@ -55,6 +57,8 @@ export function DebtsRoute() {
   const preferredCurrency = user?.preferredCurrency ?? "CLP";
   const { create, update, unsettle, registerPayment, undoPayment, writeOff, reinstate, remove } =
     useDebtMutations();
+
+  const createKey = useIdempotencyKey();
 
   const [debtDir, setDebtDir] = useState<DebtDirFilter>("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
@@ -152,6 +156,7 @@ export function DebtsRoute() {
       accountList.find((a) => a.currency === preferredCurrency)?.id ?? accountList[0]?.id ?? "";
     setFormValue(emptyDebtForm(todayInput(), preferredCurrency, defaultAccountId));
     setFormBaseline(null);
+    createKey.reset();
     setForm({ mode: "create", debtId: null });
   }
 
@@ -291,11 +296,22 @@ export function DebtsRoute() {
       return;
     }
 
+    const movementAccountId = formValue.recordMovement
+      ? movementAccount(formValue, accountList)?.id
+      : undefined;
     create.mutate(
-      { ...body, dueAt: body.dueAt ?? undefined },
+      {
+        idempotencyKey: createKey.current(),
+        body: {
+          ...body,
+          dueAt: body.dueAt ?? undefined,
+          ...(movementAccountId ? { movementAccountId } : {}),
+        },
+      },
       {
         onSuccess: () => {
-          toast.success(t("debts.created"));
+          createKey.reset();
+          toast.success(t(movementAccountId ? "debts.createdWithMovement" : "debts.created"));
           setForm(null);
         },
         onError: (err: unknown) => toast.error(errorMessage(err, t)),

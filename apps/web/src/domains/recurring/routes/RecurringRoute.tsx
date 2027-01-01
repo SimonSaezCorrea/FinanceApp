@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import type { recurring } from "@finance/contracts";
+import { recurring } from "@finance/contracts";
 
 import { useAccounts } from "../../accounts/hooks/useAccounts";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -52,12 +52,9 @@ const todayInput = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Recurrentes: total comprometido al mes (per currency), an automatic
- * generation strip, and the list: a table from the wide width, otherwise one
+ * recording strip, and the list: a table from the wide width, otherwise one
  * list ordered by weight in the month (bar + percentage per row), with
- * Pausados and Finalizados last. See `RecurringPauseModal` and
- * `RecurringDetailPanel` for the two known data-model gaps this redesign
- * works around: no persisted pause-effective-date (only `active`) and no
- * link from a series to the movements it would have generated.
+ * Pausados and Finalizados last.
  */
 export function RecurringRoute() {
   const { t } = useTranslation();
@@ -92,7 +89,6 @@ export function RecurringRoute() {
   const [formBaseline, setFormBaseline] = useState<RecurringFormValue | null>(null);
   const [confirmLeaveForm, setConfirmLeaveForm] = useState(false);
   const [pauseTarget, setPauseTarget] = useState<recurring.RecurringExpense | null>(null);
-  const [pauseDate, setPauseDate] = useState(todayInput());
   const [deleteTarget, setDeleteTarget] = useState<recurring.RecurringExpense | null>(null);
 
   const list = useMemo(() => (isError ? [] : (data ?? [])), [data, isError]);
@@ -161,7 +157,6 @@ export function RecurringRoute() {
   }
 
   function openPause(r: recurring.RecurringExpense) {
-    setPauseDate(todayInput());
     setPauseTarget(r);
   }
 
@@ -186,6 +181,13 @@ export function RecurringRoute() {
 
   function submitForm() {
     if (!form) return;
+    // Off when the account chosen can't take it, whatever the switch said before.
+    const autoRecord =
+      formValue.autoRecord &&
+      recurring.autoRecordProblem(
+        formValue,
+        accountList.find((a) => a.id === formValue.bankAccountId),
+      ) === null;
     const body = {
       label: formValue.label.trim(),
       amount: formValue.amount.trim(),
@@ -200,18 +202,21 @@ export function RecurringRoute() {
       bankAccountId: formValue.bankAccountId || undefined,
       cardId: formValue.cardId || undefined,
       active: formValue.active,
+      autoRecord,
       notes: formValue.notes.trim() || undefined,
     };
 
     if (form.mode === "edit" && form.id) {
       update.mutate(
-        // An edit sends `null` to CLEAR the category; a create just omits it.
+        // An edit sends `null` to CLEAR the category, account or card; a create just omits it.
         {
           id: form.id,
           // `null` also reopens a series whose end date was cleared.
           body: {
             ...body,
             categoryId: formValue.categoryId || null,
+            bankAccountId: formValue.bankAccountId || null,
+            cardId: formValue.cardId || null,
             endDate: body.endDate ?? null,
           },
         },
@@ -277,18 +282,15 @@ export function RecurringRoute() {
       {isLoading && <RecurringSkeleton label={t("app.loading")} wide={wide} />}
       {!isLoading && isError && <ErrorState error={error} onRetry={() => refetch()} />}
       {!isLoading && !isError && list.length === 0 && (
-        <>
-          <RecurringAutoGenerationStrip />
-          <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
-            <RecurringEmptyRow title={t("recurring.empty")} message={t("recurring.emptyHint")} />
-          </div>
-        </>
+        <div className="overflow-hidden rounded-[9.6px] border border-border bg-card shadow-[0_1px_2px_rgba(0,0,0,.28)]">
+          <RecurringEmptyRow title={t("recurring.empty")} message={t("recurring.emptyHint")} />
+        </div>
       )}
 
       {!isLoading && !isError && list.length > 0 && (
         <>
           <RecurringTotalCard groups={currencyGroups} />
-          <RecurringAutoGenerationStrip />
+          <RecurringAutoGenerationStrip active={activeList} />
 
           <Segmented<RecurringView>
             aria-label={t("recurring.view.label")}
@@ -397,8 +399,6 @@ export function RecurringRoute() {
         }}
         name={retainedPauseTarget?.label ?? ""}
         resume={retainedPauseTarget ? !retainedPauseTarget.active : false}
-        date={pauseDate}
-        onDateChange={setPauseDate}
         onConfirm={confirmPause}
         submitting={update.isPending}
       />

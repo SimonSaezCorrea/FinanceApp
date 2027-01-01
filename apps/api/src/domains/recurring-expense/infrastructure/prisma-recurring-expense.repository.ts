@@ -25,6 +25,9 @@ function rowToProps(row: RecurringExpenseRow): RecurringExpenseProps {
     active: row.active,
     endDate: row.endDate,
     notes: row.notes,
+    autoRecord: row.autoRecord,
+    autoRecordedThrough: row.autoRecordedThrough,
+    autoRecordError: row.autoRecordError,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -75,6 +78,8 @@ export class PrismaRecurringExpenseRepository implements RecurringExpenseReposit
       active: plan.active,
       endDate: plan.endDate,
       notes: plan.notes,
+      autoRecord: plan.autoRecord,
+      autoRecordedThrough: plan.autoRecordedThrough,
     };
     const row = await client.recurringExpense.create({ data });
     return RecurringExpense.fromPersistence(rowToProps(row));
@@ -95,6 +100,9 @@ export class PrismaRecurringExpenseRepository implements RecurringExpenseReposit
       active: snap.active,
       endDate: snap.endDate,
       notes: snap.notes,
+      autoRecord: snap.autoRecord,
+      autoRecordError: snap.autoRecordError,
+      ...(aggregate.recordingRestarted ? { autoRecordedThrough: snap.autoRecordedThrough } : {}),
     };
     await this.prisma.recurringExpense.updateMany({
       where: { id: snap.id, userId: snap.userId },
@@ -125,6 +133,49 @@ export class PrismaRecurringExpenseRepository implements RecurringExpenseReposit
   async remove(userId: string, id: string): Promise<boolean> {
     const result = await this.prisma.recurringExpense.deleteMany({ where: { id, userId } });
     return result.count > 0;
+  }
+
+  async listRecording(): Promise<RecurringExpense[]> {
+    const rows = await this.prisma.recurringExpense.findMany({
+      where: {
+        autoRecord: true,
+        active: true,
+        bankAccountId: { not: null },
+        user: { status: "ACTIVE" },
+      },
+      orderBy: { id: "asc" },
+    });
+    return rows.map((r) => RecurringExpense.fromPersistence(rowToProps(r)));
+  }
+
+  async claimOccurrenceWithTx(
+    tx: unknown,
+    userId: string,
+    id: string,
+    day: Date,
+  ): Promise<boolean> {
+    const claimed = await (tx as PrismaService).recurringExpense.updateMany({
+      where: {
+        id,
+        userId,
+        autoRecord: true,
+        active: true,
+        OR: [{ autoRecordedThrough: null }, { autoRecordedThrough: { lt: day } }],
+      },
+      data: { autoRecordedThrough: day, autoRecordError: null },
+    });
+    return claimed.count === 1;
+  }
+
+  claimOccurrence(userId: string, id: string, day: Date): Promise<boolean> {
+    return this.claimOccurrenceWithTx(this.prisma, userId, id, day);
+  }
+
+  async setAutoRecordError(userId: string, id: string, code: string): Promise<void> {
+    await this.prisma.recurringExpense.updateMany({
+      where: { id, userId },
+      data: { autoRecordError: code },
+    });
   }
 
   async countForUser(userId: string): Promise<number> {

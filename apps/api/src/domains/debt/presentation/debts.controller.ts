@@ -17,6 +17,7 @@ import { debts, idempotency } from "@finance/contracts";
 import { CurrentUser, type AuthUser } from "../../../infra/auth/current-user.decorator";
 import { JwtAuthGuard } from "../../../infra/auth/jwt-auth.guard";
 import { requireIdempotencyKey } from "../../../infra/http/idempotency-key";
+import { generateRowId } from "../../../infra/id/generate-row-id";
 import { ZodParamsPipe } from "../../../infra/http/zod-params.pipe";
 import { ZodValidationPipe } from "../../../infra/http/zod-validation.pipe";
 import { CreateDebtCommand } from "../application/commands/create-debt.command";
@@ -61,8 +62,15 @@ export class DebtsController {
   create(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(debts.createDebtSchema)) body: debts.CreateDebt,
+    @Headers(idempotency.IDEMPOTENCY_HEADER) rawIdempotencyKey: unknown,
   ): Promise<debts.Debt> {
-    return this.commandBus.execute(new CreateDebtCommand(user.id, body));
+    // Mandatory once money moves. A client from before `movementAccountId` sends no key (and can't
+    // ask for the movement), so without one the attempt just gets its own.
+    const idempotencyKey =
+      body.movementAccountId || rawIdempotencyKey !== undefined
+        ? requireIdempotencyKey(rawIdempotencyKey)
+        : generateRowId();
+    return this.commandBus.execute(new CreateDebtCommand(user.id, body, idempotencyKey));
   }
 
   @Patch(":id")

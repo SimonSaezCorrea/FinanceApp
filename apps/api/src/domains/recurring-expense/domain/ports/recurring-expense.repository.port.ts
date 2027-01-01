@@ -16,6 +16,16 @@ export interface RecurringExpenseRepositoryPort {
   ): Promise<RecurringExpense>;
   save(aggregate: RecurringExpense): Promise<void>;
   remove(userId: string, id: string): Promise<boolean>;
+  /** Every running series, of every user, that records its own movements — the daily run's
+   * input (`scope: "system"`). */
+  listRecording(): Promise<RecurringExpense[]>;
+  /** Takes the due date `day` of a series, once: false when it was already taken, or the series
+   * was paused or stopped recording meanwhile. In the movement's own transaction, so taking it
+   * and recording it happen together or not at all. */
+  claimOccurrenceWithTx(tx: unknown, userId: string, id: string, day: Date): Promise<boolean>;
+  /** Same claim on its own, for a due date the person already recorded by hand. */
+  claimOccurrence(userId: string, id: string, day: Date): Promise<boolean>;
+  setAutoRecordError(userId: string, id: string, code: string): Promise<void>;
   /** Series charged to `accountId` or to one of `cardIds`. */
   listIdsForAccount(userId: string, accountId: string, cardIds: string[]): Promise<string[]>;
   removeManyWithTx(tx: unknown, userId: string, ids: string[]): Promise<void>;

@@ -865,11 +865,8 @@ model Transaction {
   /// is set by their `installment-plan` counterparts. Lets the Movements view say
   /// "viene de una deuda" instead of leaving the movement looking manual.
   debtId                String?
-  /// The `RecurringExpense` this movement was generated FOR — set only when a
-  /// real automatic-generation mechanism writes the row (none exists yet; see
-  /// `RecurringExpense`'s own doc comment). Seeded by hand today so the
-  /// "historial de ocurrencias" detail view has real rows to read instead of
-  /// always showing empty.
+  /// The `RecurringExpense` this movement pays — linked by hand in the movement form, or
+  /// set by `RecordDueRecurringExpensesHandler` when the series records itself.
   recurringExpenseId    String?
   /// Spec 019: the OPEN (at the time) `CreditStatement` this movement abonó early —
   /// null for every other movement, including a plan's purchase or an ordinary
@@ -1322,33 +1319,40 @@ enum RecurrenceFrequency {
 /// Recurring expense (subscriptions, rent, periodic payments to people).
 /// The next due date is computed from `anchorDate` + frequency × interval.
 model RecurringExpense {
-  id            String              @id @default(uuid(7))
-  userId        String
-  label         String
-  amount        Decimal             @db.Decimal(18, 4)
-  currency      String              @default("USD")
+  id                  String              @id @default(uuid(7))
+  userId              String
+  label               String
+  amount              Decimal             @db.Decimal(18, 4)
+  currency            String              @default("USD")
   /// FK into the global `Category` catalogue (`SetNull`, like movements).
-  categoryId    String?
-  frequency     RecurrenceFrequency
+  categoryId          String?
+  frequency           RecurrenceFrequency
   /// Every N periods (1 = every week/month/year).
-  interval      Int                 @default(1)
+  interval            Int                 @default(1)
   /// First occurrence; later due dates step forward from here.
-  anchorDate    DateTime
-  bankAccountId String?
+  anchorDate          DateTime
+  bankAccountId       String?
   /// The card this series is paid with, when it's paid by card rather than a
-  /// plain transfer out of `bankAccountId` — purely informational, same spirit
-  /// as `Debt.paymentAccountId`; nothing here moves real money. `SetNull`:
+  /// plain transfer out of `bankAccountId`; an automatic movement is charged to it. `SetNull`:
   /// deleting the card must not delete the series it was attached to.
-  cardId        String?
-  active        Boolean             @default(true)
+  cardId              String?
+  active              Boolean             @default(true)
   /// The LAST occurrence the series ran for (inclusive) — a subscription that
   /// ended. Null = open-ended. Past it the series is FINISHED (derived, never
   /// stored): no next due date, and it counts toward no total. Distinct from
   /// `active = false`, which is a pause that may resume.
-  endDate       DateTime?
-  notes         String?
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  endDate             DateTime?
+  notes               String?
+  /// Record each due date as a real EXPENSE on `bankAccountId` (`RecurringExpenseCron`).
+  autoRecord          Boolean             @default(false)
+  /// Last calendar day (UTC midnight) already taken care of: only later due dates are
+  /// recorded. Claimed by a conditional UPDATE inside the movement's own transaction,
+  /// which is what makes each due date be recorded once.
+  autoRecordedThrough DateTime?
+  /// Error code of the last due date that couldn't be recorded; cleared when it is.
+  autoRecordError     String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   bankAccount       BankAccount?       @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)

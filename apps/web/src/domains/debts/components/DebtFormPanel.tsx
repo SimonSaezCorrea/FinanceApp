@@ -2,6 +2,8 @@ import { CalendarClock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { accounts as accountsContract, debts, installments } from "@finance/contracts";
+import { formatMoney } from "@finance/money";
+
 import { accountMetaLine } from "../../accounts/lib/accountMeta";
 import { CurrencyField } from "../../reference/components/CurrencyField";
 import { useCurrencies } from "../../reference/hooks/useReference";
@@ -14,6 +16,7 @@ import {
   FormDateField,
   FormNotice,
   FormSelectField,
+  FormSwitchField,
   FormTextareaField,
   FormTextField,
 } from "../../../shared/ui/form";
@@ -40,10 +43,13 @@ export interface DebtFormValue {
   /** Free-text notes/observación, separate from `title` — same pairing a
    * movement's own description + observación already has. */
   notes: string;
-  /** The bank account this debt is associated with — persisted on `Debt`
-   * (`paymentAccountId`). Purely informational: `register-payment`/`settle`
-   * still take no body and move no real money. `""` = none. */
+  /** The bank account this debt is associated with (`Debt.paymentAccountId`): the one its
+   * payments suggest. `""` = none. */
   paymentAccountId: string;
+  /** Creating only: also record the money lent or received. */
+  recordMovement: boolean;
+  /** The account that movement goes on, its own choice; `""` = not picked (see `movementAccount`). */
+  movementAccountId: string;
 }
 
 const FREQS: installments.InstallmentFrequency[] = ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"];
@@ -58,6 +64,32 @@ interface Props {
   onSubmit: () => void;
   submitting?: boolean;
   dirty?: boolean;
+}
+
+/** Accounts the loan's own movement can go on: same currency, never a credit card (the API's
+ * own rule). */
+function movementAccounts(
+  currency: string,
+  accounts: accountsContract.BankAccount[],
+): accountsContract.BankAccount[] {
+  return accounts.filter(
+    (a) => a.currency === currency && a.type !== "CREDIT_CARD" && a.status !== "INACTIVE",
+  );
+}
+
+/** The one it goes on: what was picked or, until something is, the associated account (the first
+ * that can take it when that one can't). */
+export function movementAccount(
+  value: Pick<DebtFormValue, "movementAccountId" | "paymentAccountId" | "currency">,
+  accounts: accountsContract.BankAccount[],
+): accountsContract.BankAccount | null {
+  const eligible = movementAccounts(value.currency, accounts);
+  return (
+    eligible.find((a) => a.id === value.movementAccountId) ??
+    eligible.find((a) => a.id === value.paymentAccountId) ??
+    eligible[0] ??
+    null
+  );
 }
 
 /**
@@ -102,14 +134,18 @@ export function DebtFormPanel({
     ? "placeholder:text-success/50"
     : "placeholder:text-destructive/50";
 
+  const accountOption = (a: accountsContract.BankAccount) => ({
+    value: a.id,
+    label: a.name,
+    description: accountMetaLine(a, (type) => t(`accounts.type.${type}`)),
+  });
   const accountOptions = [
     { value: "", label: t("debts.form.noAccount") },
-    ...accounts.map((a) => ({
-      value: a.id,
-      label: a.name,
-      description: accountMetaLine(a, (type) => t(`accounts.type.${type}`)),
-    })),
+    ...accounts.map(accountOption),
   ];
+
+  const loanAccount = movementAccount(value, accounts);
+  const recording = value.recordMovement && loanAccount !== null;
 
   const canSubmit =
     value.counterparty.trim().length > 0 &&
@@ -209,6 +245,44 @@ export function DebtFormPanel({
             options={accountOptions}
           />
 
+          {creating ? (
+            <>
+              <FormSwitchField
+                label={t("debts.form.recordMovement")}
+                checked={recording}
+                onChange={(recordMovement) => onChange({ recordMovement })}
+                disabled={loanAccount === null}
+                className="border-b-0 pb-1"
+              />
+              <p
+                className={cn(
+                  "text-xs text-muted-foreground",
+                  recording ? "pb-1" : "border-b border-border pb-2.5",
+                )}
+              >
+                {loanAccount === null
+                  ? t("debts.form.movementNoAccount")
+                  : value.recordMovement
+                    ? t(`debts.form.movementOn.${value.direction}`, {
+                        amount: formatMoney(value.amount || "0", {
+                          locale: i18n.language,
+                          currency: value.currency,
+                        }),
+                      })
+                    : t("debts.form.movementOff")}
+              </p>
+              {recording ? (
+                <FormSelectField
+                  id="debt-movement-account"
+                  label={t("debts.form.movementAccount")}
+                  value={loanAccount.id}
+                  onChange={(movementAccountId) => onChange({ movementAccountId })}
+                  options={movementAccounts(value.currency, accounts).map(accountOption)}
+                />
+              ) : null}
+            </>
+          ) : null}
+
           <FormDateField
             label={t("debts.form.openedAt")}
             value={value.openedAt}
@@ -305,6 +379,8 @@ export function emptyDebtForm(
     title: "",
     notes: "",
     paymentAccountId,
+    recordMovement: false,
+    movementAccountId: "",
   };
 }
 
@@ -323,5 +399,7 @@ export function debtFormFrom(debt: debts.Debt, _today?: string): DebtFormValue {
     title: debt.title ?? "",
     notes: debt.notes ?? "",
     paymentAccountId: debt.paymentAccountId ?? "",
+    recordMovement: false,
+    movementAccountId: "",
   };
 }

@@ -15,7 +15,12 @@ export function useDebtMutations() {
   };
 
   return {
-    create: useMutation({ mutationFn: debtsApi.create, onSuccess: invalidate }),
+    create: useMutation({
+      mutationFn: (vars: { idempotencyKey: string; body: Parameters<typeof debtsApi.create>[1] }) =>
+        debtsApi.create(vars.idempotencyKey, vars.body),
+      // It may have recorded the loan's own movement.
+      onSuccess: invalidateMoney,
+    }),
     update: useMutation({
       mutationFn: ({ id, body }: { id: string; body: Parameters<typeof debtsApi.update>[1] }) =>
         debtsApi.update(id, body),

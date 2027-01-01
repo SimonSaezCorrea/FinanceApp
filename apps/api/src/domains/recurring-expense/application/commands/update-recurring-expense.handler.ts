@@ -12,11 +12,17 @@ import {
   BANK_ACCOUNT_LOOKUP,
   type BankAccountLookupPort,
 } from "../../../bank-account/domain/ports/bank-account-lookup.port";
+import {
+  BANK_ACCOUNT_REPOSITORY,
+  type BankAccountRepositoryPort,
+} from "../../../bank-account/domain/ports/bank-account.repository.port";
 import { AccountNotFoundError, CardNotFoundError } from "../../../bank-account/domain/errors";
 import {
   CARD_ACCOUNT_REPOSITORY,
   type CardAccountRepositoryPort,
 } from "../../../card-account/domain/ports/card-account.repository.port";
+import { assertCanAutoRecord } from "../auto-record";
+import { todayInChile } from "../../../../infra/time/chile-day";
 import { BaseCommandHandler, type HandleResult } from "../../../../infra/cqrs/base-command.handler";
 import { RecurringExpenseNotFoundError } from "../../domain/errors";
 import { startOfTodayUTC, type RecurringExpense } from "../../domain/recurring-expense.aggregate";
@@ -39,6 +45,8 @@ export class UpdateRecurringExpenseHandler extends BaseCommandHandler<
     @Inject(BANK_ACCOUNT_LOOKUP) private readonly accounts: BankAccountLookupPort,
     @Inject(CARD_ACCOUNT_REPOSITORY) private readonly cards: CardAccountRepositoryPort,
     @Inject(CATEGORY_LOOKUP) private readonly categories: CategoryLookupPort,
+    @Inject(BANK_ACCOUNT_REPOSITORY)
+    private readonly accountRepo: Pick<BankAccountRepositoryPort, "findById">,
   ) {
     super(eventBus);
   }
@@ -62,6 +70,24 @@ export class UpdateRecurringExpenseHandler extends BaseCommandHandler<
     ) {
       throw new CardNotFoundError();
     }
+    const { input } = command;
+    const current = expense.snapshot();
+    if (input.autoRecord ?? current.autoRecord) {
+      const next = {
+        bankAccountId:
+          input.bankAccountId === undefined ? current.bankAccountId : input.bankAccountId,
+        cardId: input.cardId === undefined ? current.cardId : input.cardId,
+        currency: input.currency ?? current.currency,
+      };
+      // Only what the edit decides is checked: pausing or renaming a series whose account was
+      // deleted must still work.
+      const touched =
+        input.autoRecord !== undefined ||
+        input.bankAccountId !== undefined ||
+        input.cardId !== undefined ||
+        input.currency !== undefined;
+      if (touched) await assertCanAutoRecord(this.accountRepo, command.userId, next);
+    }
     return expense;
   }
 
@@ -70,7 +96,7 @@ export class UpdateRecurringExpenseHandler extends BaseCommandHandler<
     expense: RecurringExpense,
   ): Promise<HandleResult<recurring.RecurringExpense>> {
     const { input } = command;
-    expense.applyUpdate({
+    const patch = {
       ...(input.label !== undefined ? { label: input.label } : {}),
       ...(input.amount !== undefined ? { amount: input.amount } : {}),
       ...(input.currency !== undefined ? { currency: input.currency } : {}),
@@ -85,7 +111,9 @@ export class UpdateRecurringExpenseHandler extends BaseCommandHandler<
         ? { endDate: input.endDate === null ? null : new Date(input.endDate) }
         : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
-    });
+      ...(input.autoRecord !== undefined ? { autoRecord: input.autoRecord } : {}),
+    };
+    expense.applyUpdate(patch, todayInChile(new Date()));
     return { result: expense.toContract(startOfTodayUTC(new Date())), events: [] };
   }
 

@@ -4134,9 +4134,8 @@ async function seedFullUser(passwordHash: string) {
   //
   // Created one at a time (not `createMany`) because a few of them get past
   // occurrences seeded below via `Transaction.recurringExpenseId` — `createMany`
-  // doesn't return the created rows' ids. No real generation mechanism exists
-  // yet (see the column's own doc comment in schema.prisma): these are hand-seeded
-  // so the "historial de ocurrencias" detail view has real rows to show instead
+  // doesn't return the created rows' ids. Crons are off outside production, so these
+  // are hand-seeded and the "historial de ocurrencias" detail view has real rows to show instead
   // of always rendering empty.
   const recurringArriendo = await prisma.recurringExpense.create({
     data: {
@@ -4150,6 +4149,8 @@ async function seedFullUser(passwordHash: string) {
       anchorDate: new Date("2026-01-05T00:00:00Z"),
       bankAccountId: checking.id,
       notes: "Departamento Ñuñoa",
+      autoRecord: true,
+      autoRecordedThrough: new Date(),
     },
   });
   const recurringNetflix = await prisma.recurringExpense.create({

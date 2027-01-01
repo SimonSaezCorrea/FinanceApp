@@ -40,6 +40,7 @@ vi.mock("../../accounts/hooks/useAccounts", () => ({
         currency: "USD",
         currentBalance: "500000.0000",
       },
+      { id: "acc2", name: "Ahorro en dólares", currency: "USD", currentBalance: "10.0000" },
     ],
   }),
 }));
@@ -204,5 +205,35 @@ describe("DebtsRoute", () => {
 
     await waitFor(() => expect(debtsApi.writeOff).toHaveBeenCalled());
     expect(vi.mocked(debtsApi.writeOff).mock.calls[0]![0]).toBe("d1");
+  });
+
+  it("creates a debt with the loan's movement only when its switch is on", async () => {
+    vi.mocked(debtsApi.list).mockResolvedValue([]);
+    vi.mocked(debtsApi.create).mockResolvedValue(makeDebt());
+    renderRoute();
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("debts.new") }));
+    fireEvent.change(screen.getByLabelText(i18n.t("debts.form.amount")), {
+      target: { value: "500" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(i18n.t("debts.form.personPlaceholder")), {
+      target: { value: "Ana" },
+    });
+    fireEvent.click(screen.getAllByText(i18n.t("debts.form.directionOptions.OWED_TO_YOU")).at(-1)!);
+    const toggle = screen.getByRole("switch", { name: i18n.t("debts.form.recordMovement") });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    screen.getByText(/la plata que prestaste/);
+    // Its own account, independent from the associated one (which stays as it was).
+    fireEvent.click(document.getElementById("debt-movement-account")!);
+    fireEvent.click(await screen.findByText("Ahorro en dólares"));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("common.create") }));
+    await waitFor(() => expect(debtsApi.create).toHaveBeenCalledTimes(1));
+    const [key, body] = vi.mocked(debtsApi.create).mock.calls[0]!;
+    expect(key).toBeTruthy();
+    expect(body).toMatchObject({
+      direction: "OWED_TO_YOU",
+      paymentAccountId: "acc1",
+      movementAccountId: "acc2",
+    });
   });
 });

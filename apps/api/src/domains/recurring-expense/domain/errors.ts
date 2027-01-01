@@ -22,6 +22,27 @@ export class RecurringExpenseNotFoundError extends DomainError {
   }
 }
 
+/** Automatic recording needs an account to record on. */
+export class RecurringAutoAccountRequiredError extends DomainError {
+  constructor() {
+    super("RECURRING_AUTO_ACCOUNT_REQUIRED", 400, "bankAccountId");
+  }
+}
+
+/** Nothing here converts: the account must hold the series' currency. */
+export class RecurringAutoCurrencyMismatchError extends DomainError {
+  constructor() {
+    super("RECURRING_AUTO_CURRENCY_MISMATCH", 409, "bankAccountId");
+  }
+}
+
+/** This due date was already taken care of by another run — internal, never answered over HTTP. */
+export class OccurrenceAlreadyRecordedError extends DomainError {
+  constructor() {
+    super("RECURRING_OCCURRENCE_ALREADY_RECORDED", 409);
+  }
+}
+
 /** A series can't end before its first occurrence. */
 export class RecurringEndBeforeStartError extends DomainError {
   constructor() {

@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 
 import {
+  debts as debtsContract,
   imports,
   reference,
   transactions as transactionsContract,
@@ -133,8 +134,15 @@ export function existingRows(
   const txs = byDate(data.transactions, (tx) => tx.occurredAt);
   const txById = new Map(txs.map((tx) => [tx.id, tx]));
 
+  // A debt's movement is one of its payments, or the loan itself — which the template writes as
+  // the ordinary movement it is.
+  const debtById = new Map(data.debts.map((d) => [d.id, d]));
+  const isLoan = (tx: transactions.Transaction) => {
+    const debt = tx.debtId ? debtById.get(tx.debtId) : undefined;
+    return debt !== undefined && !debtsContract.isDebtPayment(debt.direction, tx.type);
+  };
   const movements = txs
-    .filter((tx) => MOVEMENT_SOURCES.has(transactionsContract.sourceOf(tx).kind))
+    .filter((tx) => MOVEMENT_SOURCES.has(transactionsContract.sourceOf(tx).kind) || isLoan(tx))
     .map((tx): ExistingRow => {
       const account = tx.bankAccountId ? accountById.get(tx.bankAccountId) : undefined;
       return {
@@ -224,7 +232,7 @@ export function existingRows(
   }));
   // A debt payment is the movement it created.
   const debtPayments = txs
-    .filter((tx) => tx.debtId && debtRef.has(tx.debtId))
+    .filter((tx) => tx.debtId && debtRef.has(tx.debtId) && !isLoan(tx))
     .map((tx): ExistingRow => ({
       id: tx.id,
       cells: {

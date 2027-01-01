@@ -22,6 +22,7 @@ At the top, how much your fixed expenses add up to per month. Below, the active 
 3. Choose how often it repeats (weekly, monthly or yearly) and from which date.
 4. If you like, pick the account and the card you pay it with.
 5. If you already know when it ends, set the last payment.
+6. Leave **Record automatically** on so the payment is entered by itself on each date. It needs an account in the same currency or, on a credit card account, the card.
 
 ### Pause or end {#pause}
 
@@ -33,7 +34,10 @@ When you record a transaction, pick the fixed expense in the **Fixed expense** f
 
 ## Good to know {#good-to-know}
 
-- A fixed expense doesn't create transactions on its own: it reminds you when to pay.
+- With **Record automatically** on, each date creates an expense on the account, from the day you turn it on. Earlier dates aren't recorded.
+- If you already linked that date's payment by hand, it isn't repeated.
+- If a payment can't be recorded, for example for lack of balance, the screen shows why and it is tried again.
+- If the amount changes every month, edit the transaction afterwards or turn automatic recording off.
 - Finished ones are kept so you can see their history.
 
 ## Related {#related}

@@ -1311,7 +1311,15 @@
       },
       "leaveConfirm": "¿Volver sin guardar?",
       "leaveConfirmDescription": "Tienes cambios sin guardar en esta deuda. Si vuelves ahora se perderán.",
-      "leaveDiscard": "Descartar cambios"
+      "leaveDiscard": "Descartar cambios",
+      "recordMovement": "Registrar el movimiento",
+      "movementNoAccount": "Para registrarlo, necesitas una cuenta en la misma moneda que no sea tarjeta de crédito.",
+      "movementOff": "Tu saldo no cambia. Actívalo si la plata se movió y aún no la anotaste.",
+      "movementOn": {
+        "OWED_TO_YOU": "Se registrará un gasto de {{amount}}: la plata que prestaste.",
+        "YOU_OWE": "Se registrará un ingreso de {{amount}}: la plata que recibiste."
+      },
+      "movementAccount": "Se registra en"
     },
     "writeOff": {
       "action": {
@@ -1339,7 +1347,8 @@
       "done": "Deuda cerrada sin pago.",
       "reinstate": "Reactivar",
       "reinstated": "Deuda reactivada: lo pendiente vuelve a contar."
-    }
+    },
+    "createdWithMovement": "Deuda creada y movimiento registrado"
   },
   "recurring": {
     "title": "Gastos fijos",
@@ -1400,7 +1409,11 @@
       "noUpcoming": "Sin cobros próximos"
     },
     "autoGeneration": {
-      "message": "Los movimientos se generan automáticamente en cada vencimiento."
+      "all": "Todos tus gastos fijos activos registran su movimiento solos en cada fecha.",
+      "some_one": "{{count}} de {{total}} gastos fijos registra su movimiento solo. Activa los demás al editarlos.",
+      "some_other": "{{count}} de {{total}} gastos fijos registran su movimiento solos. Activa los demás al editarlos.",
+      "none": "Ningún gasto fijo registra su movimiento solo. Actívalo al editar cada uno.",
+      "failed": "No se pudo registrar {{name}}: {{reason}} Volveremos a intentarlo."
     },
     "groups": {
       "WEEKLY": "Semanales",
@@ -1428,26 +1441,23 @@
       "next": "Próxima",
       "pausedSince": "Pausado desde",
       "every": "cada {{count}} {{unit}}",
-      "generation": "Generación",
-      "automatic": "Automática en cada vencimiento",
+      "generation": "Registro",
+      "automatic": "Automático en cada fecha",
       "suspendedSince": "Suspendida desde {{date}}",
       "noNotes": "Sin notas",
-      "history": "Historial de ocurrencias",
-      "historyEmpty": "Sin ocurrencias generadas",
-      "historyEmptyHint": "Aún no se ha generado ningún movimiento a partir de este gasto fijo.",
-      "historyNote": "Movimiento generado automáticamente · {{account}}",
-      "historyBadge": "Generado",
-      "endedOn": "Último pago"
+      "history": "Historial de pagos",
+      "historyEmpty": "Sin pagos registrados",
+      "historyEmptyHint": "Aún no hay movimientos vinculados a este gasto fijo.",
+      "historyBadge": "Registrado",
+      "endedOn": "Último pago",
+      "manual": "Manual: lo registras tú",
+      "autoFailed": "No se pudo registrar la última fecha: {{reason}} Volveremos a intentarlo."
     },
     "pause": {
       "titlePause": "Pausar «{{name}}»",
       "titleResume": "Reactivar «{{name}}»",
-      "bodyPause": "Dejará de generar movimientos automáticos. Los movimientos ya generados no se modifican.",
-      "bodyResume": "Volverá a generar movimientos automáticamente desde la fecha que indiques.",
-      "pauseFrom": "Pausar desde",
-      "resumeFrom": "Reactivar desde",
-      "hintPause": "Si dejaste de pagarlo antes, ajusta la fecha: no se generarán movimientos posteriores a ese día.",
-      "hintResume": "Si reactivaste antes, ajusta la fecha para recuperar las ocurrencias intermedias.",
+      "bodyPause": "Dejará de contarse en tu total y de registrar movimientos desde hoy. Los ya registrados no cambian.",
+      "bodyResume": "Volverá a contarse desde hoy. Las fechas que pasaron durante la pausa no se registran.",
       "pausedToast": "{{name}} pausado",
       "resumedToast": "{{name}} reactivado"
     },
@@ -1466,14 +1476,21 @@
       "noAccount": "Sin cuenta asociada",
       "notes": "Nota",
       "notesPlaceholder": "Agrega una nota (opcional)",
-      "noteActive": "Se generará un movimiento automáticamente cada {{count}} {{unit}}, sin confirmación manual.",
-      "notePaused": "Pausado: no se generarán movimientos hasta reactivarlo.",
+      "noteActive": "Se registrará un movimiento cada {{count}} {{unit}}, sin que tengas que confirmarlo. Las fechas anteriores a hoy no se registran.",
+      "notePaused": "Pausado: no se registran movimientos hasta reactivarlo.",
       "noCategory": "Sin categoría",
       "categoryPlaceholder": "Elegir categoría",
       "leaveConfirm": "¿Volver sin guardar?",
       "leaveConfirmDescription": "Tienes cambios sin guardar en este gasto fijo. Si vuelves ahora se perderán.",
       "leaveDiscard": "Descartar cambios",
-      "endDate": "Último pago (si terminó)"
+      "endDate": "Último pago (si terminó)",
+      "autoRecord": "Registrar automáticamente",
+      "noteManual": "No se registra solo: anota cada pago y vincúlalo a este gasto fijo.",
+      "noteAutoProblem": {
+        "RECURRING_AUTO_ACCOUNT_REQUIRED": "Elige una cuenta para que el pago se registre solo en cada fecha.",
+        "CARD_REQUIRED": "Elige la tarjeta con que lo pagas para que se registre solo.",
+        "RECURRING_AUTO_CURRENCY_MISMATCH": "La cuenta está en otra moneda, así que este gasto no puede registrarse solo."
+      }
     },
     "finished": "Finalizado",
     "share": {
@@ -1725,9 +1742,18 @@
       "get": "Descargar",
       "send": "Subir",
       "steps": [
-        { "title": "Descarga la plantilla", "hint": "Viene con tus cuentas y categorías." },
-        { "title": "Copia tus datos", "hint": "Cada hoja dice qué es cada fila." },
-        { "title": "Súbela", "hint": "Revisas el resumen antes de guardar." }
+        {
+          "title": "Descarga la plantilla",
+          "hint": "Viene con tus cuentas y categorías."
+        },
+        {
+          "title": "Copia tus datos",
+          "hint": "Cada hoja dice qué es cada fila."
+        },
+        {
+          "title": "Súbela",
+          "hint": "Revisas el resumen antes de guardar."
+        }
       ]
     },
     "panelTitle": "Importar movimientos",
@@ -3002,7 +3028,7 @@
     "DEBT_NOT_SETTLED": "Esta deuda no está liquidada.",
     "NO_PAYMENTS_TO_UNDO": "No hay pagos que deshacer en esta deuda.",
     "DEBT_PAYMENT_CURRENCY_MISMATCH": "La cuenta elegida está en otra moneda que la deuda.",
-    "DEBT_PAYMENT_FROM_CREDIT_ACCOUNT": "No puedes pagar una deuda desde una cuenta de tarjeta de crédito.",
+    "DEBT_PAYMENT_FROM_CREDIT_ACCOUNT": "Una deuda no puede moverse en una cuenta de tarjeta de crédito.",
     "ACCOUNT_NOT_FOUND": "No se encontró la cuenta.",
     "CATEGORY_NOT_FOUND": "La categoría elegida no existe.",
     "CATEGORY_NOT_ALLOWED": "Esa categoría no se puede usar para este movimiento.",
@@ -3087,7 +3113,9 @@
     "SUPPORT_MESSAGE_NOT_FOUND": "No encontramos ese mensaje.",
     "CATEGORY_NAME_TAKEN": "Ya existe una categoría con ese nombre (tuya o de mifik).",
     "CATEGORY_LIMIT_REACHED": "Llegaste al máximo de categorías propias.",
-    "CATEGORY_KIND_IN_USE": "No puedes cambiar el tipo: hay registros de otro tipo que la usan. Reasígnalos primero."
+    "CATEGORY_KIND_IN_USE": "No puedes cambiar el tipo: hay registros de otro tipo que la usan. Reasígnalos primero.",
+    "RECURRING_AUTO_ACCOUNT_REQUIRED": "Elige una cuenta para registrar el gasto fijo automáticamente.",
+    "RECURRING_AUTO_CURRENCY_MISMATCH": "La cuenta está en otra moneda que el gasto fijo."
   },
   "exchangeRates": {
     "title": "Tipos de cambio",

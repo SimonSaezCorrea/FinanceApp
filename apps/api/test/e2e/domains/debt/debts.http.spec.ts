@@ -96,6 +96,57 @@ describe("Debts HTTP (e2e)", () => {
     expect(res.body.settledAt).toBeNull();
   });
 
+  it("records the loan's movement once, in the opposite direction of its payments", async () => {
+    // The account it will be paid on is another one: only the movement's own account changes.
+    const cashUsdId = (
+      await request(app.getHttpServer())
+        .post("/api/v1/accounts")
+        .set("Cookie", cookies)
+        .send({ name: "Dólares", type: "CASH", currency: "USD", initialBalance: "10" })
+    ).body.id as string;
+    const key = randomUUID();
+    const post = (idempotencyKey?: string) => {
+      const req = request(app.getHttpServer()).post("/api/v1/debts").set("Cookie", cookies);
+      if (idempotencyKey) req.set("Idempotency-Key", idempotencyKey);
+      return req.send({
+        direction: "OWED_TO_YOU",
+        counterparty: "Ana",
+        principal: "50",
+        currency: "USD",
+        openedAt: "2026-01-01T03:00:00.000Z",
+        paymentAccountId: cashUsdId,
+        movementAccountId: accountId,
+      });
+    };
+    const balance = async () =>
+      Number(
+        (await prisma.bankAccount.findUniqueOrThrow({ where: { id: accountId } })).currentBalance,
+      );
+    const before = await balance();
+
+    expect((await post()).body.error.code).toBe("IDEMPOTENCY_KEY_REQUIRED");
+    const first = await post(key);
+    expect(first.status).toBe(201);
+    expect((await post(key)).body.id).toBe(first.body.id);
+
+    const movements = await prisma.transaction.findMany({ where: { debtId: first.body.id } });
+    expect(movements.map((m) => [m.type, Number(m.amount), m.bankAccountId])).toEqual([
+      ["EXPENSE", 50, accountId],
+    ]);
+    expect(first.body.paymentAccountId).toBe(cashUsdId);
+    const associated = await prisma.bankAccount.findUniqueOrThrow({ where: { id: cashUsdId } });
+    expect(Number(associated.currentBalance)).toBe(10);
+    expect(await balance()).toBe(before - 50);
+
+    // Leave the account as the rest of this suite expects it.
+    await prisma.transaction.deleteMany({ where: { debtId: first.body.id } });
+    await prisma.debt.delete({ where: { id: first.body.id } });
+    await prisma.bankAccount.update({
+      where: { id: accountId },
+      data: { currentBalance: before },
+    });
+  });
+
   it("returns DEBT_NOT_FOUND for a well-formed but nonexistent id", async () => {
     const res = await request(app.getHttpServer())
       // specs/016: a malformed id ("ghost") is now rejected earlier with

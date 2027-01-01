@@ -24,6 +24,9 @@ function makeExpense(id: string) {
     active: true,
     endDate: null,
     notes: null,
+    autoRecord: false,
+    autoRecordedThrough: null,
+    autoRecordError: null,
     createdAt: new Date("2026-01-01T00:00:00Z"),
     updatedAt: new Date("2026-01-01T00:00:00Z"),
   });
@@ -43,6 +46,10 @@ function fakeRepo(
     createWithTx: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),
+    listRecording: vi.fn(async () => []),
+    claimOccurrenceWithTx: vi.fn(async () => true),
+    claimOccurrence: vi.fn(async () => true),
+    setAutoRecordError: vi.fn(async () => {}),
     ...overrides,
   };
 }

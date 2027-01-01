@@ -50,8 +50,8 @@ export function RecurringSkeleton({
 
       <div className="flex items-center justify-between gap-4 rounded-[9.6px] border border-border bg-card p-[12px_18px] text-[13px] text-muted-foreground max-sm:flex-col max-sm:items-start">
         <span className="flex items-center gap-2">
-          <Zap className="h-[15px] w-[15px] text-success" aria-hidden />
-          {t("recurring.autoGeneration.message")}
+          <Zap className="h-[15px] w-[15px]" aria-hidden />
+          <Skeleton className="h-[13px] w-64 max-w-full" />
         </span>
       </div>
 

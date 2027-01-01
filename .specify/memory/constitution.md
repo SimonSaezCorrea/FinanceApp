@@ -1,4 +1,14 @@
 <!--
+Sync Impact Report — 2027-01-01 (amendment 2.15.2)
+- Version change: 2.15.1 → 2.15.2 (PATCH: one cron and one write recorded; no principle changes meaning).
+- RECORDED (Principle II): `RecordDueRecurringExpensesCommand` is another named `scope: "system"`
+  exception; it only finds the series due and dispatches one user-scoped command per movement.
+- RECORDED (Principle VII): a fixed expense's due date is recorded once by a conditional UPDATE on
+  `recurring-expense.autoRecordedThrough` inside the movement's own transaction. `POST /debts` is
+  form (c) (op `debt.create`); the key is mandatory when `movementAccountId` moves money.
+- Templates: no change.
+-->
+<!--
 Sync Impact Report — 2026-12-27 (amendment 2.15.1)
 - Version change: 2.15.0 → 2.15.1 (PATCH: runtime version).
 - RECORDED (Technology & Operational Constraints): the runtime moves from Node 22 (supported until
@@ -2495,4 +2505,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.15.1 | **Ratified**: 2026-06-14 | **Last Amended**: 2026-12-27
+**Version**: 2.15.2 | **Ratified**: 2026-06-14 | **Last Amended**: 2027-01-01

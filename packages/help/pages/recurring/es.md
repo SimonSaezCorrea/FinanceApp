@@ -22,6 +22,7 @@ Arriba, cuánto suman tus gastos fijos al mes. Debajo, los activos con su próxi
 3. Elige cada cuánto se repite (semanal, mensual o anual) y desde qué fecha.
 4. Si quieres, elige la cuenta y la tarjeta con que lo pagas.
 5. Si ya sabes cuándo termina, indica el último pago.
+6. Deja activo **Registrar automáticamente** para que el pago se anote solo en cada fecha. Necesita una cuenta en la misma moneda o, si es de tarjeta de crédito, la tarjeta.
 
 ### Pausar o terminar {#pause}
 
@@ -33,7 +34,10 @@ Al registrar un movimiento, elige el gasto fijo en el campo **Gasto fijo**. Así
 
 ## Conviene saber {#good-to-know}
 
-- Un gasto fijo no crea movimientos solo: te recuerda cuándo pagar.
+- Con **Registrar automáticamente** activo, cada fecha crea un gasto en la cuenta, desde el día en que lo activas. Las fechas anteriores no se registran.
+- Si ya vinculaste a mano el pago de esa fecha, no se repite.
+- Si un pago no se puede registrar, por ejemplo por falta de saldo, verás el motivo en la pantalla y se vuelve a intentar.
+- Si el monto cambia cada mes, edita el movimiento después o desactiva el registro automático.
 - Los finalizados se mantienen para que veas su historial.
 
 ## Relacionado {#related}

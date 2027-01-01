@@ -9,5 +9,8 @@ export class CreateTransactionCommand implements IdempotentCommand {
     public readonly userId: string,
     public readonly input: transactions.CreateTransaction,
     public readonly idempotencyKey: string,
+    /** Set only by the daily run of the fixed expenses, never from a request: the due date (UTC
+     * midnight) of `input.recurringExpenseId` this movement records. */
+    public readonly recurringDay?: Date,
   ) {}
 }

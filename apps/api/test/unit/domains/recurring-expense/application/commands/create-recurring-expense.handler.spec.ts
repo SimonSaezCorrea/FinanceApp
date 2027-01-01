@@ -22,6 +22,10 @@ function fakeRepo(
     createWithTx: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),
+    listRecording: vi.fn(async () => []),
+    claimOccurrenceWithTx: vi.fn(async () => true),
+    claimOccurrence: vi.fn(async () => true),
+    setAutoRecordError: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -70,6 +74,7 @@ describe("CreateRecurringExpenseHandler", () => {
       fakeAccounts(),
       fakeCards(),
       fakeCategoryLookup(),
+      { findById: vi.fn(async () => null) },
     );
 
     const result = await handler.execute(

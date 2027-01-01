@@ -744,4 +744,66 @@ describe("a template of one account", () => {
       reason: "empty",
     });
   });
+
+  it("writes a debt's loan as an ordinary movement and only its payments as payments", () => {
+    const base = {
+      currency: "CLP",
+      bankAccountId: BCI,
+      cardId: null,
+      categoryId: null,
+      financeCharge: false,
+      transferGroupId: null,
+      installmentPlanId: null,
+      debtId: "d1",
+      recurringExpenseId: null,
+      savingsEntryId: null,
+      savingsGoalId: null,
+      paidStatementId: null,
+      paidStatementAccountId: null,
+      prepaymentStatementId: null,
+      prepaymentAccountId: null,
+      settlesStatementId: null,
+      transferStatementId: null,
+    };
+    const data = {
+      accounts: refs.accounts.map((a) => ({ ...a, cards: [] })),
+      transactions: [
+        {
+          ...base,
+          id: "loan",
+          type: "EXPENSE",
+          amount: "1000",
+          occurredAt: "2026-01-02T03:00:00.000Z",
+        },
+        {
+          ...base,
+          id: "paid",
+          type: "INCOME",
+          amount: "400",
+          occurredAt: "2026-02-02T03:00:00.000Z",
+        },
+      ],
+      debts: [
+        {
+          id: "d1",
+          direction: "OWED_TO_YOU",
+          counterparty: "Ana",
+          principal: "1000",
+          currency: "CLP",
+          openedAt: "2026-01-02T03:00:00.000Z",
+          dueAt: null,
+          frequency: "MONTHLY",
+        },
+      ],
+      plans: [],
+      recurring: [],
+      goals: [],
+      entries: [],
+      categories: [],
+      statements: [],
+    } as unknown as ExistingData;
+    const rows = existingRows(data, es);
+    expect(rows.movements.map((r) => r.id)).toEqual(["loan"]);
+    expect(rows.debtPayments.map((r) => r.id)).toEqual(["paid"]);
+  });
 });
