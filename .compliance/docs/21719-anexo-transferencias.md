@@ -3,16 +3,19 @@
 > Mecanismo: **Cláusulas Contractuales Modelo** aprobadas por el Ministerio de Economía (Resolución RAEX202503748, Diario Oficial 19-12-2025). Texto oficial en `sources/clausulas-modelo-transferencia-economia.pdf` (dentro de la skill `compliance-cl`).
 >
 > Actualizado el 2026-12-27: el API y la base de datos se mudaron de AWS Ohio a **AWS Chile** (`docs/DEPLOY.md`).
+> Actualizado el 2027-01-01: se agregan Sentry y Better Stack, y la nueva fecha de vigencia de la ley.
 
 - **Exportador de datos (todas las transferencias):** fik (antes "FinanceApp"), proyecto operado por Simón Sáez como persona natural, RUT 20.640.480-9, Chile.
-- **Resumen:** cinco encargados extranjeros activos (el quinto, Google, solo para el buzón de contacto). AWS y Cloudflare reciben **todos** los datos de la app (AWS los guarda; Cloudflare los ve en tránsito); Resend recibe correos y contenido de los avisos; IPinfo recibe solo IPs.
+- **Resumen:** siete encargados extranjeros activos (Google, solo para el buzón de contacto). AWS y Cloudflare reciben **todos** los datos de la app (AWS los guarda; Cloudflare los ve en tránsito); Resend recibe correos y contenido de los avisos; IPinfo recibe solo IPs; Sentry y Better Stack reciben informes técnicos y registros del servidor, sin montos.
 
-| Encargado  | País donde se tratan                | Qué datos                               | Garantía hoy (DPA leído el 2026-10-11)               | Mecanismo chileno |
-| ---------- | ----------------------------------- | --------------------------------------- | ---------------------------------------------------- | ----------------- |
-| AWS        | Chile (`sa-west-1`), empresa EE.UU. | todos los datos de la cuenta, cifrados  | DPA de AWS: obligaciones de encargado (automático)   | ⚠️ no incorporado |
-| Cloudflare | red global (empresa EE.UU.)         | todo el tráfico, descifrado en su borde | DPA v6.4: se somete a la ley del país de origen      | ⚠️ no incorporado |
-| Resend     | EE.UU. y Brasil (`sa-east-1`)       | correo, contenido de avisos, aperturas  | DPA con lista cerrada de leyes (el más débil)        | ⚠️ no incorporado |
-| IPinfo     | EE.UU.                              | IP de cada inicio de sesión             | DPA de autoservicio: toda ley aplicable, incluye IPs | ⚠️ no incorporado |
+| Encargado    | País donde se tratan                | Qué datos                               | Garantía hoy (DPA leído el 2026-10-11)                    | Mecanismo chileno |
+| ------------ | ----------------------------------- | --------------------------------------- | --------------------------------------------------------- | ----------------- |
+| AWS          | Chile (`sa-west-1`), empresa EE.UU. | todos los datos de la cuenta, cifrados  | DPA de AWS: obligaciones de encargado (automático)        | ⚠️ no incorporado |
+| Cloudflare   | red global (empresa EE.UU.)         | todo el tráfico, descifrado en su borde | DPA v6.4: se somete a la ley del país de origen           | ⚠️ no incorporado |
+| Resend       | EE.UU. y Brasil (`sa-east-1`)       | correo, contenido de avisos, aperturas  | DPA con lista cerrada de leyes (el más débil)             | ⚠️ no incorporado |
+| IPinfo       | EE.UU.                              | IP de cada inicio de sesión             | DPA de autoservicio: toda ley aplicable, incluye IPs      | ⚠️ no incorporado |
+| Sentry       | EE.UU.                              | informes técnicos de errores            | DPA v5.1.0: hay que aceptarlo en el panel (por confirmar) | ⚠️ no incorporado |
+| Better Stack | EE.UU. y subencargados              | registros técnicos del servidor         | DPA incluido en sus términos                              | ⚠️ no incorporado |
 
 ## 1. Amazon Web Services (alojamiento del API y la base de datos)
 
@@ -101,6 +104,26 @@
 - **Garantía contractual hoy:** los términos de Gmail para cuentas personales. **No hay un DPA**: Google ofrece acuerdo de tratamiento de datos solo en Google Workspace (de pago). Es la garantía más débil de la lista, mitigada porque el volumen es bajo y solo contiene lo que la persona decide escribir.
 - **Mejora posible:** pasar `contacto@mifik.cl` a Google Workspace u otro proveedor de correo con DPA cuando haya usuarios reales.
 
+## 6. Sentry (errores de la app y del API)
+
+- **Importador de datos:** Functional Software, Inc. (EE.UU.), "Sentry".
+- **Datos transferidos:** el informe técnico de cada error: qué falló en el código, la página sin parámetros, navegador y sistema operativo. Nunca nombre, correo, RUT ni montos.
+- **Finalidad:** enterarse de las fallas y corregirlas.
+- **Minimización ya implementada en código:** sin identificar a la persona, sin grabación de sesión ni clics; se borran cabeceras, cookies, cuerpo y parámetros antes de enviar, y del mensaje de error queda una sola línea (`errorScrub.ts`, `describe-error.ts`).
+- **Garantía contractual (leída el 2026-11-02):** el **Sentry Data Processing Addendum v5.1.0** (29-05-2024). Evidencia: `.compliance/proveedores/sentry/`. Obliga a Sentry a tratar los datos solo según instrucciones, notificar incidentes sin demora indebida (§4.2), avisar con 30 días antes de sumar subencargados y destruir los datos al terminar.
+- **⚠️ Por confirmar: no rige solo.** A diferencia de los demás, hay que **aceptarlo en el panel** (sección _Legal & Compliance_, con rol Owner o Billing). Sus términos piden no enviar datos personales si no hay un DPA. No hay evidencia guardada de que se haya aceptado.
+- **Lo que NO cubre:** define las leyes aplicables como las de Europa y EE.UU.; no menciona otras.
+- **Mecanismo chileno:** no incorpora las cláusulas modelo chilenas.
+
+## 7. Better Stack (registros del servidor)
+
+- **Importador de datos:** Better Stack, que declara tratar datos en EE.UU. y donde operen sus subencargados (DPA §7.1).
+- **Datos transferidos:** los registros técnicos del API y de Caddy: qué operación falló y cuándo, el identificador interno de la cuenta en los inicios de sesión y los últimos 4 caracteres del RUT en un intento fallido. Nunca nombre, correo, contraseña ni montos.
+- **Finalidad:** revisar fallas y avisar cuando el API tiene errores.
+- **Garantía contractual (leída el 2026-11-02):** el **Better Stack DPA** (25-02-2025), que sus términos de uso declaran parte del acuerdo: rige sin firma. Evidencia: `.compliance/proveedores/betterstack/`. Obliga a Better Stack a notificar brechas sin demora indebida y avisar de solicitudes de autoridades salvo prohibición legal (§5), y a devolver o destruir los datos al terminar (§8).
+- **Lo que NO cubre:** las leyes que nombra son las de Europa, Reino Unido, Suiza y California, aunque como ejemplos de "las leyes aplicables" a su tratamiento.
+- **Mecanismo chileno:** no incorpora las cláusulas modelo chilenas.
+
 ## Transferencia potencial: almacenamiento S3 de adjuntos
 
 **Hoy inerte** (sin `S3_BUCKET` configurado, la función de adjuntos está deshabilitada: `503 ATTACHMENTS_UNAVAILABLE`). Si en el futuro se activa:
@@ -114,7 +137,7 @@ Tratar los datos solo según instrucciones, aplicar medidas de seguridad equival
 
 ## Declaración en la política
 
-`21719-politica-privacidad.md`, sección 4, declara los cuatro proveedores con su país y el seguimiento de aperturas de los correos (actualizado el 2026-10-11).
+`21719-politica-privacidad.md`, sección 4, declara todos los proveedores de este anexo con su país y el seguimiento de aperturas de los correos.
 
 ## Cómo se aborda sin abogado (decisión 2026-10-11)
 
@@ -123,7 +146,7 @@ fik es un proyecto personal sin presupuesto para asesoría legal. Con proveedore
 1. **Guardar la evidencia** de las garantías que cada proveedor sí da (sus DPA, con fecha) en `.compliance/proveedores/`.
 2. **Ser transparente:** la política de privacidad dice qué proveedores reciben los datos, en qué país y para qué, y que todos están fuera de Chile.
 3. **Minimizar:** cada proveedor recibe solo lo que necesita (Resend nunca ve datos financieros; IPinfo solo la IP, con caché).
-4. **Revisar antes del 1-12-2026** (entrada en vigencia de la Ley 21.719) si la Agencia publicó guías sobre cómo aplicar las cláusulas modelo con proveedores de nube, y antes de tener usuarios que no sean conocidos.
+4. **Revisar el 15-07-2027** si la Agencia publicó guías sobre cómo aplicar las cláusulas modelo con proveedores de nube, y antes de tener usuarios que no sean conocidos. La Ley 21.719 entra en vigencia el **15-10-2027**: la Ley 21.855 (Diario Oficial, 23-11-2026) la postergó desde el 1-12-2026 (visto en fuentes secundarias; falta confirmarlo en LeyChile). Revisado el 2027-01-01: no se encontraron guías y la Agencia aún no tenía Consejo Directivo; las cláusulas de Economía siguen vigentes hasta que la Agencia dicte las suyas.
 
 Esto no reemplaza una revisión legal; deja el riesgo identificado y documentado.
 
@@ -131,8 +154,9 @@ Esto no reemplaza una revisión legal; deja el riesgo identificado y documentado
 
 1. ~~Exportador~~: Simón Sáez, persona natural, RUT 20.640.480-9 (sin razón social).
 2. ~~DPA y términos de servicio de cada proveedor~~ (leídos y guardados el 2026-10-11 en `.compliance/proveedores/<proveedor>/`: el DPA más los términos que lo incorporan; de Google, solo sus condiciones generales, porque una cuenta personal de Gmail no tiene DPA). Repetir la descarga una vez al año, con fecha nueva y sin borrar las anteriores. El DPA de Resend firmado por Resend (DocuSign, 14-01-2026; los datos del cliente quedan en blanco porque rige al aceptar los términos) se descargó del panel y está guardado.
-3. Revisión legal: no hay presupuesto hoy; ver la sección anterior.
-4. ~~Actualizar la política de privacidad~~ (hecho el 2026-10-11).
+3. **Aceptar el DPA de Sentry en su panel** (o confirmar que ya se aceptó) y guardar la evidencia en `.compliance/proveedores/sentry/`.
+4. Revisión legal: no hay presupuesto hoy; ver la sección anterior.
+5. ~~Actualizar la política de privacidad~~ (hecho el 2026-10-11).
 
 ---
 
