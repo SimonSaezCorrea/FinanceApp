@@ -12,6 +12,7 @@ import { Button } from "@finance/ui/src/shared/ui/button";
 import { FormSurface } from "@finance/ui/src/shared/ui/overlay";
 import { AccountVisualCard } from "../../accounts/components/AccountVisualCard";
 import { useAccounts } from "../../accounts/hooks/useAccounts";
+import { owedLabel } from "../../accounts/lib/grouping";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
 import { useWalletMutations } from "../hooks/useWallet";
 import {
@@ -226,7 +227,9 @@ export function WalletAddModal({
  * account the credit already used (as the negative it is on the Panel). */
 function balanceOf(account: accounts.BankAccount, locale: string): string {
   if (account.type === "CREDIT_CARD") {
-    return `−${formatMoney(account.creditUsed, { currency: account.currency, locale })}`;
+    return owedLabel(account.creditUsed, (v) =>
+      formatMoney(v, { currency: account.currency, locale }),
+    );
   }
   return formatMoney(account.currentBalance, { currency: account.currency, locale });
 }

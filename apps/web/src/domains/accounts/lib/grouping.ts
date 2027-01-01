@@ -13,7 +13,13 @@ function isCreditLine(a: accounts.BankAccount): boolean {
 
 /** What the account adds to (or subtracts from) net worth, in its own currency. */
 export function accountNet(a: accounts.BankAccount): string {
-  return isCreditLine(a) ? `-${a.creditUsed}` : subtractMoney(a.currentBalance, a.creditUsed);
+  return subtractMoney(isCreditLine(a) ? "0" : a.currentBalance, a.creditUsed);
+}
+
+/** A card's used credit as the negative it is for the person. Below zero (the card was paid more
+ * than it owed) it is money in favour and reads as a plain positive amount. */
+export function owedLabel(creditUsed: string, format: (value: string) => string): string {
+  return Number(creditUsed) < 0 ? format(subtractMoney("0", creditUsed)) : `−${format(creditUsed)}`;
 }
 
 /** Money actually held (credit lines hold none). */

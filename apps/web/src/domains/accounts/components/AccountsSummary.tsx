@@ -5,6 +5,7 @@ import { formatMoney } from "@finance/money";
 
 import { isOpen } from "../../debts/lib/debtMetrics";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
+import { owedLabel } from "../lib/grouping";
 import { netWorthByCurrency } from "../lib/netWorth";
 import { EstimatedTotalLine } from "./EstimatedTotalLine";
 
@@ -95,7 +96,9 @@ export function AccountsSummary({
             {unavailable ? (
               dash
             ) : (
-              <MaskedAmount>{`−${money(hero!.cardDebt, heroCurrency)}`}</MaskedAmount>
+              <MaskedAmount>
+                {owedLabel(hero!.cardDebt, (v) => money(v, heroCurrency))}
+              </MaskedAmount>
             )}
           </p>
         </div>

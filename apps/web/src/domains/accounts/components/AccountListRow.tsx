@@ -7,6 +7,7 @@ import { cn } from "@finance/ui/src/shared/lib/cn";
 import { ApproxAmount } from "../../exchange-rates/components/ApproxAmount";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
 import { accountMetaLine } from "../lib/accountMeta";
+import { accountNet, owedLabel } from "../lib/grouping";
 import { ACCOUNT_ICON, isCreditType } from "./accountVisuals";
 
 /** One account in the wide layout's list: choosing it shows its pane beside the list. */
@@ -64,7 +65,7 @@ export function AccountListRow({
           )}
         >
           <MaskedAmount>
-            {isCredit ? `−${money(account.creditUsed)}` : money(account.currentBalance)}
+            {isCredit ? owedLabel(account.creditUsed, money) : money(account.currentBalance)}
           </MaskedAmount>
         </span>
         {account.status === "INACTIVE" ? (
@@ -73,7 +74,7 @@ export function AccountListRow({
           </span>
         ) : compact ? null : (
           <ApproxAmount
-            amount={isCredit ? `-${account.creditUsed}` : account.currentBalance}
+            amount={isCredit ? accountNet(account) : account.currentBalance}
             currency={account.currency}
             className="text-xs tabular-nums text-dim"
           />

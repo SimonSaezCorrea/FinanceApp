@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { accounts } from "@finance/contracts";
 
-import { accountNet, accountsSummary, groupAccounts, type GroupLabels } from "./grouping";
+import {
+  accountNet,
+  accountsSummary,
+  groupAccounts,
+  owedLabel,
+  type GroupLabels,
+} from "./grouping";
 
 const LABELS: GroupLabels = {
   type: (t) => `type:${t}`,
@@ -52,7 +58,7 @@ describe("accountNet", () => {
   });
 
   it("is pure debt for a standalone credit line", () => {
-    expect(accountNet(account({ type: "CREDIT_CARD", creditUsed: "500" }))).toBe("-500");
+    expect(accountNet(account({ type: "CREDIT_CARD", creditUsed: "500" }))).toBe("-500.0000");
   });
 });
 
@@ -140,5 +146,24 @@ describe("groupAccounts", () => {
 
   it("returns nothing for an empty list", () => {
     expect(groupAccounts([], "none", LABELS)).toEqual([]);
+  });
+});
+
+// An automatic payment that charges the whole statement after a prepayment leaves the card with
+// money in favour: `creditUsed` below zero.
+describe("a credit card with money in favour", () => {
+  const visa = account({ type: "CREDIT_CARD", creditUsed: "-100000.0000" });
+
+  it("adds to net worth and to its group's total", () => {
+    expect(Number(accountNet(visa))).toBe(100000);
+    const rest = account({ id: "a2", currentBalance: "50000" });
+    const [group] = groupAccounts([visa, rest], "currency", LABELS);
+    expect(Number(group!.totals[0]!.total)).toBe(150000);
+  });
+
+  it("is never shown as debt nor with two signs", () => {
+    const plain = (v: string) => String(Number(v));
+    expect(owedLabel("-100000.0000", plain)).toBe("100000");
+    expect(owedLabel("100000", plain)).toBe("−100000");
   });
 });
