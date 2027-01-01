@@ -1,6 +1,7 @@
 import { PrismaTransactionFieldValueRepository } from "../../../../../src/domains/transaction-field-value/infrastructure/prisma-transaction-field-value.repository";
 import { buildCategoryLookup } from "../../../support/repositories";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { PrismaRecurringExpenseRepository } from "../../../../../src/domains/recurring-expense/infrastructure/prisma-recurring-expense.repository";
 import { ConfigService } from "@nestjs/config";
@@ -448,6 +449,80 @@ describe("PrepayOpenPeriodHandler (integration)", () => {
       const from = await accountRepo.findById(userId, fromAccountId);
       expect(Number(from!.currentBalance)).toBe(900000);
       expect(await deferredOf(openId)).toHaveLength(1);
+    });
+
+    const incomes = () =>
+      prisma.transaction.findMany({
+        where: { userId, bankAccountId: creditAccountId, type: "INCOME" },
+      });
+
+    it("shows on the card too, without counting twice, and follows edits and deletions", async () => {
+      await prepayHandler().execute(
+        new PrepayOpenPeriodCommand(
+          userId,
+          creditAccountId,
+          openId,
+          fromAccountId,
+          "100000",
+          randomUUID(),
+        ),
+      );
+      const [income] = await incomes();
+      expect(income).toMatchObject({
+        description: "Cuenta Corriente",
+        settlesStatementId: openId,
+        creditStatementId: null,
+      });
+      expect(Number(income.amount)).toBe(100000);
+      expect((await statementRepo.breakdown(openId)).purchases).toBe("397025");
+      expect(await creditUsed()).toBe(297025);
+
+      await updateHandler().execute(
+        new UpdateTransactionCommand(userId, income.settlementPairId!, { amount: "80000" }),
+      );
+      expect((await incomes()).map((i) => Number(i.amount))).toEqual([80000]);
+      expect(await creditUsed()).toBe(317025);
+
+      // Deleting the card's row undoes the whole prepayment.
+      await removeHandler().execute(new RemoveTransactionCommand(userId, income.id));
+      expect(await incomes()).toHaveLength(0);
+      expect(await prisma.transaction.count({ where: { id: income.settlementPairId! } })).toBe(0);
+      expect(await creditUsed()).toBe(397025);
+      expect(Number((await openStatement()).prepaidAmount)).toBe(0);
+      const from = await accountRepo.findById(userId, fromAccountId);
+      expect(Number(from!.currentBalance)).toBe(1000000);
+    });
+
+    it("the backfill gives an older prepayment its income once, moving no figure", async () => {
+      await prepayNext("100000");
+      await prisma.transaction.deleteMany({
+        where: { userId, bankAccountId: creditAccountId, type: "INCOME" },
+      });
+      await prisma.transaction.updateMany({ where: { userId }, data: { settlementPairId: null } });
+      const sql = readFileSync(
+        "prisma/migrations/20270101230000_domestic_prepayment_settlements/migration.sql",
+        "utf8",
+      );
+      for (let run = 0; run < 2; run++) {
+        // The uuid function is temporary: one connection for the whole file.
+        await prisma.$transaction(async (tx) => {
+          const cut = sql.indexOf("INSERT INTO");
+          const end = sql.indexOf('UPDATE "transaction" p');
+          await tx.$executeRawUnsafe(sql.slice(0, cut));
+          await tx.$executeRawUnsafe(sql.slice(cut, end));
+          await tx.$executeRawUnsafe(sql.slice(end));
+        });
+      }
+      const rows = await incomes();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ settlesStatementId: openId, prepaymentDeferred: true });
+      expect(await creditUsed()).toBe(297025);
+      await generate();
+      const next = await openStatement();
+      expect((await incomes())[0]).toMatchObject({
+        settlesStatementId: next.id,
+        prepaymentDeferred: false,
+      });
     });
 
     it("joins the next period when the open one is generated, and the full payment still fits", async () => {

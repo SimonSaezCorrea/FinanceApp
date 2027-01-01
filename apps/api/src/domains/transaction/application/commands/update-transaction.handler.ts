@@ -413,6 +413,10 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
       );
       if (!row) throw new TransactionNotFoundError();
       if (reversal) {
+        await this.transactionWriter.updatePrepaymentIncomeWithTx(tx, command.userId, row.id, {
+          amount: row.amount,
+          occurredAt: new Date(row.toContract().occurredAt),
+        });
         await reconcilePrepaymentWithTx(
           {
             statements: this.statements,

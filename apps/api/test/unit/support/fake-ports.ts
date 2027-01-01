@@ -92,6 +92,8 @@ export function fakeTransactionWriterRepo(
     relinkToStatementWithTx: vi.fn(),
     sumDeferredPrepaymentsWithTx: vi.fn(async () => "0"),
     moveDeferredPrepaymentsWithTx: vi.fn(),
+    updatePrepaymentIncomeWithTx: vi.fn(),
+    deletePrepaymentIncomeWithTx: vi.fn(),
     updateAmountWithTx: vi.fn(),
     deleteWithTx: vi.fn(),
     listForInstallmentPlan: vi.fn(async () => []),

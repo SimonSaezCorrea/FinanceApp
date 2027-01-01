@@ -757,7 +757,7 @@
     "deleted": "Movimiento eliminado",
     "deleteConfirm": "¿Eliminar este movimiento?",
     "deleteConfirmDescription": "Se eliminará de forma permanente y el saldo de la cuenta (y el cupo usado, si aplica) volverá a ajustarse.",
-    "deleteForeignPrepaymentDescription": "Se deshará el prepago completo: se eliminan sus dos movimientos, el monto vuelve a la cuenta de origen y la facturación vuelve a deber lo prepagado.",
+    "deletePrepaymentDescription": "Se deshará el prepago completo: se eliminan sus dos movimientos, el monto vuelve a la cuenta de origen y la facturación vuelve a deber lo prepagado.",
     "empty": "Aún no tienes movimientos.",
     "emptyHint": "Los movimientos que registres en esta cuenta aparecerán aquí.",
     "uncategorized": "Sin categoría",
@@ -881,10 +881,10 @@
       "viewDebt": "Ver deuda",
       "viewBilling": "Ver facturación",
       "viewRecurring": "Ver gasto fijo",
-      "statementLocked": "Este movimiento respalda el pago de una facturación en otra moneda. Para cambiarlo, corrige el pago desde su facturación.",
+      "statementLocked": "Este movimiento respalda el pago de una facturación. Para cambiarlo, corrige el pago desde su facturación.",
       "viewSavings": "Ver aporte",
       "viewGoal": "Ver meta",
-      "foreignPrepaymentLocked": "Este movimiento es parte de un prepago en otra moneda. No se puede editar; si lo eliminas se deshace el prepago completo (los dos movimientos), mientras su facturación no esté pagada.",
+      "prepaymentLocked": "Este movimiento es parte de un prepago. No se puede editar aquí: si es en la moneda de la tarjeta, edita el gasto de la cuenta de origen. Si lo eliminas se deshace el prepago completo (los dos movimientos).",
       "transferLocked": "Este cargo es el traspaso a pesos de una facturación en otra moneda. Para quitarlo, deshaz el traspaso desde su facturación."
     },
     "source": {

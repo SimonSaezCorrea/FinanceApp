@@ -7,7 +7,8 @@ import type { transactions } from "@finance/contracts";
  *
  * - A movement that backs an instalment, settles a statement in another currency or is the charge
  *   of a transfer (spec 028 US3) is corrected from where it came from: neither edited nor deleted.
- *   Except a prepayment in another currency (`settlementPairId`): deleting either leg undoes it.
+ *   Except a prepayment (`settlementPairId`): deleting either leg undoes it. In the account's own
+ *   currency its source expense can be edited too, and the card's income follows.
  * - A statement's payment (`paidStatementId`) is never edited here ("Modificar pago" does that),
  *   but deleting it undoes the whole payment, like "Deshacer pago".
  */
@@ -16,10 +17,10 @@ export function movementActions(tx: transactions.Transaction): { edit: boolean; 
     tx.installmentPlanId !== null ||
     tx.settlesStatementId !== null ||
     (tx.transferStatementId ?? null) !== null;
-  const foreignPrepayment = (tx.settlementPairId ?? null) !== null;
+  const prepayment = (tx.settlementPairId ?? null) !== null;
   const statementPayment = (tx.paidStatementId ?? null) !== null;
   return {
     edit: !lockedToSource && !statementPayment,
-    delete: !lockedToSource || foreignPrepayment,
+    delete: !lockedToSource || prepayment,
   };
 }

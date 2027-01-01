@@ -105,6 +105,16 @@ export interface TransactionWriterRepositoryPort {
   sumDeferredPrepaymentsWithTx(tx: unknown, statementId: string): Promise<string>;
   /** Points those prepayments at the next period; they are ordinary ones of it from then on. */
   moveDeferredPrepaymentsWithTx(tx: unknown, fromId: string, toId: string): Promise<void>;
+  /** Keeps the card's INCOME of a prepayment equal to its source EXPENSE (whose id is the
+   * pair's). Nothing to do for a pair without one. */
+  updatePrepaymentIncomeWithTx(
+    tx: unknown,
+    userId: string,
+    pairId: string,
+    data: { amount: string; occurredAt: Date },
+  ): Promise<void>;
+  /** Deletes that INCOME, when the prepayment is undone. */
+  deletePrepaymentIncomeWithTx(tx: unknown, userId: string, pairId: string): Promise<void>;
   /** Correct one movement's amount — used to keep a statement's payment movement
    * equal to what the period turned out to be worth. */
   updateAmountWithTx(tx: unknown, userId: string, id: string, amount: string): Promise<void>;

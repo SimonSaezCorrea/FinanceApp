@@ -15,5 +15,8 @@ commits:
 
 ## Correcciones
 
+- **El prepago también aparece en la tarjeta**: además del gasto en la cuenta de origen, verás el
+  abono en los movimientos de la tarjeta, como al pagar una facturación. También en los prepagos que
+  ya tenías.
 - **Saldo a favor en la tarjeta**: si pagaste más de lo que debías, Cuentas lo muestra como plata a
   favor y no como deuda.

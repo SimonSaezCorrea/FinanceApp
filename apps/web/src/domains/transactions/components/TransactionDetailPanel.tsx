@@ -199,7 +199,7 @@ export function TransactionDetailPanel({
           <span>
             {t(
               (tx.settlementPairId ?? null) !== null
-                ? "transactions.detail.foreignPrepaymentLocked"
+                ? "transactions.detail.prepaymentLocked"
                 : "transactions.detail.statementLocked",
             )}
           </span>

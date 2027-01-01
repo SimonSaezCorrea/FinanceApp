@@ -144,6 +144,11 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
     if (current.snapshot().settlesStatementId !== null) {
       const pairId = current.snapshot().settlementPairId ?? null;
       const pair = pairId ? await this.repo.findSettlementPair(command.userId, pairId) : null;
+      // In the account's own currency the prepayment is its source EXPENSE: deleting the card's
+      // INCOME deletes that one, which takes this row along.
+      if (pair?.expense.snapshot().prepaymentStatementId) {
+        return this.loadContext(new RemoveTransactionCommand(command.userId, pair.expense.id));
+      }
       if (pair) {
         return { ...none, current, creditUsedDelta: null, cashReversal: "0", settlementPair: pair };
       }
@@ -293,11 +298,12 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
         const removed = await this.repo.removeWithTx(
           tx,
           command.userId,
-          command.id,
+          current.id,
           context.creditUsedDelta,
           balanceDeltas,
         );
         if (!removed) return false;
+        await this.transactionWriter.deletePrepaymentIncomeWithTx(tx, command.userId, current.id);
         await reconcilePrepaymentWithTx(
           {
             statements: this.statements,

@@ -291,7 +291,7 @@ describe("PrepayOpenPeriodHandler — period in another currency (spec 030)", ()
   });
 });
 
-describe("PrepayOpenPeriodHandler — period in the account's own currency (unchanged)", () => {
+describe("PrepayOpenPeriodHandler — period in the account's own currency", () => {
   it("still lowers the pool and tags the movement as a prepayment, ignoring chargedAmount", async () => {
     const { prepay, transactions, accountRepo, creditAccount } = setup({
       statement: { currency: "CLP" },
@@ -301,8 +301,18 @@ describe("PrepayOpenPeriodHandler — period in the account's own currency (unch
 
     await prepay("40000");
 
-    const [expense, ...rest] = created(transactions);
+    const [expense, income, ...rest] = created(transactions);
     expect(rest).toHaveLength(0);
+    // The same abono on the card, in no period, paired with its expense.
+    expect(income).toMatchObject({
+      type: "INCOME",
+      bankAccountId: "acc_1",
+      amount: "40000",
+      cardId: null,
+      creditStatementId: null,
+      settlesStatementId: "st_1",
+      settlementPairId: expense.id,
+    });
     expect(expense).toMatchObject({
       type: "EXPENSE",
       amount: "40000",

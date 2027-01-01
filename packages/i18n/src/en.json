@@ -757,7 +757,7 @@
     "deleted": "Transaction deleted",
     "deleteConfirm": "Delete this transaction?",
     "deleteConfirmDescription": "It will be permanently removed and the account's balance (and used credit, where it applies) will adjust back.",
-    "deleteForeignPrepaymentDescription": "The whole prepayment will be undone: both of its movements are deleted, the amount goes back to the source account and the statement owes what was prepaid again.",
+    "deletePrepaymentDescription": "The whole prepayment will be undone: both of its movements are deleted, the amount goes back to the source account and the statement owes what was prepaid again.",
     "empty": "You don't have any transactions yet.",
     "emptyHint": "Movements you record in this account will show up here.",
     "uncategorized": "Uncategorized",
@@ -881,10 +881,10 @@
       "viewDebt": "View debt",
       "viewBilling": "View statement",
       "viewRecurring": "View fixed expense",
-      "statementLocked": "This movement backs the payment of a statement in another currency. To change it, correct the payment from its statement.",
+      "statementLocked": "This movement backs a statement payment. To change it, correct the payment from its statement.",
       "viewSavings": "View contribution",
       "viewGoal": "View goal",
-      "foreignPrepaymentLocked": "This movement is part of a prepayment in another currency. It can't be edited; deleting it undoes the whole prepayment (both movements), as long as its statement isn't paid.",
+      "prepaymentLocked": "This movement is part of a prepayment. It can't be edited here: if it is in the card's currency, edit the expense on the source account. Deleting it undoes the whole prepayment (both movements).",
       "transferLocked": "This charge is the transfer to pesos of a statement in another currency. To remove it, undo the transfer from its statement."
     },
     "source": {

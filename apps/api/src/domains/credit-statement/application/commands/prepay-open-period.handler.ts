@@ -54,7 +54,7 @@ interface Context {
    * `prepaidAmount` (which the lock DOES protect — see `handleIdempotent`). */
   breakdown: { purchases: string; installments: string; installmentCount: number };
   paymentTransactionId: string;
-  /** Spec 030: id of the settlement INCOME of a period in another currency. */
+  /** Id of the settlement INCOME on the card. */
   settlementTransactionId: string;
   now: Date;
   occurredAt: Date;
@@ -235,6 +235,27 @@ export class PrepayOpenPeriodHandler extends BaseIdempotentCommandHandler<
           prepaymentStatementId: statement.id,
           prepaymentAccountId: context.account.id,
           prepaymentDeferred: deferred,
+          settlementPairId: context.paymentTransactionId,
+        });
+        // The same abono seen from the card, as paying a statement writes it: no card, no
+        // period. `settlesStatementId` keeps it out of every period sum; the pool moves below,
+        // through `creditUsed`. Editing or deleting the prepayment takes it along (the pair).
+        await this.transactions.createWithTx(tx, {
+          id: context.settlementTransactionId,
+          userId: context.account.userId,
+          bankAccountId: context.account.id,
+          type: "INCOME",
+          amount: command.amount,
+          currency: context.account.snapshot().currency,
+          occurredAt: context.occurredAt,
+          categoryId: await this.categories.idForSystemCode("CARD_PREPAYMENT"),
+          description: context.fromAccount.name,
+          observation: context.reference,
+          cardId: null,
+          creditStatementId: null,
+          settlesStatementId: statement.id,
+          prepaymentDeferred: deferred,
+          settlementPairId: context.paymentTransactionId,
         });
         await incrementBalanceCheckedWithTx(
           this.accountRepo,

@@ -48,7 +48,7 @@ export function TransactionDeleteConfirm({
         (transaction?.paidStatementId ?? null) !== null
           ? "transactions.deleteStatementPaymentDescription"
           : (transaction?.settlementPairId ?? null) !== null
-            ? "transactions.deleteForeignPrepaymentDescription"
+            ? "transactions.deletePrepaymentDescription"
             : "transactions.deleteConfirmDescription",
       )}
       confirmLabel={t("common.delete")}

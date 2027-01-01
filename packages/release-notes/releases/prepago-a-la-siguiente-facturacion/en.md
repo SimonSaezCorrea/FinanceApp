@@ -12,5 +12,7 @@ summary: When you prepay your card you decide whether the payment lowers this st
 
 ## Fixes
 
+- **The prepayment also shows on the card**: besides the expense on the source account, you'll see
+  the payment in the card's movements, as when you pay a statement. Your earlier prepayments too.
 - **Money in favour on your card**: if you paid more than you owed, Accounts shows it as money in
   favour and not as debt.

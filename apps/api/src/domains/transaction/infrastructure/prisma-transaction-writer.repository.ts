@@ -61,6 +61,31 @@ export class PrismaTransactionWriterRepository implements TransactionWriterRepos
       where: { prepaymentStatementId: fromId, prepaymentDeferred: true },
       data: { prepaymentStatementId: toId, prepaymentDeferred: false },
     });
+    // Their INCOME on the card names the period in `settlesStatementId`.
+    await client.transaction.updateMany({
+      where: { settlesStatementId: fromId, prepaymentDeferred: true },
+      data: { settlesStatementId: toId, prepaymentDeferred: false },
+    });
+  }
+
+  async updatePrepaymentIncomeWithTx(
+    tx: unknown,
+    userId: string,
+    pairId: string,
+    data: { amount: string; occurredAt: Date },
+  ): Promise<void> {
+    const client = tx as PrismaService;
+    await client.transaction.updateMany({
+      where: { userId, settlementPairId: pairId, id: { not: pairId } },
+      data,
+    });
+  }
+
+  async deletePrepaymentIncomeWithTx(tx: unknown, userId: string, pairId: string): Promise<void> {
+    const client = tx as PrismaService;
+    await client.transaction.deleteMany({
+      where: { userId, settlementPairId: pairId, id: { not: pairId } },
+    });
   }
 
   // Both match the owner as well as the id: someone else's movement makes Prisma throw (P2025)
