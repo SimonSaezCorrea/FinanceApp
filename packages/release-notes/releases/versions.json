@@ -22,5 +22,9 @@
   "1.6": {
     "es": "Tus propias categorías, Ahorros como reservas, mejores vistas en tablet y teléfono y una guía más fácil de recorrer",
     "en": "Your own categories, Savings as reservations, better tablet and phone views and an easier guide to get around"
+  },
+  "1.7": {
+    "es": "Tus gastos fijos se registran solos y tus préstamos mueven tu saldo",
+    "en": "Your fixed expenses record themselves and your loans move your balance"
   }
 }
