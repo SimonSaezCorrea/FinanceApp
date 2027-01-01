@@ -4,6 +4,7 @@ summary: Al prepagar tu tarjeta decides si el abono se descuenta de esta factura
 commits:
   - eadf76c0
   - dffccfae
+  - 0034c55b
 ---
 
 ## Nuevo
