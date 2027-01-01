@@ -82,6 +82,8 @@ export interface CreditStatementRepositoryPort {
   /** Adds to a period's `carriedOverAmount` (never overwrites: two periods in a
    * row can each roll their shortfall into the same open one). */
   addCarriedOverWithTx(tx: unknown, statementId: string, amount: string): Promise<void>;
+  /** Adds to a period's `prepaidAmount`: the abonos that were waiting for it. */
+  addPrepaidWithTx(tx: unknown, statementId: string, amount: string): Promise<void>;
   /** Whether a statement is already PAID — governs the "never touch `creditUsed`
    * again for a movement whose period is settled" edit/delete rule. */
   isPaid(statementId: string): Promise<boolean>;

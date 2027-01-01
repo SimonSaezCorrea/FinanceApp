@@ -44,6 +44,8 @@ export interface TransactionProps {
   prepaymentStatementId: string | null;
   /** The CREDIT_CARD account `prepaymentStatementId` belongs to. */
   prepaymentAccountId: string | null;
+  /** It waits for the statement after `prepaymentStatementId` (optional like `settlementPairId`). */
+  prepaymentDeferred?: boolean;
   /** Spec 028: the foreign-currency statement this INCOME settles (written only by
    * the statement pay/transfer commands, through the writer port). */
   settlesStatementId: string | null;
@@ -231,6 +233,7 @@ export class Transaction {
       paidStatementAccountId: null,
       prepaymentStatementId: this.props.prepaymentStatementId,
       prepaymentAccountId: this.props.prepaymentAccountId,
+      prepaymentDeferred: this.props.prepaymentDeferred ?? false,
       settlesStatementId: this.props.settlesStatementId,
       settlementPairId: this.props.settlementPairId ?? null,
       // Resolved by the query handler, like `paidStatementId`.

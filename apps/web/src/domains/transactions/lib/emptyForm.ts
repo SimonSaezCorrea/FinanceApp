@@ -10,6 +10,7 @@ export const emptyTransactionForm = (date: string): TransactionFormValue => ({
   amountIn: "",
   amountInEdited: false,
   prepayFromAccountId: "",
+  prepayTarget: "CURRENT",
   cardId: "",
   financeCharge: false,
   categoryId: "",

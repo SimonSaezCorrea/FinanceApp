@@ -83,6 +83,7 @@ interface Context {
     statementId: string;
     oldAmount: string;
     newAmount: string;
+    deferred: boolean;
   } | null;
   /** Re-runs the rules that read sums of other movements, inside the transaction (run-3). */
   recheckUsage: (() => Promise<string>) | null;
@@ -380,6 +381,7 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
           accountId: snap.prepaymentAccountId!,
           statementId: snap.prepaymentStatementId,
           oldAmount: current.amount,
+          deferred: snap.prepaymentDeferred ?? false,
           newAmount: effective.amount,
         }
       : null;

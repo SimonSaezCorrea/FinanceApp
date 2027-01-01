@@ -197,10 +197,20 @@ export class CreditStatement {
       subtractMoney(this.props.prepaidAmount, oldContribution),
       newContribution,
     );
-    if (toMoney(nextPrepaid).greaterThan(toMoney(grossTotal))) {
+    // Only an abono that GROWS is capped: a deferred one can arrive at a period that owes less
+    // than it, and lowering or deleting it must still be possible.
+    const grows = toMoney(newContribution).greaterThan(toMoney(oldContribution));
+    if (grows && toMoney(nextPrepaid).greaterThan(toMoney(grossTotal))) {
       throw new PaymentExceedsRemainingError();
     }
     this.props.prepaidAmount = moneyToString(nextPrepaid);
+  }
+
+  /** An abono for the statement AFTER this one: taken only while this period is OPEN and never
+   * counted in it — it joins the next period's `prepaidAmount` when this one closes. */
+  assertAcceptsDeferredPrepayment(amount: string): void {
+    if (!this.state.canPrepay()) throw new StatementNotOpenError();
+    if (!toMoney(amount).greaterThan(0)) throw new InvalidPaymentAmountError();
   }
 
   /**

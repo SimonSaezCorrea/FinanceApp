@@ -28,6 +28,7 @@ import {
   CREDIT_STATEMENT_REPOSITORY,
   type CreditStatementRepositoryPort,
 } from "../../domain/ports/credit-statement.repository.port";
+import { releaseDeferredPrepaymentsWithTx } from "../deferred-prepayments";
 import { GenerateStatementsCommand } from "./generate-statements.command";
 
 /** Upper bound of "everything after the close" when moving later movements on. */
@@ -55,7 +56,8 @@ interface Context {
  *  3. open the next period the day after the close and move there every movement
  *     dated after it — generating on the 25th a statement that closed on the 20th
  *     must not bill what was bought on the 22nd;
- *  4. stamp the instalments due by the close (spec 014), account currency only.
+ *  4. hand the abonos made "for the next statement" to that next period;
+ *  5. stamp the instalments due by the close (spec 014), account currency only.
  *
  * Retry-safe (Principle VII, form (a)): replaying the same dates finds a start
  * before the close it just recorded and is refused (`STATEMENT_PERIOD_OVERLAPS`).
@@ -170,6 +172,12 @@ export class GenerateStatementsHandler extends BaseCommandHandler<
           to: FAR_FUTURE,
           currency: s.currency,
         });
+        await releaseDeferredPrepaymentsWithTx(
+          { statements: this.statementRepo, transactions: this.transactions },
+          tx,
+          s.id,
+          async () => next.id,
+        );
       }
       if (primary && billable.length > 0) {
         await this.planRepo.stampBillableWithTx(

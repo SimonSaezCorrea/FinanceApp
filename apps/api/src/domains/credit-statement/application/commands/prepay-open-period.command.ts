@@ -24,5 +24,7 @@ export class PrepayOpenPeriodCommand implements IdempotentCommand {
     /** Spec 030: for a period in ANOTHER currency, what left the source account, in ITS
      * currency — required when that differs from the period's. */
     public readonly chargedAmount?: string,
+    /** `NEXT`: the abono lowers the statement after the open one. Omitted = `CURRENT`. */
+    public readonly target?: "CURRENT" | "NEXT",
   ) {}
 }

@@ -812,6 +812,10 @@ export function suggestedPeriodStart(
 export const prepayCreditStatementSchema = z.object({
   fromAccountId: rowId,
   amount: moneyString,
+  /** Which statement the abono lowers: the open period (`CURRENT`, the default) or the one
+   * after it (`NEXT`) — with an automatic payment the bank charges the current one in full.
+   * `NEXT` only for a period in the account's own currency. */
+  target: z.enum(["CURRENT", "NEXT"]).optional(),
   /** Spec 030: for a period in ANOTHER currency, what left the source account, in ITS
    * currency — required when that differs from the period's (the two amounts are never
    * compared). Ignored for a period in the account's own currency. */

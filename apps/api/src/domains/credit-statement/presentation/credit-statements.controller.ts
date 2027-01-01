@@ -118,6 +118,7 @@ export class CreditStatementsController {
         body.paidAt ? new Date(body.paidAt) : undefined,
         body.reference,
         body.chargedAmount,
+        body.target,
       ),
     );
   }

@@ -68,7 +68,12 @@ interface Context {
   cashReversal: string;
   /** Spec 019: set only when this movement is a prepago — see
    * `update-transaction.handler.ts`'s own field of the same name. */
-  prepaymentReversal: { accountId: string; statementId: string; oldAmount: string } | null;
+  prepaymentReversal: {
+    accountId: string;
+    statementId: string;
+    oldAmount: string;
+    deferred: boolean;
+  } | null;
   /** A prepayment in another currency: its two legs, undone together. */
   settlementPair: { expense: Transaction; income: Transaction } | null;
   /** A statement's payment (its source EXPENSE, or the settlement INCOME of a period in another
@@ -225,6 +230,7 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
           accountId: snap.prepaymentAccountId!,
           statementId: snap.prepaymentStatementId,
           oldAmount: current.amount,
+          deferred: snap.prepaymentDeferred ?? false,
         }
       : null;
 

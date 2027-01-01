@@ -257,6 +257,14 @@ export class PrismaCreditStatementRepository
     });
   }
 
+  async addPrepaidWithTx(tx: unknown, statementId: string, amount: string): Promise<void> {
+    const client = tx as PrismaService;
+    await client.creditStatement.update({
+      where: { id: statementId },
+      data: { prepaidAmount: { increment: amount } },
+    });
+  }
+
   async paymentTransactionIdsFromOtherAccounts(
     userId: string,
     accountId: string,

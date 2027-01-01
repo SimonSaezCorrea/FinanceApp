@@ -480,6 +480,7 @@ export function TransactionCreateModal({
             fromAccountId: form.prepayFromAccountId,
             amount: form.amount,
             paidAt: occurredAt,
+            target: form.prepayTarget,
           },
           idempotencyKey: idempotencyKey.current(),
         },

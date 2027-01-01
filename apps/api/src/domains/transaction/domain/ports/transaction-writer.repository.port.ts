@@ -45,6 +45,8 @@ export interface TransactionPlan {
   prepaymentStatementId?: string | null;
   /** The CREDIT_CARD account `prepaymentStatementId` belongs to. */
   prepaymentAccountId?: string | null;
+  /** The prepayment waits for the statement after `prepaymentStatementId`. */
+  prepaymentDeferred?: boolean;
   /** Spec 028: the foreign-currency statement this INCOME settles — set only by
    * the statement pay/transfer commands. */
   settlesStatementId?: string | null;
@@ -99,6 +101,10 @@ export interface TransactionWriterRepositoryPort {
       currency: string;
     },
   ): Promise<void>;
+  /** What was abonado on a period for the NEXT one (moneyString, "0" when nothing). */
+  sumDeferredPrepaymentsWithTx(tx: unknown, statementId: string): Promise<string>;
+  /** Points those prepayments at the next period; they are ordinary ones of it from then on. */
+  moveDeferredPrepaymentsWithTx(tx: unknown, fromId: string, toId: string): Promise<void>;
   /** Correct one movement's amount — used to keep a statement's payment movement
    * equal to what the period turned out to be worth. */
   updateAmountWithTx(tx: unknown, userId: string, id: string, amount: string): Promise<void>;

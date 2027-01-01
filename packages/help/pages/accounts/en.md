@@ -44,7 +44,7 @@ A checking, sight or savings account can have debit cards; a prepaid account, pr
 3. To pay, tap **Pay statement** on the period, choose the account you pay from and the amount: total, minimum or another one.
 4. If you pay less than the total, the rest moves to the next statement.
 
-You can also **Prepay** the open period before it closes, and **Undo payment** if you made a mistake.
+You can also **Prepay** the open period before it closes, and **Undo payment** if you made a mistake. When you prepay you choose what it is taken off: **This statement** or **The next one**. Choose the next one if you have automatic payments, because the bank charges the current statement in full; the payment is applied once you generate the statement.
 
 ### Edit or delete an account {#edit}
 

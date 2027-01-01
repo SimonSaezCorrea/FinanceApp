@@ -4,12 +4,16 @@ import { randomUUID } from "node:crypto";
 
 import { PrismaRecurringExpenseRepository } from "../../../../../src/domains/recurring-expense/infrastructure/prisma-recurring-expense.repository";
 import { ConfigService } from "@nestjs/config";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RemoveTransactionCommand } from "../../../../../src/domains/transaction/application/commands/remove-transaction.command";
 import { RemoveTransactionHandler } from "../../../../../src/domains/transaction/application/commands/remove-transaction.handler";
 import { UpdateTransactionCommand } from "../../../../../src/domains/transaction/application/commands/update-transaction.command";
 import { UpdateTransactionHandler } from "../../../../../src/domains/transaction/application/commands/update-transaction.handler";
+import { GenerateStatementsCommand } from "../../../../../src/domains/credit-statement/application/commands/generate-statements.command";
+import { GenerateStatementsHandler } from "../../../../../src/domains/credit-statement/application/commands/generate-statements.handler";
+import { PayCreditStatementCommand } from "../../../../../src/domains/credit-statement/application/commands/pay-credit-statement.command";
+import { PayCreditStatementHandler } from "../../../../../src/domains/credit-statement/application/commands/pay-credit-statement.handler";
 import { PrepayOpenPeriodCommand } from "../../../../../src/domains/credit-statement/application/commands/prepay-open-period.command";
 import { PrepayOpenPeriodHandler } from "../../../../../src/domains/credit-statement/application/commands/prepay-open-period.handler";
 import { PaymentExceedsRemainingError } from "../../../../../src/domains/credit-statement/domain/errors";
@@ -22,6 +26,7 @@ import {
   buildBankAccountRepo,
   buildCreditStatementRepo,
   buildIdempotencyRecordRepo,
+  buildInstallmentPlanRepo,
   buildTransactionWriterRepo,
 } from "../../../support/repositories";
 import { PrismaService } from "../../../../../src/infra/prisma/prisma.service";
@@ -315,5 +320,195 @@ describe("PrepayOpenPeriodHandler (integration)", () => {
 
     const statement = await statementRepo.findById(userId, creditAccountId, statementId);
     expect(statement?.prepaidAmount).toBe("170000.0000"); // 185000 - 15000
+  });
+
+  // An automatic payment (PAC) charges the open statement in full: the abono is for the next one.
+  describe("target NEXT", () => {
+    const day = 86_400_000;
+    let openId: string;
+
+    const prepayNext = (amount: string) =>
+      prepayHandler().execute(
+        new PrepayOpenPeriodCommand(
+          userId,
+          creditAccountId,
+          openId,
+          fromAccountId,
+          amount,
+          randomUUID(),
+          undefined,
+          undefined,
+          undefined,
+          "NEXT",
+        ),
+      );
+    const creditUsed = async () =>
+      Number((await accountRepo.findById(userId, creditAccountId))!.creditUsed);
+    const deferredOf = (statementId: string) =>
+      prisma.transaction.findMany({
+        where: { userId, prepaymentStatementId: statementId, prepaymentDeferred: true },
+        orderBy: { amount: "asc" },
+      });
+    const openStatement = async () =>
+      (await statementRepo.findOpenForAccount(creditAccountId, "CLP"))!;
+
+    beforeAll(async () => {
+      // Generating needs an active primary credit card.
+      await prisma.cardAccount.create({
+        data: {
+          accountId: creditAccountId,
+          name: "Visa",
+          userId,
+          kind: "CREDIT",
+          last4: "1234",
+          expiryMonth: 6,
+          expiryYear: 2031,
+          isPrimary: true,
+        },
+      });
+    });
+
+    beforeEach(async () => {
+      await prisma.transaction.deleteMany({ where: { userId } });
+      await prisma.creditStatement.deleteMany({ where: { accountId: creditAccountId } });
+      const periodStart = new Date(Date.now() - 10 * day);
+      openId = (
+        await prisma.creditStatement.create({
+          data: { accountId: creditAccountId, currency: "CLP", periodStart },
+        })
+      ).id;
+      await prisma.transaction.create({
+        data: {
+          userId,
+          bankAccountId: creditAccountId,
+          type: "EXPENSE",
+          amount: "397025",
+          currency: "CLP",
+          occurredAt: new Date(Date.now() - 5 * day),
+          creditStatementId: openId,
+        },
+      });
+      await prisma.bankAccount.update({
+        where: { id: creditAccountId },
+        data: { creditUsed: "397025" },
+      });
+      await prisma.bankAccount.update({
+        where: { id: fromAccountId },
+        data: { currentBalance: "1000000" },
+      });
+    });
+
+    async function generate() {
+      const now = Date.now();
+      await new GenerateStatementsHandler(
+        { publish: vi.fn() } as never,
+        accountRepo,
+        statementRepo,
+        buildInstallmentPlanRepo(prisma),
+        transactionWriter,
+        prisma,
+      ).execute(
+        new GenerateStatementsCommand(
+          userId,
+          creditAccountId,
+          new Date(now - 10 * day),
+          new Date(now - day),
+          new Date(now + 10 * day),
+        ),
+      );
+    }
+
+    async function payOpen(statementId: string) {
+      return new PayCreditStatementHandler(
+        { publish: vi.fn() } as never,
+        buildIdempotencyRecordRepo(prisma),
+        accountRepo,
+        statementRepo,
+        transactionWriter,
+        buildInstallmentPlanRepo(prisma),
+        prisma,
+        buildCategoryLookup(prisma),
+      ).execute(
+        new PayCreditStatementCommand(
+          userId,
+          creditAccountId,
+          statementId,
+          fromAccountId,
+          randomUUID(),
+        ),
+      );
+    }
+
+    it("leaves the open period owing everything, but moves the money and the credit", async () => {
+      const result = await prepayNext("100000");
+
+      expect(result.amount).toBe("397025.0000");
+      expect(result.prepaidAmount).toBe("0.0000");
+      expect(await creditUsed()).toBe(297025);
+      const from = await accountRepo.findById(userId, fromAccountId);
+      expect(Number(from!.currentBalance)).toBe(900000);
+      expect(await deferredOf(openId)).toHaveLength(1);
+    });
+
+    it("joins the next period when the open one is generated, and the full payment still fits", async () => {
+      await prepayNext("100000");
+      await generate();
+
+      const closed = (await statementRepo.findById(userId, creditAccountId, openId))!;
+      expect(Number(closed.prepaidAmount)).toBe(0);
+      const next = await openStatement();
+      expect(next.id).not.toBe(openId);
+      expect(Number(next.prepaidAmount)).toBe(100000);
+      expect(next.totalFor("150000")).toBe("50000.0000");
+      expect(await deferredOf(openId)).toHaveLength(0);
+      const moved = await prisma.transaction.findMany({
+        where: { prepaymentStatementId: next.id },
+      });
+      expect(moved.map((m) => m.prepaymentDeferred)).toEqual([false]);
+
+      // The bank's automatic charge: the whole statement. The card ends with money in favour.
+      const paid = await payOpen(openId);
+      expect(Number(paid.paidAmount)).toBe(397025);
+      expect(await creditUsed()).toBe(-100000);
+
+      // Lowering and deleting it still work although the next period owes nothing yet.
+      await updateHandler().execute(
+        new UpdateTransactionCommand(userId, moved[0].id, { amount: "60000" }),
+      );
+      expect(Number((await openStatement()).prepaidAmount)).toBe(60000);
+      await removeHandler().execute(new RemoveTransactionCommand(userId, moved[0].id));
+      expect(Number((await openStatement()).prepaidAmount)).toBe(0);
+      expect(await creditUsed()).toBe(0);
+    });
+
+    it("editing or deleting it while it waits only moves the credit", async () => {
+      await prepayNext("100000");
+      const [tx] = await deferredOf(openId);
+      await updateHandler().execute(
+        new UpdateTransactionCommand(userId, tx.id, { amount: "150000" }),
+      );
+      expect(await creditUsed()).toBe(247025);
+      expect(Number((await openStatement()).prepaidAmount)).toBe(0);
+
+      await removeHandler().execute(new RemoveTransactionCommand(userId, tx.id));
+      expect(await creditUsed()).toBe(397025);
+      await generate();
+      expect(Number((await openStatement()).prepaidAmount)).toBe(0);
+    });
+
+    it("paying the OPEN period in full hands it to a new one", async () => {
+      await prepayNext("100000");
+      await payOpen(openId);
+      const next = await openStatement();
+      expect(next.id).not.toBe(openId);
+      expect(Number(next.prepaidAmount)).toBe(100000);
+    });
+
+    it("refuses more than the card owes, also between simultaneous ones", async () => {
+      await expect(prepayNext("397026")).rejects.toThrow(PaymentExceedsRemainingError);
+      const outcomes = await Promise.allSettled([1, 2, 3].map(() => prepayNext("150000")));
+      expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(2);
+      expect(await creditUsed()).toBe(97025);
+    });
   });
 });

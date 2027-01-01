@@ -141,6 +141,7 @@ function fakeStatementRepo(
     findOrCreateOpenForAccountWithTx: vi.fn(async () => ({ id: "st_open" })),
     findOrCreateCarryOverTargetWithTx: vi.fn(async () => ({ id: "st_next" })),
     addCarriedOverWithTx: vi.fn(),
+    addPrepaidWithTx: vi.fn(),
     isPaid: vi.fn(async () => false),
     listForAccount: vi.fn(),
     save: vi.fn(),

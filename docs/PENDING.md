@@ -250,6 +250,14 @@ que solo sirven de respaldo para mostrar `nextClosingDate`/`dueDate` de cuentas 
 cómo se corre el cierre), y decidir si la app propone las fechas en el panel de generación o vuelve
 a cerrar sola.
 
+### 0b. Abono a la siguiente facturación (2027-01-01) — lo que quedó fuera
+
+- Si el abono supera todo lo que se gastó en la siguiente facturación, esa queda en 0 y el excedente
+  no pasa a la subsiguiente (el cupo usado sí queda correcto, como saldo a favor).
+- La plantilla de importación exporta los prepagos como traspasos: un abono que aún espera a la
+  siguiente facturación vuelve como traspaso del período de su fecha.
+- Solo en la moneda de la cuenta (`PREPAYMENT_TARGET_NOT_ALLOWED` en otra).
+
 ### 1. Fecha de pago de la facturación (`paymentDueDay`) — implementada (días hábiles y día del mes, independiente de la generación), 2026-08-29
 
 `BillingSettings.paymentDueDay` dejó de ser una columna reservada: es la cuenta (según

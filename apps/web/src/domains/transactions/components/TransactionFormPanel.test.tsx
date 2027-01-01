@@ -66,6 +66,7 @@ const initialValue: TransactionFormValue = {
   amountIn: "",
   amountInEdited: false,
   prepayFromAccountId: "",
+  prepayTarget: "CURRENT",
   cardId: "",
   financeCharge: false,
   categoryId: "",
@@ -237,5 +238,17 @@ describe("TransactionFormPanel card rules", () => {
     });
     expect(screen.getByText(i18n.t("transactions.form.projectedCredit"))).toBeDefined();
     expect(screen.queryByText(i18n.t("transactions.form.projectedBalance"))).toBeNull();
+  });
+});
+
+describe("TransactionFormPanel prepay target", () => {
+  it("lowers this statement by default and can be sent to the next one", async () => {
+    await renderHarness({
+      accounts: [account({ type: "CREDIT_CARD" })],
+      start: { ...initialValue, mode: "PREPAY" },
+    });
+    expect(screen.getByText(i18n.t("transactions.form.prepayTargetCurrentHint"))).toBeDefined();
+    fireEvent.click(screen.getByText(i18n.t("transactions.form.prepayTargetNext")));
+    expect(screen.getByText(i18n.t("transactions.form.prepayTargetNextHint"))).toBeDefined();
   });
 });

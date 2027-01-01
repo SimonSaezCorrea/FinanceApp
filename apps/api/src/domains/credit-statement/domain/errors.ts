@@ -50,6 +50,13 @@ export class NothingToPayError extends DomainError {
   }
 }
 
+/** A prepayment for the NEXT statement only exists in the account's own currency. */
+export class PrepaymentTargetNotAllowedError extends DomainError {
+  constructor() {
+    super("PREPAYMENT_TARGET_NOT_ALLOWED");
+  }
+}
+
 /** A prepago (spec 019) was attempted against a period that isn't the account's
  * currently OPEN one — either it already closed, or it belongs to another
  * account. Defense in depth: the UI should never offer this in the first place. */

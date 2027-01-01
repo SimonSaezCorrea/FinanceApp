@@ -44,7 +44,7 @@ Una cuenta corriente, vista o de ahorro puede tener tarjetas de débito; una pre
 3. Para pagar, toca **Pagar facturación** en el período, elige la cuenta desde la que pagas y el monto: total, mínimo u otro.
 4. Si pagas menos del total, lo que falta pasa a la próxima facturación.
 
-También puedes **Prepagar** el período abierto antes de que cierre, y **Deshacer pago** si te equivocaste.
+También puedes **Prepagar** el período abierto antes de que cierre, y **Deshacer pago** si te equivocaste. Al prepagar eliges de dónde se descuenta: **Esta facturación** o **La siguiente**. Elige la siguiente si tienes un PAC, porque el banco cobra completa la facturación actual; el abono se descuenta cuando generas la facturación.
 
 ### Editar o eliminar una cuenta {#edit}
 

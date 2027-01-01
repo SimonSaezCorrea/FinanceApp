@@ -222,6 +222,12 @@ export function TransactionDetailPanel({
             ) : null}
           </span>
         </DetailRow>
+        {tx.prepaymentDeferred ? (
+          <DetailRow
+            label={t("transactions.form.prepayTarget")}
+            value={t("transactions.form.prepayTargetNext")}
+          />
+        ) : null}
         {/* The category carries its icon here too: the header's icon is the
             movement's identity, this one names the category being read. */}
         <DetailRow label={t("transactions.form.category")}>

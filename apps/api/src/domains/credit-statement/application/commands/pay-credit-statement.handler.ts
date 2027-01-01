@@ -46,6 +46,7 @@ import {
 import { planForeignSettlement } from "../foreign-settlement";
 import { assertSourceCovers } from "../source-funds";
 import { toStatementDto } from "../statement-dto.mapper";
+import { releaseDeferredPrepaymentsWithTx } from "../deferred-prepayments";
 import { PayCreditStatementCommand } from "./pay-credit-statement.command";
 import { incrementBalanceCheckedWithTx } from "../../../transaction/application/account-limits";
 
@@ -297,16 +298,25 @@ export class PayCreditStatementHandler extends BaseIdempotentCommandHandler<
       // is settled and the shortfall becomes the next period's `carriedOverAmount`
       // (its own OPEN one, or a fresh period starting where this one closed) — in the
       // period's OWN currency.
-      if (toMoney(carryOver).greaterThan(0)) {
-        const target = await this.statementRepo.findOrCreateCarryOverTargetWithTx(tx, {
+      const nextPeriod = () =>
+        this.statementRepo.findOrCreateCarryOverTargetWithTx(tx, {
           accountId: context.account.id,
           excludeStatementId: statement.id,
           periodStart: statement.closedAt ?? context.occurredAt,
           currency: statement.currency,
         });
+      if (toMoney(carryOver).greaterThan(0)) {
+        const target = await nextPeriod();
         statement.markCarriedTo(target.id);
         await this.statementRepo.addCarriedOverWithTx(tx, target.id, carryOver);
       }
+      // Paying an OPEN period closes it: what was abonado for the next one goes there now.
+      await releaseDeferredPrepaymentsWithTx(
+        { statements: this.statementRepo, transactions: this.transactions },
+        tx,
+        statement.id,
+        async () => (await nextPeriod()).id,
+      );
       await this.statementRepo.saveWithTx(tx, statement);
       if (!foreign) {
         await this.accountRepo.incrementCreditUsedWithTx(

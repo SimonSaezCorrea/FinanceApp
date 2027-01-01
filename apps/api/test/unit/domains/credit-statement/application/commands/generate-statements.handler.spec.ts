@@ -145,6 +145,7 @@ function fakeStatementRepo(
     findOrCreateOpenForAccountWithTx: vi.fn(async () => ({ id: "st_open" })),
     findOrCreateCarryOverTargetWithTx: vi.fn(async () => ({ id: "st_next" })),
     addCarriedOverWithTx: vi.fn(),
+    addPrepaidWithTx: vi.fn(),
     isPaid: vi.fn(async () => false),
     listForAccount: vi.fn(async () => []),
     save: vi.fn(),
@@ -190,7 +191,10 @@ function fakePlanRepo(
 }
 
 function fakeWriter(): TransactionWriterRepositoryPort {
-  return { relinkToStatementWithTx: vi.fn() } as unknown as TransactionWriterRepositoryPort;
+  return {
+    relinkToStatementWithTx: vi.fn(),
+    sumDeferredPrepaymentsWithTx: vi.fn(async () => "0"),
+  } as unknown as TransactionWriterRepositoryPort;
 }
 
 const START = new Date("2026-01-01T00:00:00.000Z");

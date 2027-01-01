@@ -1,6 +1,8 @@
 import { subtractMoney, toMoney } from "@finance/money";
 
 import type { BankAccountRepositoryPort } from "../../../bank-account/domain/ports/bank-account.repository.port";
+import { assertPoolCovers } from "../../../credit-statement/application/deferred-prepayments";
+import { StatementChangedError } from "../../../credit-statement/domain/errors";
 import type { CreditStatementRepositoryPort } from "../../../credit-statement/domain/ports/credit-statement.repository.port";
 import type { TransactionWriterRepositoryPort } from "../../domain/ports/transaction-writer.repository.port";
 
@@ -21,6 +23,8 @@ export interface ReconcilePrepaymentParams {
   oldAmount: string;
   /** Its amount AFTER — `"0"` when the movement is being deleted. */
   newAmount: string;
+  /** It was still waiting for the NEXT statement (`Transaction.prepaymentDeferred`). */
+  deferred?: boolean;
 }
 
 /**
@@ -61,6 +65,24 @@ export async function reconcilePrepaymentWithTx(
   // The FK guarantees the row exists (a prepago always names a real statement);
   // this is defense in depth only, mirroring every other lookup in this file.
   if (!statement) return;
+
+  if (params.deferred) {
+    // No period counts it yet: only the pool moves. A closed period means it was handed to the
+    // next one between reading the movement and this lock.
+    if (statement.closedAt !== null) throw new StatementChangedError();
+    const delta = subtractMoney(params.newAmount, params.oldAmount);
+    if (toMoney(delta).isZero()) return;
+    if (toMoney(delta).greaterThan(0)) {
+      await assertPoolCovers(deps.accounts, tx, params.userId, params.accountId, delta);
+    }
+    await deps.accounts.incrementCreditUsedWithTx(
+      tx,
+      params.userId,
+      params.accountId,
+      subtractMoney("0", delta),
+    );
+    return;
+  }
 
   const breakdown = await deps.statements.breakdown(statement.id);
   const grossTotal = statement.grossTotalFor(breakdown.purchases, breakdown.installments);

@@ -56,6 +56,9 @@ export interface TransactionFormValue {
   /** The account funding a prepago, prepay mode only (spec 019) — `bankAccountId`
    * is the CREDIT_CARD account being abonada, same as any other mode. */
   prepayFromAccountId: string;
+  /** Which statement the prepago lowers: the open one, or the one after it (an automatic
+   * payment charges the open one in full). Prepay mode only. */
+  prepayTarget: "CURRENT" | "NEXT";
   cardId: string;
   /** Issuer charge on the credit account itself (interest, fee): no card. */
   financeCharge: boolean;
@@ -594,6 +597,31 @@ export function TransactionFormPanel({
                       : "—"
                   }
                 />
+                <div className="flex flex-col gap-2 border-b border-border py-3">
+                  <p className="text-sm text-muted-foreground">
+                    {t("transactions.form.prepayTarget")}
+                  </p>
+                  <Segmented
+                    aria-label={t("transactions.form.prepayTarget")}
+                    value={value.prepayTarget}
+                    onChange={(prepayTarget: TransactionFormValue["prepayTarget"]) =>
+                      onChange({ prepayTarget })
+                    }
+                    className="w-full"
+                    variant="neutral"
+                    options={[
+                      { value: "CURRENT", label: t("transactions.form.prepayTargetCurrent") },
+                      { value: "NEXT", label: t("transactions.form.prepayTargetNext") },
+                    ]}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      value.prepayTarget === "NEXT"
+                        ? "transactions.form.prepayTargetNextHint"
+                        : "transactions.form.prepayTargetCurrentHint",
+                    )}
+                  </p>
+                </div>
               </>
             ) : null}
 

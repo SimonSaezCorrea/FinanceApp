@@ -114,6 +114,7 @@ function rowToProps(row: Row): TransactionProps {
     savingsGoalId: row.savingsGoalId,
     prepaymentStatementId: row.prepaymentStatementId,
     prepaymentAccountId: row.prepaymentAccountId,
+    prepaymentDeferred: row.prepaymentDeferred,
     settlesStatementId: row.settlesStatementId,
     settlementPairId: row.settlementPairId,
     createdAt: row.createdAt,

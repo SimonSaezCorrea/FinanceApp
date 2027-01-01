@@ -1,4 +1,12 @@
 <!--
+Sync Impact Report — 2027-01-01 (amendment 2.15.3)
+- Version change: 2.15.2 → 2.15.3 (PATCH: one field recorded; no principle changes meaning).
+- RECORDED (Principle VII): `POST /accounts/:id/credit-statements/:statementId/prepay` stays form (c)
+  (op `creditStatement.prepay`); its new `target` (`CURRENT`/`NEXT`) is part of the request hash. A
+  `NEXT` prepayment is handed to the following period in the transaction that closes the open one.
+- Templates: no change.
+-->
+<!--
 Sync Impact Report — 2027-01-01 (amendment 2.15.2)
 - Version change: 2.15.1 → 2.15.2 (PATCH: one cron and one write recorded; no principle changes meaning).
 - RECORDED (Principle II): `RecordDueRecurringExpensesCommand` is another named `scope: "system"`
@@ -2505,4 +2513,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.15.2 | **Ratified**: 2026-06-14 | **Last Amended**: 2027-01-01
+**Version**: 2.15.3 | **Ratified**: 2026-06-14 | **Last Amended**: 2027-01-01

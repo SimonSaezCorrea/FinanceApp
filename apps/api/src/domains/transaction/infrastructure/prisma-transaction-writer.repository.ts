@@ -46,6 +46,23 @@ export class PrismaTransactionWriterRepository implements TransactionWriterRepos
     });
   }
 
+  async sumDeferredPrepaymentsWithTx(tx: unknown, statementId: string): Promise<string> {
+    const client = tx as PrismaService;
+    const { _sum } = await client.transaction.aggregate({
+      where: { prepaymentStatementId: statementId, prepaymentDeferred: true },
+      _sum: { amount: true },
+    });
+    return _sum.amount?.toString() ?? "0";
+  }
+
+  async moveDeferredPrepaymentsWithTx(tx: unknown, fromId: string, toId: string): Promise<void> {
+    const client = tx as PrismaService;
+    await client.transaction.updateMany({
+      where: { prepaymentStatementId: fromId, prepaymentDeferred: true },
+      data: { prepaymentStatementId: toId, prepaymentDeferred: false },
+    });
+  }
+
   // Both match the owner as well as the id: someone else's movement makes Prisma throw (P2025)
   // and the caller's transaction rolls back.
   async updateAmountWithTx(tx: unknown, userId: string, id: string, amount: string): Promise<void> {

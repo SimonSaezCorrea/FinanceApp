@@ -68,6 +68,10 @@ export const transactionSchema = z.object({
   /** The CREDIT_CARD account `prepaymentStatementId` belongs to — lets the UI
    * deep-link straight to it, same convention as `paidStatementAccountId`. */
   prepaymentAccountId: rowId.nullable(),
+  /** True while this prepayment waits for the statement AFTER `prepaymentStatementId`; false
+   * again once that one closes and the movement points at the next. Optional: an older API
+   * omits it. */
+  prepaymentDeferred: z.boolean().optional(),
   /** Spec 028: the statement in another currency this INCOME settled (paid from
    * another account, or transferred) — lowers its card's own-limit usage, belongs
    * to no period and is read-only. Null for every other movement. */

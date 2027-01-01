@@ -878,6 +878,11 @@ model Transaction {
   /// column here since there's no reverse-relation trick to derive it from) so the
   /// movement detail can deep-link straight to `/accounts/:id?tab=billing&statement=:id`.
   prepaymentAccountId   String?
+  /// The prepayment is for the statement AFTER `prepaymentStatementId` (with an automatic
+  /// payment the bank charges the current one in full). It lowers `creditUsed` right away but
+  /// not that period; when the period closes, the movement is re-pointed to the next one, its
+  /// amount joins that one's `prepaidAmount` and this goes back to false.
+  prepaymentDeferred    Boolean         @default(false)
   /// Spec 028: this INCOME settles a period in another currency (paid from another
   /// account, or transferred): it lowers its card's own-limit usage, is never linked
   /// to a period (`creditStatementId` stays null), is excluded from every period sum

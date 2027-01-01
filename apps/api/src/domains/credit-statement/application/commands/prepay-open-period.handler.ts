@@ -30,11 +30,16 @@ import {
 } from "../../../transaction/domain/ports/transaction-writer.repository.port";
 import type { accounts } from "@finance/contracts";
 
-import { InvalidPaymentSourceError, StatementNotFoundError } from "../../domain/errors";
+import {
+  InvalidPaymentSourceError,
+  PrepaymentTargetNotAllowedError,
+  StatementNotFoundError,
+} from "../../domain/errors";
 import {
   CREDIT_STATEMENT_REPOSITORY,
   type CreditStatementRepositoryPort,
 } from "../../domain/ports/credit-statement.repository.port";
+import { assertPoolCovers } from "../deferred-prepayments";
 import { planForeignSettlement } from "../foreign-settlement";
 import { assertSourceCovers } from "../source-funds";
 import { toStatementDto } from "../statement-dto.mapper";
@@ -66,6 +71,11 @@ export type PrepaidStatementResult = accounts.CreditStatement;
  * aggregates (`CreditStatement`, the new EXPENSE `Transaction`, `BankAccount`),
  * same cross-aggregate `prisma.$transaction` pattern as
  * `PayCreditStatementHandler` (`research.md` R5).
+ *
+ * `target: "NEXT"` (an automatic payment will charge the open period in full): the money and
+ * `creditUsed` move the same way, but the open period keeps owing everything — the movement is
+ * marked `prepaymentDeferred` and joins the next period when this one closes
+ * (`releaseDeferredPrepaymentsWithTx`).
  *
  * `research.md` R8: the `CreditStatement` row is re-read LOCKED
  * (`findByIdForUpdateWithTx`) INSIDE the transaction, right before
@@ -106,6 +116,7 @@ export class PrepayOpenPeriodHandler extends BaseIdempotentCommandHandler<
       paidAt: command.paidAt,
       reference: command.reference,
       chargedAmount: command.chargedAmount,
+      target: command.target,
     };
   }
 
@@ -158,7 +169,24 @@ export class PrepayOpenPeriodHandler extends BaseIdempotentCommandHandler<
         context.breakdown.purchases,
         context.breakdown.installments,
       );
-      statement.changePrepayment(grossTotal, "0", command.amount);
+      const deferred = command.target === "NEXT";
+      if (deferred) {
+        if (statement.currency !== context.account.snapshot().currency) {
+          throw new PrepaymentTargetNotAllowedError();
+        }
+        statement.assertAcceptsDeferredPrepayment(command.amount);
+        // The next statement doesn't exist yet, so its total can't be the cap: what the card
+        // owes as a whole is.
+        await assertPoolCovers(
+          this.accountRepo,
+          tx,
+          command.userId,
+          context.account.id,
+          command.amount,
+        );
+      } else {
+        statement.changePrepayment(grossTotal, "0", command.amount);
+      }
 
       if (statement.currency !== context.account.snapshot().currency) {
         // Spec 030: a period in ANOTHER currency has its own limit and no share of the
@@ -206,6 +234,7 @@ export class PrepayOpenPeriodHandler extends BaseIdempotentCommandHandler<
           observation: context.reference,
           prepaymentStatementId: statement.id,
           prepaymentAccountId: context.account.id,
+          prepaymentDeferred: deferred,
         });
         await incrementBalanceCheckedWithTx(
           this.accountRepo,

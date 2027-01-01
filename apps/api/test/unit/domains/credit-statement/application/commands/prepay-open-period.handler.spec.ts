@@ -17,6 +17,7 @@ import {
 import {
   CreditPoolCurrencyNotFoundError,
   PaymentExceedsRemainingError,
+  PrepaymentTargetNotAllowedError,
   StatementNotOpenError,
   StatementPaymentCurrencyAmbiguousError,
 } from "../../../../../../src/domains/credit-statement/domain/errors";
@@ -164,7 +165,7 @@ function setup(
     fakeCategoryLookup(),
   );
   let calls = 0;
-  const prepay = (amount: string, chargedAmount?: string) =>
+  const prepay = (amount: string, chargedAmount?: string, target?: "CURRENT" | "NEXT") =>
     handler.execute(
       new PrepayOpenPeriodCommand(
         "u1",
@@ -177,6 +178,7 @@ function setup(
         undefined,
         undefined,
         chargedAmount,
+        target,
       ),
     );
   return { creditAccount, statement, accountRepo, statementRepo, transactions, prepay };
@@ -232,6 +234,12 @@ describe("PrepayOpenPeriodHandler — period in another currency (spec 030)", ()
     // The CLP pool is not this period's: it must not move.
     expect(creditAccount.creditUsed).toBe("300000.0000");
     expect(accountRepo.incrementCreditUsedWithTx).not.toHaveBeenCalled();
+  });
+
+  it("has no abono for the next statement", async () => {
+    const { prepay, transactions } = setup();
+    await expect(prepay("20", "19600", "NEXT")).rejects.toThrow(PrepaymentTargetNotAllowedError);
+    expect(transactions.createWithTx).not.toHaveBeenCalled();
   });
 
   it("can be repeated before the period closes, up to what it owes", async () => {
