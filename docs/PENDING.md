@@ -934,7 +934,7 @@ usuarios reales** o, a más tardar, del **15-10-2027** (entrada en vigencia de l
    público. Costo: tasas de solicitud y de registro por clase.
 5. **Plan pagado de AWS.** La cuenta está en el plan gratuito (con créditos), que limita los respaldos
    de la base a 1 día y se cierra al vencer los créditos o a los 6 meses si no se pasa al plan pagado.
-   Costo: ≈ US$32/mes de infraestructura (`docs/DEPLOY.md`), hoy cubierto por los créditos.
+   Costo: ≈ US$35/mes de infraestructura en AWS Chile (`docs/DEPLOY.md`), hoy cubierto por los créditos.
    **Decisión (2026-10-14):** se resuelve cuando se consuman los créditos del plan gratuito.
 6. **Correos sobre la cuota gratuita de Resend.** Si el volumen crece, activar _Pay-as-you-go_
    (US$0,90 por cada 1.000 correos extra) para que la verificación de correo y la recuperación de
