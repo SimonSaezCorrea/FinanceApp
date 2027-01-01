@@ -3,6 +3,7 @@ title: Elige a qué facturación va tu prepago
 summary: Al prepagar tu tarjeta decides si el abono se descuenta de esta facturación o de la siguiente, por ejemplo si tienes un PAC.
 commits:
   - eadf76c0
+  - dffccfae
 ---
 
 ## Nuevo
@@ -11,3 +12,8 @@ commits:
   activo el banco cobra completa la facturación actual, así que tu abono rebaja la que viene.
 - **Tu cupo se libera de inmediato** en los dos casos. Si eliges **La siguiente**, lo que debes en el
   período abierto no cambia, y el abono se descuenta cuando generas esa facturación.
+
+## Correcciones
+
+- **Saldo a favor en la tarjeta**: si pagaste más de lo que debías, Cuentas lo muestra como plata a
+  favor y no como deuda.
