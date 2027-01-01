@@ -3,7 +3,7 @@
  * Copy the PRODUCTION database into a separate LOCAL database, for testing against real-shaped data.
  *
  *   1. In another terminal, open the tunnel (it stays open while this runs):
- *        AWS_PROFILE=fik bash deploy/aws/db-tunnel.sh          # localhost:15432
+ *        AWS_PROFILE=claude bash deploy/aws/db-tunnel.sh          # localhost:15432
  *   2. pnpm db:clone-prod [--target fik_prod_copy] [--keep-text] [--migrate]
  *
  * What it does
@@ -165,7 +165,7 @@ try {
 }
 if (!(await portOpen(TUNNEL_PORT)))
   fail(
-    `No hay túnel en localhost:${TUNNEL_PORT}. En otra terminal, déjalo abierto con:\n    AWS_PROFILE=fik bash deploy/aws/db-tunnel.sh`,
+    `No hay túnel en localhost:${TUNNEL_PORT}. En otra terminal, déjalo abierto con:\n    AWS_PROFILE=claude bash deploy/aws/db-tunnel.sh`,
   );
 
 let password = process.env.PROD_READONLY_PASSWORD;

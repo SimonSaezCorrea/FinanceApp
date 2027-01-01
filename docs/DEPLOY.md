@@ -382,9 +382,9 @@ servidor `fik-api` (sin SSH ni puertos abiertos; queda registrado en CloudTrail)
 
 1. Una vez por PC: instalar el **Session Manager plugin** (Windows: `winget install
 Amazon.SessionManagerPlugin`, luego abrir una terminal nueva) y tener el AWS CLI con sesión
-   (`aws login --profile fik`).
+   (`aws login --profile claude`).
 2. Abrir el túnel y dejar la terminal abierta mientras se usa (Ctrl+C lo cierra):
-   `AWS_PROFILE=fik bash deploy/aws/db-tunnel.sh` → `localhost:15432` llega a la base (15432 para no
+   `AWS_PROFILE=claude bash deploy/aws/db-tunnel.sh` → `localhost:15432` llega a la base (15432 para no
    chocar con el Postgres local de desarrollo en 5432; otro puerto: `db-tunnel.sh 25432`).
 3. Certificado de la región: `https://truststore.pki.rds.amazonaws.com/sa-west-1/sa-west-1-bundle.pem`.
 4. DBeaver → PostgreSQL: host `localhost`, puerto `15432`, base `fik`, usuario **`fik_readonly`**

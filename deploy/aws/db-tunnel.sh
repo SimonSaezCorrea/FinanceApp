@@ -2,7 +2,7 @@
 # Opens a tunnel from THIS machine to the production database through the fik-api server, using
 # Session Manager port forwarding. The database has no public address: nothing outside the VPC can
 # reach it, and the server is the only machine its security group lets in. No SSH, no open port.
-#   AWS_PROFILE=fik ./db-tunnel.sh [local-port] [region]
+#   AWS_PROFILE=claude ./db-tunnel.sh [local-port] [region]
 # Then point DBeaver/psql at localhost:<local-port> (default 15432, so it never collides with the
 # local development Postgres on 5432). The tunnel lasts while this command runs; Ctrl+C closes it.
 # Needs the AWS CLI logged in and the Session Manager plugin installed
