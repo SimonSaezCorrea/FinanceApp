@@ -695,9 +695,7 @@ paymentDueCycleType)` gained a CALENDAR_DAY branch (the first occurrence of `pay
     cuenta) **no mueve `currentBalance`** — sube `creditUsed`, y la plata sale una sola vez, después,
     al pagar la facturación. La regla vive en `transaction/domain/balance-delta.ts`
     (**`cashDelta`/`reverseCashDelta`/`isChargedToCredit`**), la usan create/update/remove de
-    movimientos, y su espejo en el frontend es `drawsOnCredit` (`projectedBalance.ts`) + `balanceAfter.ts`
-    (que ahora salta los movimientos con tarjeta CREDIT y devuelve `null` si hay tarjeta pero la cuenta
-    no trae `cards`). Esto corrigió tres defectos con una causa común: (1) la compra con tarjeta de
+    movimientos, y su espejo en el frontend es `drawsOnCredit` (`projectedBalance.ts`). Esto corrigió tres defectos con una causa común: (1) la compra con tarjeta de
     crédito descontaba el saldo de la cuenta; (2) `POST /accounts/:id/credit-statements/:id/pay` creaba
     su EXPENSE **sin** descontar el saldo de la cuenta origen (rompía `currentBalance = initialBalance +
 Σingresos − Σgastos`); (3) corregir el pago sí movía el saldo, sobre una base nunca debitada. Ahora
@@ -1885,6 +1883,12 @@ code)` (integration/e2e — needs a SEEDED DB). No migration beyond `db push` + 
   `apiClient` no longer forces `Content-Type: application/json` on a `FormData` body (the browser
   must set the multipart boundary), and **`src/i18n/parity.test.ts`** now enforces es/en key parity
   as a test instead of by discipline.
+  **Balance after a movement comes from the API (2027-01-01, supersedes `balanceAfter.ts`, deleted):**
+  `GET /transactions` and `/:id` fill the optional `Transaction.balanceAfter`
+  (`transaction/application/queries/balances-after.ts`): the account's `currentBalance`
+  (`CashBalanceLookupPort`) minus what its newer movements moved (`LaterCashLookupPort`, one SQL window
+  per page ordered like the list; credit-card purchases count 0, as in `cashDelta`), so filters and mixed
+  accounts don't matter. Null on a credit card account or with no account.
 
   Amendment (privacy policy in the app, logo and public-site link, 2026-11-07): **`/privacy-policy`**
   (`domains/legal/routes/PrivacyPolicyRoute`, its own lazy chunk) renders the SAME Markdown the public

@@ -7,7 +7,6 @@ import type { accounts, transactions } from "@finance/contracts";
 import { useLastNonNull } from "../../../shared/lib/useLastNonNull";
 import { Button } from "@finance/ui/src/shared/ui/button";
 import { SidePanel } from "@finance/ui/src/shared/ui/overlay";
-import { balanceAfterTransaction } from "../lib/balanceAfter";
 import { panelNavigation } from "../lib/panelNavigation";
 import { movementActions } from "../lib/movementActions";
 import { AttachmentsSection } from "./AttachmentsSection";
@@ -32,8 +31,6 @@ interface Props {
   onLoadMore?: () => void;
   /** Moves the panel to another movement of `items`. */
   onNavigate?: (tx: transactions.Transaction) => void;
-  /** True while a `from`/`to` filter is active — hides the "balance after" figure. */
-  dateFiltered?: boolean;
   children?: ReactNode;
 }
 
@@ -56,7 +53,6 @@ export function TransactionDetailModal({
   hasNextPage = false,
   onLoadMore,
   onNavigate,
-  dateFiltered = false,
   children,
 }: Readonly<Props>) {
   const { t } = useTranslation();
@@ -68,14 +64,13 @@ export function TransactionDetailModal({
   const index = items.findIndex((i) => i.id === tx.id);
   const nav =
     index >= 0 ? panelNavigation({ index, loaded: items.length, total, hasNextPage }) : null;
-  const account = tx.bankAccountId ? accounts.find((a) => a.id === tx.bankAccountId) : undefined;
   // What the API accepts on this movement — the rule shared with the table (`movementActions`).
   // When neither is offered, the panel says why and where to go instead.
   const allowed = movementActions(tx);
   const canEdit = allowed.edit;
 
-  const balanceAfter =
-    index >= 0 ? balanceAfterTransaction({ items, index, account, dateFiltered }) : null;
+  // From the row as the list has it now: another movement may have changed it since it was opened.
+  const balanceAfter = (items[index] ?? tx).balanceAfter ?? null;
 
   function go(target: number | null, needsMore: boolean) {
     if (target !== null) {

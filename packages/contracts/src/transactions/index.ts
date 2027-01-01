@@ -84,6 +84,10 @@ export const transactionSchema = z.object({
    * field id; a field with no value is absent. Optional: an API deployed before it
    * omits the key. */
   customFields: z.record(rowId, customFieldValueSchema).optional(),
+  /** The account's cash balance right after this movement, counting every movement of the account
+   * and not only the listed ones. Null with no account or on a credit card account (no cash).
+   * Only the list and the single read fill it; optional: an older API omits the key. */
+  balanceAfter: moneyString.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

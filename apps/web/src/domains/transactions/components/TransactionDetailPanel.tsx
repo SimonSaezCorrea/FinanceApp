@@ -28,8 +28,8 @@ export function formatLongDate(iso: string, locale: string): string {
 interface Props {
   transaction: transactions.Transaction;
   accounts: accounts.BankAccount[];
-  /** Balance right after this movement, or `null` when it can't be trusted
-   * (see `balanceAfterTransaction`) — the row then reads "—". */
+  /** The account's balance right after this movement, as the API returns it; `null` when the
+   * account holds no cash (a credit card) — the row then reads "—". */
   balanceAfter?: string | null;
   /** Opens the form focused on the optional-details section. */
   onAddDetails?: () => void;
@@ -239,7 +239,7 @@ export function TransactionDetailPanel({
         ) : null}
         {/* "¿Quién gastó esto?": a purchase on an additional card belongs to its cardholder. */}
         {cardholder ? <DetailRow label={t("cards.detail.holder")} value={cardholder} /> : null}
-        {/* An em dash, never an estimate, when the loaded set can't support it. */}
+        {/* An em dash on a credit card account or with no account: there is no cash balance. */}
         <DetailRow
           label={t("transactions.detail.balanceAfter")}
           value={

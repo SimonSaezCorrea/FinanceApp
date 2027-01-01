@@ -481,9 +481,10 @@ correctness one.
 `shared/ui/detail-row.tsx` primitive: amount as the protagonist, label/value rows, actions pinned at
 the foot. The detail pages through the very array the table behind it holds (`panelNavigation`, no
 query of its own) and offers Duplicate (a create pre-filled from the movement, dated today). "Balance
-after this movement" (`balanceAfter.ts`) and "projected balance" (`projectedBalance.ts`) are computed
-in the browser with `@finance/money`, and are OMITTED rather than approximated when the loaded set
-can't support them — see `docs/PENDING.md`.
+after this movement" comes from the API (`balanceAfter`, `application/queries/balances-after.ts`): the
+account's balance today minus what its newer movements moved, one window query per page, whatever the
+list is filtered by; null on a credit card account. "Projected balance" (`projectedBalance.ts`) is
+computed in the browser with `@finance/money`.
 
 ## 12c. Idempotent writes: the two-phase protocol (specs/015)
 

@@ -28,6 +28,8 @@ import { ListTransactionsQueryHandler } from "./application/queries/list-transac
 import { SummarizeByFieldQueryHandler } from "./application/queries/summarize-by-field.handler";
 import { SummarizeTransactionsQueryHandler } from "./application/queries/summarize-transactions.handler";
 import { TRANSACTION_REPOSITORY } from "./domain/ports/transaction.repository.port";
+import { LATER_CASH_LOOKUP } from "./domain/ports/later-cash-lookup.port";
+import { PrismaLaterCashLookupRepository } from "./infrastructure/prisma-later-cash-lookup.repository";
 import { PrismaTransactionRepository } from "./infrastructure/prisma-transaction.repository";
 import { TransactionsController } from "./presentation/transactions.controller";
 import { TransactionDataModule } from "./transaction.data.module";
@@ -87,6 +89,7 @@ const queryHandlers = [
     ...commandHandlers,
     ...queryHandlers,
     { provide: TRANSACTION_REPOSITORY, useClass: PrismaTransactionRepository },
+    { provide: LATER_CASH_LOOKUP, useClass: PrismaLaterCashLookupRepository },
     JwtAuthGuard,
   ],
   // Exported so the `transaction-attachment` domain can check a movement's

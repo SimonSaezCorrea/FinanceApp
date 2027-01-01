@@ -57,6 +57,9 @@ function fakeRepo(overrides: Partial<TransactionRepositoryPort> = {}): Transacti
   };
 }
 
+const noBalances = { cashBalances: vi.fn(async () => new Map<string, string>()) };
+const noLaterCash = { cashMovedAfter: vi.fn(async () => new Map<string, string>()) };
+
 const row = Transaction.fromPersistence({
   id: "t1",
   userId: "u1",
@@ -95,6 +98,8 @@ describe("ListTransactionsQueryHandler", () => {
       fakeCustomFieldRepo(),
       fakeFieldValueRepo(),
       fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
       fakeConfig(),
     );
     const page = await handler.execute(new ListTransactionsQuery("u1", {}));
@@ -110,6 +115,8 @@ describe("ListTransactionsQueryHandler", () => {
       fakeCustomFieldRepo(),
       fakeFieldValueRepo(),
       fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
       fakeConfig(),
     );
     await handler.execute(new ListTransactionsQuery("u1", { bankAccountId: "aC", cardId: "cS" }));
@@ -129,6 +136,8 @@ describe("ListTransactionsQueryHandler", () => {
       fakeCustomFieldRepo(),
       fakeFieldValueRepo(),
       fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
       fakeConfig(),
     );
 
@@ -152,6 +161,8 @@ describe("ListTransactionsQueryHandler", () => {
       fakeCustomFieldRepo(),
       fakeFieldValueRepo(),
       fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
       fakeConfig(),
     );
     await expect(
@@ -167,6 +178,8 @@ describe("ListTransactionsQueryHandler", () => {
       fakeCustomFieldRepo(),
       fakeFieldValueRepo(),
       fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
       fakeConfig(),
     );
     await handler.execute(new ListTransactionsQuery("u1", {}));
@@ -210,6 +223,9 @@ describe("GetTransactionQueryHandler", () => {
       fakeRepo({ findOne: vi.fn().mockResolvedValue(null) }),
       fakeStatementLookup(),
       fakeFieldValueRepo(),
+      fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
     );
     await expect(handler.execute(new GetTransactionQuery("u1", "nope"))).rejects.toBeInstanceOf(
       TransactionNotFoundError,
@@ -221,6 +237,9 @@ describe("GetTransactionQueryHandler", () => {
       fakeRepo({ findOne: vi.fn().mockResolvedValue(row) }),
       fakeStatementLookup(),
       fakeFieldValueRepo(),
+      fakeCardAccountRepo(),
+      noBalances,
+      noLaterCash,
     );
     const tx = await handler.execute(new GetTransactionQuery("u1", "t1"));
     expect(tx.id).toBe("t1");

@@ -7,6 +7,10 @@ import { transactions } from "@finance/contracts";
 import { getCursorSigningSecret } from "../../../../infra/config/cursor.config";
 import { BaseQueryHandler } from "../../../../infra/cqrs/base-query.handler";
 import {
+  CASH_BALANCE_LOOKUP,
+  type CashBalanceLookupPort,
+} from "../../../bank-account/domain/ports/cash-balance-lookup.port";
+import {
   CREDIT_STATEMENT_LOOKUP,
   type CreditStatementLookupPort,
 } from "../../../credit-statement/domain/ports/credit-statement-lookup.port";
@@ -27,6 +31,11 @@ import {
   type TransactionListFilter,
   type TransactionRepositoryPort,
 } from "../../domain/ports/transaction.repository.port";
+import {
+  LATER_CASH_LOOKUP,
+  type LaterCashLookupPort,
+} from "../../domain/ports/later-cash-lookup.port";
+import { balancesAfter } from "./balances-after";
 import { ListTransactionsQuery } from "./list-transactions.query";
 import { decodeCursor, encodeCursor } from "./transaction-cursor";
 import { resolveListFilter } from "./transaction-list-filter";
@@ -47,6 +56,8 @@ export class ListTransactionsQueryHandler extends BaseQueryHandler<
     @Inject(TRANSACTION_FIELD_VALUE_REPOSITORY)
     private readonly fieldValues: TransactionFieldValueRepositoryPort,
     @Inject(CARD_ACCOUNT_REPOSITORY) private readonly cards: CardAccountRepositoryPort,
+    @Inject(CASH_BALANCE_LOOKUP) private readonly balances: CashBalanceLookupPort,
+    @Inject(LATER_CASH_LOOKUP) private readonly laterCash: LaterCashLookupPort,
     config: ConfigService,
   ) {
     super();
@@ -77,9 +88,18 @@ export class ListTransactionsQueryHandler extends BaseQueryHandler<
       query.userId,
       items.map((i) => i.id),
     );
+    const after = await balancesAfter(
+      { balances: this.balances, cards: this.cards, laterCash: this.laterCash },
+      query.userId,
+      items,
+    );
     return {
       items: items.map((raw) => {
-        const i = { ...raw, customFields: values.get(raw.id) ?? {} };
+        const i = {
+          ...raw,
+          customFields: values.get(raw.id) ?? {},
+          balanceAfter: after.get(raw.id) ?? null,
+        };
         const info = paymentInfo.get(i.id);
         const withPayment = info
           ? { ...i, paidStatementId: info.statementId, paidStatementAccountId: info.accountId }

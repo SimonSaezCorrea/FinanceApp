@@ -523,16 +523,11 @@ advierte en vez de simular la conversión.
 independientes) y un patrimonio histórico convertido (la serie del Panel sigue siendo de la moneda
 principal; el histórico de valores ya existe para hacerlo cuando se decida con qué tasa).
 
-### 8. "Saldo tras el movimiento" con cobertura parcial
+### 8. ~~"Saldo tras el movimiento" con cobertura parcial~~ — resuelto (2027-01-01)
 
-La fila **Saldo tras el movimiento** del panel de detalle se calcula en el cliente (no hay endpoint de
-saldo histórico por movimiento) y **muestra "—"** — nunca un número aproximado — cuando no puede
-sostenerse: si la cuenta no lleva saldo (`CREDIT_CARD`), si hay un filtro de fecha activo (un rango
-recortado esconde movimientos posteriores que sí afectan el saldo), o si la lista mezcla cuentas (la
-vista de Movimientos), donde los deltas de esta cuenta quedan detrás de filas de otras.
-
-**Para hacerlo real**: un `runningBalance` por fila devuelto por el API (calculado en Postgres con una
-ventana sobre `occurredAt`), que además sobreviviría a cualquier filtro.
+El API devuelve `balanceAfter` por movimiento, así que se ve con cualquier filtro y con cuentas
+mezcladas. Queda "—" solo en una cuenta de tarjeta de crédito (no tiene saldo, tiene cupo) y en un
+movimiento sin cuenta.
 
 ### 9. Traspasos y agregados de terceros
 
@@ -909,13 +904,15 @@ pagos (ver Perfil · 5); recién entonces volver a mostrar el plan de pago en `/
 Cosas identificadas al poner fik en producción que **implican costo** y por eso esperan a que exista
 una fuente de ingresos (ver "Monetización") que permita mantener el proyecto por su cuenta. Ninguna
 bloquea operar hoy con pocos usuarios conocidos; todas conviene resolverlas **antes de abrir a
-usuarios reales** o, a más tardar, del **1-12-2026** (entrada en vigencia de la Ley 21.719).
+usuarios reales** o, a más tardar, del **15-10-2027** (entrada en vigencia de la Ley 21.719, postergada desde el
+1-12-2026 por la Ley 21.855).
 
 1. **Revisión legal (abogado).** Estado de cada punto (revisado el 2026-10-14):
    - **Cláusulas contractuales modelo chilenas** (Res. RAEX202503748) con los proveedores: hoy ningún
      DPA las incorpora y con AWS, Cloudflare o Resend no se negocia un contrato propio. **Nada que
      hacer por ahora**: se espera a que la Agencia publique cómo aplicarlas con proveedores de nube
-     (revisar antes del 1-12-2026). Evidencia y decisión en `.compliance/docs/21719-anexo-transferencias.md`.
+     (revisado el 2027-01-01: aún no hay guías ni Consejo Directivo; próxima revisión, 15-07-2027).
+     Evidencia y decisión en `.compliance/docs/21719-anexo-transferencias.md`.
    - ~~Umbral de **18 años** para exigir tutor~~ — **riesgo aceptado (2026-10-14)**. No se verificó
      contra el texto de la ley (que distingue tramos de 14 y 16), pero 18 es el umbral más estricto:
      cubre cualquier umbral menor y solo puede pedir tutor de más, nunca de menos. Se mantiene.
@@ -945,7 +942,7 @@ usuarios reales** o, a más tardar, del **1-12-2026** (entrada en vigencia de la
 
 **Puntos 2, 3, 4 y 6: para después** (decisión 2026-10-14), cuando haya financiamiento.
 
-Revisar además, antes del 1-12-2026, si la Agencia de Protección de Datos publicó guías sobre cómo
+Revisar además, el 15-07-2027, si la Agencia de Protección de Datos publicó guías sobre cómo
 aplicar las cláusulas modelo con proveedores de nube (eso no cuesta, pero puede cambiar el punto 1).
 
 ## Tipos de cambio y facturación en otra moneda (spec 030)

@@ -408,7 +408,6 @@ export function TransactionsRoute() {
         hasNextPage={txQuery.hasNextPage}
         onLoadMore={() => void txQuery.fetchNextPage()}
         onNavigate={(tx) => setDetailTx(tx)}
-        dateFiltered={Boolean(filters.from || filters.to)}
       >
         {formNested && createModal}
       </TransactionDetailModal>

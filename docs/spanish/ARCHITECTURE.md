@@ -493,9 +493,10 @@ de costo, un movimiento que no se deja borrar es uno de corrección.
 primitivo compartido `shared/ui/detail-row.tsx`: monto protagonista, filas etiqueta/valor y acciones
 al pie. El detalle navega con ‹ › sobre el mismo arreglo que ya tiene la tabla detrás
 (`panelNavigation`, sin consulta propia) y ofrece Duplicar (una creación precargada, con fecha de
-hoy). "Saldo tras el movimiento" (`balanceAfter.ts`) y "saldo proyectado" (`projectedBalance.ts`) se
-calculan en el cliente con `@finance/money` y se OMITEN en vez de aproximarse cuando el conjunto
-cargado no los sostiene — ver `docs/PENDING.md`.
+hoy). "Saldo tras el movimiento" viene del API (`balanceAfter`, `application/queries/balances-after.ts`):
+el saldo de hoy de la cuenta menos lo que movieron sus movimientos más nuevos, con una consulta de
+ventana por página y sin importar los filtros de la lista; es null en una cuenta de tarjeta de
+crédito. El "saldo proyectado" (`projectedBalance.ts`) se calcula en el cliente con `@finance/money`.
 
 ## 12c. Escrituras idempotentes: el protocolo de dos fases (specs/015)
 

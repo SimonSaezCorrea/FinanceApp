@@ -337,4 +337,90 @@ describe("Transactions HTTP (e2e)", () => {
       expect(res.body.error.code).toBe("INVALID_CURSOR");
     });
   });
+
+  it("returns each movement's balance after it, whatever the list is filtered by", async () => {
+    const server = app.getHttpServer();
+    const post = (path: string, body: object) =>
+      request(server)
+        .post(`/api/v1/${path}`)
+        .set("Cookie", cookies)
+        .set("Idempotency-Key", randomUUID())
+        .send(body);
+    const account = async (name: string, initialBalance: string) =>
+      (await post("accounts", { name, type: "CASH", currency: "CLP", initialBalance })).body
+        .id as string;
+    const mine = await account("Running A", "1000");
+    const other = await account("Running B", "50");
+    const move = async (bankAccountId: string, type: string, amount: string, day: string) => {
+      const res = await post("transactions", {
+        type,
+        amount,
+        currency: "CLP",
+        occurredAt: `2026-03-${day}T12:00:00.000Z`,
+        bankAccountId,
+      });
+      expect(res.status).toBe(201);
+      return res.body.id as string;
+    };
+    const first = await move(mine, "INCOME", "500", "01");
+    // The same instant twice: the list's own order (id, newest first) settles it.
+    const second = await move(mine, "EXPENSE", "200", "05");
+    const third = await move(mine, "EXPENSE", "100", "05");
+    const elsewhere = await move(other, "INCOME", "7", "06");
+    const last = await move(mine, "INCOME", "40", "09");
+    const transfer = await post("transactions/transfers", {
+      fromBankAccountId: mine,
+      toBankAccountId: other,
+      amountOut: "300",
+      amountIn: "300",
+      currencyOut: "CLP",
+      currencyIn: "CLP",
+      occurredAt: "2026-03-20T12:00:00.000Z",
+    });
+    expect(transfer.status).toBe(201);
+
+    const balances = async (query: string) => {
+      const res = await request(server).get(`/api/v1/transactions?${query}`).set("Cookie", cookies);
+      expect(res.status).toBe(200);
+      return new Map<string, number | null>(
+        res.body.items.map((t: { id: string; balanceAfter: string | null }) => [
+          t.id,
+          t.balanceAfter === null ? null : Number(t.balanceAfter),
+        ]),
+      );
+    };
+
+    // Accounts mixed in one list.
+    const all = await balances("limit=100");
+    expect([first, second, third, elsewhere, last].map((id) => all.get(id))).toEqual([
+      1500, 1300, 1200, 57, 1240,
+    ]);
+    expect(all.get(transfer.body.outgoing.id)).toBe(940);
+    expect(all.get(transfer.body.incoming.id)).toBe(357);
+
+    // A date range or a type filter hides newer movements; the balance still counts them.
+    const march5 = await balances(
+      "from=2026-03-05T00:00:00.000Z&to=2026-03-05T23:59:59.000Z&limit=100",
+    );
+    expect([...march5]).toEqual([
+      [third, 1200],
+      [second, 1300],
+    ]);
+    expect((await balances(`type=INCOME&bankAccountId=${mine}&limit=100`)).get(first)).toBe(1500);
+
+    const one = await request(server).get(`/api/v1/transactions/${second}`).set("Cookie", cookies);
+    expect(Number(one.body.balanceAfter)).toBe(1300);
+
+    // A credit card account holds no cash, so its movements have no balance.
+    const bought = await post("transactions", {
+      type: "EXPENSE",
+      amount: "10",
+      currency: "CLP",
+      occurredAt: "2026-03-10T12:00:00.000Z",
+      bankAccountId: creditAccountId,
+      cardId,
+    });
+    expect(bought.status).toBe(201);
+    expect((await balances("limit=100")).get(bought.body.id)).toBeNull();
+  });
 });

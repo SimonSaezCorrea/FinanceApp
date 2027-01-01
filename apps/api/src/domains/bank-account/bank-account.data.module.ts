@@ -5,6 +5,7 @@ import { AccountCreditLimitDataModule } from "../account-credit-limit/account-cr
 import { CardAccountDataModule } from "../card-account/card-account.data.module";
 import { FinancialInstitutionDataModule } from "../financial-institution/financial-institution.data.module";
 import { BANK_ACCOUNT_LOOKUP } from "./domain/ports/bank-account-lookup.port";
+import { CASH_BALANCE_LOOKUP } from "./domain/ports/cash-balance-lookup.port";
 import { BANK_ACCOUNT_REPOSITORY } from "./domain/ports/bank-account.repository.port";
 import { BANK_ACCOUNT_CURRENCY_USAGE } from "./domain/ports/currency-usage-lookup.port";
 import { PrismaBankAccountCurrencyUsageLookupRepository } from "./infrastructure/prisma-bank-account-currency-usage-lookup.repository";
@@ -29,11 +30,17 @@ import { PrismaBankAccountRepository } from "./infrastructure/prisma-bank-accoun
   providers: [
     { provide: BANK_ACCOUNT_REPOSITORY, useClass: PrismaBankAccountRepository },
     { provide: BANK_ACCOUNT_LOOKUP, useClass: PrismaBankAccountLookupRepository },
+    { provide: CASH_BALANCE_LOOKUP, useClass: PrismaBankAccountLookupRepository },
     {
       provide: BANK_ACCOUNT_CURRENCY_USAGE,
       useClass: PrismaBankAccountCurrencyUsageLookupRepository,
     },
   ],
-  exports: [BANK_ACCOUNT_REPOSITORY, BANK_ACCOUNT_LOOKUP, BANK_ACCOUNT_CURRENCY_USAGE],
+  exports: [
+    BANK_ACCOUNT_REPOSITORY,
+    BANK_ACCOUNT_LOOKUP,
+    CASH_BALANCE_LOOKUP,
+    BANK_ACCOUNT_CURRENCY_USAGE,
+  ],
 })
 export class BankAccountDataModule {}
