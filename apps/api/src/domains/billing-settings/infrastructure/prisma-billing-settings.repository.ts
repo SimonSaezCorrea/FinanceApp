@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../../../infra/prisma/prisma.service";
-import type { BillingSettingsProps } from "../domain/billing-settings.entity";
+import type { AutoPaySettings, BillingSettingsProps } from "../domain/billing-settings.entity";
 import type { BillingSettingsRepositoryPort } from "../domain/ports/billing-settings.repository.port";
 
 type Row = {
@@ -34,12 +34,48 @@ export class PrismaBillingSettingsRepository implements BillingSettingsRepositor
 
   async listByAccounts(
     accountIds: string[],
-  ): Promise<(BillingSettingsProps & { accountId: string })[]> {
+  ): Promise<(BillingSettingsProps & { accountId: string; autoPay: AutoPaySettings | null })[]> {
     if (accountIds.length === 0) return [];
     const rows = await this.prisma.billingSettings.findMany({
       where: { accountId: { in: accountIds } },
     });
-    return rows.map((r) => ({ accountId: r.accountId, ...toProps(r) }));
+    return rows.map((r) => ({
+      accountId: r.accountId,
+      ...toProps(r),
+      autoPay: r.autoPaySince
+        ? { fromAccountId: r.autoPayFromAccountId, since: r.autoPaySince }
+        : null,
+    }));
+  }
+
+  async setAutoPay(accountId: string, autoPay: AutoPaySettings | null): Promise<void> {
+    const data = {
+      autoPayFromAccountId: autoPay?.fromAccountId ?? null,
+      autoPaySince: autoPay?.since ?? null,
+    };
+    await this.prisma.billingSettings.upsert({
+      where: { accountId },
+      create: { accountId, ...data },
+      update: data,
+    });
+  }
+
+  async listAutoPay(): Promise<(AutoPaySettings & { accountId: string; userId: string })[]> {
+    const rows = await this.prisma.billingSettings.findMany({
+      where: { autoPaySince: { not: null } },
+      select: {
+        accountId: true,
+        autoPayFromAccountId: true,
+        autoPaySince: true,
+        account: { select: { userId: true } },
+      },
+    });
+    return rows.map((r) => ({
+      accountId: r.accountId,
+      userId: r.account.userId,
+      fromAccountId: r.autoPayFromAccountId,
+      since: r.autoPaySince!,
+    }));
   }
 
   async upsert(accountId: string, settings: Partial<BillingSettingsProps>): Promise<void> {

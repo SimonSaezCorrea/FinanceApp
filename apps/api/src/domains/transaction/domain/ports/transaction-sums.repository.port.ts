@@ -54,6 +54,9 @@ export interface TransactionSumsRepositoryPort {
    * rule the live credit-pool sums use.
    */
   netForPeriod(input: {
+    /** Spec 045: one the person put in this period counts whatever its date, and one they put in
+     * another doesn't (`statementPinned`). */
+    statementId: string;
     accountId: string;
     cardIds: string[] | null;
     from: Date;

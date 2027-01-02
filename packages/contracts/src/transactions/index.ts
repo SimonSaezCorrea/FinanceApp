@@ -3,8 +3,10 @@ import { z } from "zod";
 import { customFieldValueSchema, customFieldValuesMap } from "../common/custom-field-value";
 import { moneyString } from "../common/money";
 import { rowId } from "../common/row-id";
+import { statementAnswersSchema } from "../common/statement-answer";
 
 export * from "./attachments";
+export * from "../common/statement-answer";
 
 /** Transactions domain contracts. Amounts are positive decimal strings; sign is the `type`. */
 
@@ -84,6 +86,8 @@ export const transactionSchema = z.object({
    * resolved server-side from `CreditStatement.transferTransactionId`, like
    * `paidStatementId`. Null for every other movement. */
   transferStatementId: rowId.nullable(),
+  /** Spec 045: one of the two movements of a statement payment the app recorded by itself. */
+  automaticPayment: z.boolean().optional(),
   /** The person's own custom fields this movement holds a value for (specs/036), by
    * field id; a field with no value is absent. Optional: an API deployed before it
    * omits the key. */
@@ -263,7 +267,11 @@ const transactionFieldsSchema = z.object({
 export const customFieldValuesInput = customFieldValuesMap(customFieldValueSchema.nullable());
 
 export const createTransactionSchema = transactionFieldsSchema
-  .extend({ customFields: customFieldValuesInput.optional() })
+  .extend({
+    customFields: customFieldValuesInput.optional(),
+    /** Spec 045: see `statementQuestionSchema`. */
+    statementAnswers: statementAnswersSchema.optional(),
+  })
   .refine((t) => !t.financeCharge || t.type === "EXPENSE", {
     message: "a finance charge is always an expense",
     path: ["financeCharge"],
@@ -287,8 +295,16 @@ export const updateTransactionSchema = transactionFieldsSchema.partial().extend(
   categoryId: rowId.nullable().optional(),
   /** `null` unlinks it from its recurring series. */
   recurringExpenseId: rowId.nullable().optional(),
+  /** Spec 045: see `statementQuestionSchema`. */
+  statementAnswers: statementAnswersSchema.optional(),
 });
 export type UpdateTransaction = z.infer<typeof updateTransactionSchema>;
+
+/** Body of `DELETE /transactions/:id` — empty unless a statement question was asked. */
+export const removeTransactionSchema = z
+  .object({ statementAnswers: statementAnswersSchema.optional() })
+  .default({});
+export type RemoveTransaction = z.infer<typeof removeTransactionSchema>;
 
 /**
  * A transfer between two of the user's own accounts. It is created and edited as

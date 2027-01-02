@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { transactions } from "@finance/contracts";
+import { addMoney } from "@finance/money";
 
 import {
   CATEGORY_LOOKUP,
@@ -71,7 +72,22 @@ import {
 import { loadAccountContext } from "../account-context.loader";
 import { cardLimitUsage } from "../card-limit-usage";
 import { assertAccountEffectsLocked } from "../account-limits";
-import { foreignCreditContext } from "../credit-pool-usage";
+import { foreignCreditContext, releaseForeign } from "../credit-pool-usage";
+import { closedStatementFor } from "../../../credit-statement/domain/statement-membership";
+import {
+  applyCorrectionsWithTx,
+  assertAnswered,
+  correctionEffects,
+  planCorrectionsWithTx,
+  poolShare,
+  signedAmount,
+  statementQuestions,
+  type StatementChange,
+} from "../../../credit-statement/application/statement-correction";
+import {
+  TRANSACTION_WRITER_REPOSITORY,
+  type TransactionWriterRepositoryPort,
+} from "../../domain/ports/transaction-writer.repository.port";
 import { CreateTransactionCommand } from "./create-transaction.command";
 
 /** The card as the card repository returns it (it carries `isPrimary`, which card usage reads). */
@@ -81,8 +97,15 @@ interface Context {
   account: AccountContext;
   card: LoadedCard;
   cardLimit: CardLimitContext | null;
-  contribution: string;
+  /** What it does to the account's pool: nothing when its statement was already paid in full. */
+  poolDelta: string;
   creditStatementId: string | null;
+  /** Spec 045: the person said it goes in the next statement although its date is in a closed one. */
+  statementPinned: boolean;
+  /** Spec 045: the closed statement it goes in, whose payment has to follow. */
+  changes: StatementChange[];
+  /** Its amount is already paid with its statement, so no credit limit has to fit it. */
+  settled: boolean;
   fieldValues: CreationValue[];
 }
 
@@ -124,6 +147,8 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
     private readonly fieldValuesRepo: TransactionFieldValueRepositoryPort,
     @Inject(ACCOUNT_CREDIT_LIMIT_REPOSITORY)
     private readonly creditLines: AccountCreditLimitRepositoryPort,
+    @Inject(TRANSACTION_WRITER_REPOSITORY)
+    private readonly transactionWriter: TransactionWriterRepositoryPort,
   ) {
     super(eventBus, records);
   }
@@ -154,11 +179,28 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       card?.kind === "CREDIT"
         ? await this.cardLimits.findForCardCurrency(command.userId, input.cardId!, input.currency)
         : null;
+    // Spec 045: its date may fall in a statement that is already closed, and only the person knows
+    // whether the bank charged it there. A fixed expense that records itself has nobody to ask:
+    // it goes in the period receiving movements today, as it always did.
+    const answers = input.statementAnswers;
+    const closed =
+      account.type === "CREDIT_CARD" && !command.recurringDay
+        ? closedStatementFor(
+            await this.statements.listForAccount(command.userId, input.bankAccountId),
+            input.currency,
+            new Date(input.occurredAt),
+            new Date(),
+          )
+        : null;
+    const included =
+      closed !== null && answers?.find((a) => a.statementId === closed.id)?.include !== false;
+    const settled = included && closed.settlement === "FULL";
     const { contribution, foreign } = await this.validateMovement(
       command,
       account,
       card,
       cardLimit,
+      settled,
     );
     // Contributing movements link live to whichever billing period is
     // currently OPEN for the account — creates one if this is the first
@@ -168,16 +210,32 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
     // account's credit in that currency (so it contributes "0" to the pool) and belongs
     // to the OPEN period of THAT currency — its own statement, never the pool's.
     const statementCurrency = billingCurrencyOf(input.currency, account, foreign, contribution);
-    const creditStatementId = statementCurrency
-      ? (
-          await this.statements.findOrCreateOpenForAccount(
-            input.bankAccountId,
-            accountCreatedAt,
-            statementCurrency,
-            new Date(input.occurredAt),
-          )
-        ).id
-      : null;
+    const scope = {
+      userId: command.userId,
+      accountId: input.bankAccountId,
+      accountCurrency: account.currency ?? input.currency,
+    };
+    const change: StatementChange | null =
+      closed && statementCurrency
+        ? { statement: closed, kind: "JOIN", delta: signedAmount(input) }
+        : null;
+    if (change) {
+      assertAnswered(await statementQuestions(this.statements, scope, [change]), answers);
+    }
+    const joins = change !== null && included;
+    const creditStatementId = !statementCurrency
+      ? null
+      : joins
+        ? closed!.id
+        : (
+            await this.statements.findOrCreateOpenForAccount(
+              input.bankAccountId,
+              accountCreatedAt,
+              statementCurrency,
+              // "Va en la próxima": the one receiving today's movements.
+              change ? new Date() : new Date(input.occurredAt),
+            )
+          ).id;
 
     // Custom fields (specs/036): the defaults that apply plus what the body names.
     // Only on movements a person creates: one a fixed expense records has none.
@@ -189,7 +247,17 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
           input.customFields,
         );
 
-    return { account, card, cardLimit, contribution, creditStatementId, fieldValues };
+    return {
+      account,
+      card,
+      cardLimit,
+      poolDelta: joins ? poolShare(closed!.settlement, contribution) : contribution,
+      creditStatementId,
+      statementPinned: change !== null && !joins,
+      changes: joins ? [change] : [],
+      settled: joins && settled,
+      fieldValues,
+    };
   }
 
   /** Every movement rule (`MovementPolicy.validate`), with the card's own-limit usage and the
@@ -201,8 +269,11 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
     account: Context["account"],
     card: Context["card"],
     cardLimit: Context["cardLimit"],
+    settled: boolean,
   ) {
     const { input } = command;
+    // Already paid with its statement: what it adds to each usage, its payment takes off.
+    const paidOff = settled && input.type === "EXPENSE" ? input.amount : "0";
     const cardUsage =
       cardLimit && card
         ? await cardLimitUsage(
@@ -233,10 +304,10 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       account,
       card,
       cardLimit,
-      cardUsage,
+      { ...cardUsage, income: addMoney(cardUsage.income, paidOff) },
+      paidOff,
       "0",
-      "0",
-      foreign,
+      releaseForeign(foreign, paidOff),
     );
     return { contribution, foreign };
   }
@@ -264,6 +335,7 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       cardId: input.cardId,
       financeCharge: input.financeCharge,
       creditStatementId: context.creditStatementId,
+      statementPinned: context.statementPinned,
       recurringExpenseId: input.recurringExpenseId ?? null,
     });
 
@@ -272,11 +344,31 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
       // and the pool on the locked figures, the card's own limit and the other-currency lines on
       // sums read now. Two movements at once used to each pass a stale check and together go past
       // a limit; now the second waits for the first and sees it.
+      // Statements are always locked before accounts (spec 045).
+      const scope = {
+        userId: command.userId,
+        accountId: input.bankAccountId,
+        accountCurrency: context.account.currency ?? input.currency,
+      };
+      const corrections = await planCorrectionsWithTx(
+        this.statements,
+        tx,
+        scope,
+        context.changes,
+        input.statementAnswers ?? [],
+      );
       await assertAccountEffectsLocked(this.accounts, tx, command.userId, [
-        { accountId: input.bankAccountId, cash: cashBalance, pool: context.contribution },
+        { accountId: input.bankAccountId, cash: cashBalance, pool: context.poolDelta },
+        ...correctionEffects(corrections),
       ]);
       if (context.cardLimit || input.currency !== context.account.currency) {
-        await this.validateMovement(command, context.account, context.card, context.cardLimit);
+        await this.validateMovement(
+          command,
+          context.account,
+          context.card,
+          context.cardLimit,
+          context.settled,
+        );
       }
       // A fixed expense's due date is taken in this same transaction, so it is recorded once even
       // with two runs at the same time; if it was already taken, nothing below happens.
@@ -293,8 +385,8 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
         tx,
         command.userId,
         plan,
-        context.contribution !== "0"
-          ? { accountId: input.bankAccountId, delta: context.contribution }
+        context.poolDelta !== "0"
+          ? { accountId: input.bankAccountId, delta: context.poolDelta }
           : null,
         // The account's cash balance follows every movement that actually
         // moves cash, so it never needs a manual reconciliation: income adds,
@@ -302,6 +394,16 @@ export class CreateTransactionHandler extends BaseIdempotentCommandHandler<
         // in ITS account, same as a debit card's. A CREDIT-kind card is:
         // nothing leaves the account until its statement is paid (`cashDelta`).
         cashBalance !== "0" ? [{ accountId: input.bankAccountId, delta: cashBalance }] : [],
+      );
+      await applyCorrectionsWithTx(
+        {
+          statements: this.statements,
+          accounts: this.accounts,
+          transactions: this.transactionWriter,
+        },
+        tx,
+        scope,
+        corrections,
       );
       await this.fieldValuesRepo.upsertManyWithTx(
         tx,

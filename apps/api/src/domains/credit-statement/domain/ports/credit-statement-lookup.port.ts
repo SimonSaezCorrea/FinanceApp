@@ -31,4 +31,8 @@ export interface CreditStatementLookupPort {
    * (`CreditStatement.transferTransactionId`), the transferred statement's id. Read-only in
    * Movimientos, and linked back to that statement. */
   transferInfoFor(transactionIds: string[]): Promise<Map<string, string>>;
+
+  /** Spec 045: which of these ids are one of the two movements of a payment the app recorded by
+   * itself. Only to label them. */
+  autoPaymentIds(transactionIds: string[]): Promise<Set<string>>;
 }

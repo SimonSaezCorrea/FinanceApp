@@ -1,3 +1,5 @@
+import type { transactions } from "@finance/contracts";
+
 import { DomainError } from "../../../infra/domain/domain-error";
 
 /** Errors of the `credit-statement` table's aggregate and its State objects. */
@@ -164,6 +166,51 @@ export class StatementDatesLockedError extends DomainError {
 export class CreditPoolCurrencyNotFoundError extends DomainError {
   constructor() {
     super("CREDIT_POOL_CURRENCY_NOT_FOUND", 400, "currency");
+  }
+}
+
+/** Spec 045: a movement falls in a closed statement and only the person knows whether the bank
+ * charged it there. `details.questions` is what has to be answered (`statementAnswers`). */
+export class StatementAnswerRequiredError extends DomainError {
+  readonly details: { questions: transactions.StatementQuestion[] };
+  constructor(questions: transactions.StatementQuestion[]) {
+    super("STATEMENT_ANSWER_REQUIRED", 409);
+    this.details = { questions };
+  }
+}
+
+/** The correction would leave a settled statement owing less than what was paid for it. */
+export class StatementCorrectionTooLowError extends DomainError {
+  constructor() {
+    super("STATEMENT_CORRECTION_TOO_LOW", 409);
+  }
+}
+
+/** Only a credit card account pays itself. */
+export class AutoPayNotAllowedError extends DomainError {
+  constructor() {
+    super("AUTOPAY_NOT_ALLOWED");
+  }
+}
+
+/** The source has to be another account in the card's currency, not a credit card. */
+export class AutoPaySourceNotAllowedError extends DomainError {
+  constructor() {
+    super("AUTOPAY_SOURCE_NOT_ALLOWED", 400, "fromAccountId");
+  }
+}
+
+export class AutoPaySourceInactiveError extends DomainError {
+  constructor() {
+    super("AUTOPAY_SOURCE_INACTIVE", 400, "fromAccountId");
+  }
+}
+
+/** The automatic payment found, with the statement locked, that it no longer has to pay it. Never
+ * reaches a person: the job skips that statement. */
+export class AutoPayNotDueError extends DomainError {
+  constructor() {
+    super("AUTOPAY_NOT_DUE", 409);
   }
 }
 

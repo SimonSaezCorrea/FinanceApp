@@ -543,6 +543,8 @@ model BankAccount {
   /// Statements (of some OTHER credit account) paid FROM this account.
   paidStatements       CreditStatement[]     @relation("CreditStatementPaidFrom")
   billingSettings      BillingSettings?
+  /// Credit card accounts that pay themselves FROM this account (spec 045).
+  autoPaidCards        BillingSettings[]     @relation("BillingSettingsAutoPayFrom")
   /// Installment plans that are paid FROM this account.
   paidInstallmentPlans InstallmentPlan[]     @relation("InstallmentPlanPaymentAccount")
   /// Debts that record this account as where they'd be paid from/to.
@@ -556,6 +558,13 @@ model BankAccount {
   @@index([status])
   @@index([institutionId])
   @@map("bank-account")
+}
+
+/// EXCLUDED: the person pays it by hand (also what undoing a payment leaves). INCLUDED: pays
+/// itself even if it was due before the automatic payment was turned on.
+enum StatementAutoPayMode {
+  INCLUDED
+  EXCLUDED
 }
 
 enum BillingPaymentMethod {
@@ -604,11 +613,19 @@ model BillingSettings {
   /// per-account configuration rather than a constant. Null = this account has no
   /// minimum defined, and the UI offers no "minimum" option for it.
   minimumPaymentPercent Decimal?             @db.Decimal(5, 2)
+  /// Spec 045: the account every statement is paid from when its due date comes. Null with
+  /// `autoPaySince` set = that account was deleted and another one has to be chosen.
+  autoPayFromAccountId  String?
+  /// Spec 045: since when the card pays itself; null = it doesn't. Statements due before that
+  /// day are left to the person. Written only by `SetAutoPayHandler`, never by saving the account.
+  autoPaySince          DateTime?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 
-  account BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account            BankAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  autoPayFromAccount BankAccount? @relation("BillingSettingsAutoPayFrom", fields: [autoPayFromAccountId], references: [id], onDelete: SetNull)
 
+  @@index([autoPayFromAccountId])
   @@map("billing-settings")
 }
 
@@ -620,7 +637,7 @@ model BillingSettings {
 /// OPEN (`closedAt` null, still accumulating) → PENDING (`closedAt` set by
 /// generation, awaiting payment) → PAID (`paidAt` set).
 model CreditStatement {
-  id                      String    @id @default(uuid(7))
+  id                      String                @id @default(uuid(7))
   accountId               String
   /// When this period started accumulating (the previous statement's `closedAt`, or
   /// the account's `createdAt` for the very first one).
@@ -643,50 +660,57 @@ model CreditStatement {
   plannedCloseAt          DateTime?
   /// Frozen snapshot amount, set at pay time. Null/ignored while unpaid — the
   /// live amount is computed by summing linked transactions instead.
-  amount                  Decimal?  @db.Decimal(18, 4)
+  amount                  Decimal?              @db.Decimal(18, 4)
   /// How much was actually paid for this period. A payment SETTLES the period
   /// whatever its size (paying the minimum closes it too) — anything left over
   /// rolls into the next period's `carriedOverAmount` instead of keeping this one
   /// payable, which is how a real credit card works. Zero while unpaid.
-  paidAmount              Decimal   @default(0) @db.Decimal(18, 4)
+  paidAmount              Decimal               @default(0) @db.Decimal(18, 4)
   /// Debt brought forward from the PREVIOUS period, when that one was settled with
   /// less than its total. The period's total owed is its linked transactions plus
   /// this — the figure is kept here rather than as a fake movement so that
   /// "Sincronizar pagos" (which recomputes from real movements) can't erase it.
-  carriedOverAmount       Decimal   @default(0) @db.Decimal(18, 4)
+  carriedOverAmount       Decimal               @default(0) @db.Decimal(18, 4)
   /// The period this one's leftover was rolled into (set at pay time when the
   /// payment didn't cover everything). Null when the period was paid in full.
   carriedToId             String?
   /// The bank account the payment was made from (never the credit account itself).
   paidFromAccountId       String?
   /// The real EXPENSE transaction created on `paidFromAccount` at pay time.
-  paidTransactionId       String?   @unique
+  paidTransactionId       String?               @unique
   /// Spec 019: sum of every prepago applied while this period was still OPEN (or
   /// applied against it before it closed). Subtracted inside `totalFor()`, so a
   /// live OPEN/PENDING period and an eventual PENDING statement already reflect
   /// what was abonado early — no separate reconciliation job needed for that case.
-  prepaidAmount           Decimal   @default(0) @db.Decimal(18, 4)
+  prepaidAmount           Decimal               @default(0) @db.Decimal(18, 4)
   /// Spec 028: the period's currency. An account whose primary card holds limits in
   /// other currencies keeps one OPEN period per currency. The default only exists so
   /// the column could be added to rows saved before it (all CLP); every period
   /// created since is given its currency explicitly.
-  currency                String    @default("CLP")
+  currency                String                @default("CLP")
   /// Spec 028: when an overdue period in another currency was converted by the bank
   /// and charged to the account-currency period ("Traspasada"). Terminal, like paid.
   transferredAt           DateTime?
   /// What the bank charged, in the ACCOUNT's currency — typed by the user, never
   /// computed (this app has no exchange rate).
-  transferredAmount       Decimal?  @db.Decimal(18, 4)
+  transferredAmount       Decimal?              @db.Decimal(18, 4)
   /// The account-currency EXPENSE the transfer created (issuer charge). Plain id, like
   /// `Debt.lastPaymentTransactionId`: kept to reverse it exactly.
-  transferTransactionId   String?   @unique
+  transferTransactionId   String?               @unique
   /// The INCOME, in this period's currency, that settled its card's own limit (a
   /// foreign-currency payment or a transfer) — see `Transaction.settlesStatementId`.
-  settlementTransactionId String?   @unique
+  settlementTransactionId String?               @unique
   /// The account-currency period that received the transfer's charge.
   transferredToId         String?
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
+  /// Spec 045: what the person decided about paying THIS statement automatically; null follows
+  /// the account's configuration.
+  autoPayMode             StatementAutoPayMode?
+  /// Spec 045: the payment it has now was recorded by the app on its due date.
+  autoPaid                Boolean               @default(false)
+  /// Spec 045: why the last automatic payment couldn't be recorded (an error code).
+  autoPayError            String?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
 
   account            BankAccount          @relation("CreditStatementAccount", fields: [accountId], references: [id], onDelete: Cascade)
   paidFromAccount    BankAccount?         @relation("CreditStatementPaidFrom", fields: [paidFromAccountId], references: [id], onDelete: SetNull)
@@ -883,6 +907,9 @@ model Transaction {
   /// not that period; when the period closes, the movement is re-pointed to the next one, its
   /// amount joins that one's `prepaidAmount` and this goes back to false.
   prepaymentDeferred    Boolean         @default(false)
+  /// Spec 045: the person decided which statement this movement belongs to although its date says
+  /// otherwise ("va en la próxima"): syncing or regenerating a period never moves it.
+  statementPinned       Boolean         @default(false)
   /// Spec 028: this INCOME settles a period in another currency (paid from another
   /// account, or transferred): it lowers its card's own-limit usage, is never linked
   /// to a period (`creditStatementId` stays null), is excluded from every period sum

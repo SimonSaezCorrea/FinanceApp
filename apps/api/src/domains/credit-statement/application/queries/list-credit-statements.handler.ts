@@ -73,6 +73,7 @@ export class ListCreditStatementsQueryHandler extends BaseQueryHandler<
           billingCycleDay,
           billingCycleType,
           accountCurrency,
+          autoPay: account?.snapshot().autoPay ?? null,
         });
       }),
     );

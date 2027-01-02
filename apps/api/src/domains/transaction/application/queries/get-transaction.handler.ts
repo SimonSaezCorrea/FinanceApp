@@ -73,6 +73,7 @@ export class GetTransactionQueryHandler extends BaseQueryHandler<
       ...base,
       customFields: values.get(row.id) ?? {},
       balanceAfter: after.get(row.id) ?? null,
+      automaticPayment: (await this.statements.autoPaymentIds([row.id])).has(row.id),
     };
     const info = (await this.statements.paymentInfoFor([dto.id])).get(dto.id);
     const transferred = (await this.statements.transferInfoFor([dto.id])).get(dto.id);

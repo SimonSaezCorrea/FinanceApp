@@ -69,3 +69,14 @@ export async function foreignCreditContext(
   const used = await creditPoolUsage(deps, line.usedInitial, input);
   return { pool: { limitAmount: line.limitAmount, used } };
 }
+
+/** The credit in another currency with `amount` of it already given back (spec 045: an expense of
+ * a statement that is already paid uses none). */
+export function releaseForeign(
+  foreign: ForeignCreditContext | null,
+  amount: string,
+): ForeignCreditContext | null {
+  return foreign?.pool
+    ? { pool: { ...foreign.pool, used: subtractMoney(foreign.pool.used, amount) } }
+    : foreign;
+}

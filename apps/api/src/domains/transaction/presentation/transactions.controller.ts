@@ -167,7 +167,11 @@ export class TransactionsController {
   remove(
     @CurrentUser() user: AuthUser,
     @Param(new ZodParamsPipe(transactionIdParamsSchema)) params: { id: string },
+    @Body(new ZodValidationPipe(transactions.removeTransactionSchema))
+    body: transactions.RemoveTransaction,
   ): Promise<void> {
-    return this.commandBus.execute(new RemoveTransactionCommand(user.id, params.id));
+    return this.commandBus.execute(
+      new RemoveTransactionCommand(user.id, params.id, body.statementAnswers),
+    );
   }
 }

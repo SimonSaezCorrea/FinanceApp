@@ -12,6 +12,7 @@ import { ExchangeRateCron } from "./exchange-rate.cron";
 import { MaintenanceCron } from "./maintenance.cron";
 import { RecurringExpenseCron } from "./recurring-expense.cron";
 import { StatementGenerationCron } from "./statement-generation.cron";
+import { StatementPaymentCron } from "./statement-payment.cron";
 
 /**
  * Cross-cutting home for every scheduled automation this app runs — same tier as
@@ -43,6 +44,7 @@ import { StatementGenerationCron } from "./statement-generation.cron";
     MaintenanceCron,
     RecurringExpenseCron,
     StatementGenerationCron,
+    StatementPaymentCron,
   ],
 })
 export class CronModule {}

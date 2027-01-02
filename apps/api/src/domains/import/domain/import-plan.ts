@@ -79,6 +79,9 @@ export function planImport(
   /** The person's custom fields (specs/036): a row's values are checked against
    * them and a field it leaves out gets its default when it applies. */
   fields: readonly CustomField[] = [],
+  /** Spec 045: whether a row dated then goes in a statement already paid in full — its payment
+   * covers it, so it uses no credit. */
+  isPaidOff: (occurredAt: Date) => boolean = () => false,
 ): ImportPlan {
   // Running copies: each row is validated against what the previous ones left.
   const running: AccountContext = { ...account };
@@ -90,6 +93,8 @@ export function planImport(
 
   rows.forEach((row, index) => {
     const financeCharge = row.financeCharge ?? false;
+    const paidOff = account.type === "CREDIT_CARD" && isPaidOff(new Date(row.occurredAt));
+    const released = paidOff && row.type === "EXPENSE" ? row.amount : "0";
     let card: ImportCard | null = null;
     let contribution: string;
     let customFields: CreationValue[];
@@ -113,7 +118,8 @@ export function planImport(
         running,
         card,
         card?.kind === "CREDIT" ? card.limit : null,
-        usage,
+        { ...usage, income: addMoney(usage.income, released) },
+        released,
       );
       customFields = resolveCreationValues(
         fields,
@@ -126,11 +132,12 @@ export function planImport(
 
     const cash = cashDelta(row.type, row.amount, account, card);
     running.currentBalance = addMoney(running.currentBalance, cash);
-    running.creditUsed = addMoney(running.creditUsed, contribution);
+    const inPool = paidOff ? "0" : contribution;
+    running.creditUsed = addMoney(running.creditUsed, inPool);
     cashTotal = addMoney(cashTotal, cash);
-    creditTotal = addMoney(creditTotal, contribution);
+    creditTotal = addMoney(creditTotal, inPool);
     // A card with its own sub-limit keeps its own running usage.
-    if (card?.limit) {
+    if (card?.limit && !paidOff) {
       const usage = cardUsage.get(card.id)!;
       if (row.type === "EXPENSE") usage.expense = addMoney(usage.expense, row.amount);
       else usage.income = addMoney(usage.income, row.amount);

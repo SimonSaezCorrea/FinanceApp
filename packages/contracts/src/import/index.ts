@@ -3,6 +3,7 @@ import { z } from "zod";
 import { moneyString } from "../common/money";
 import { customFieldValueSchema, customFieldValuesMap } from "../common/custom-field-value";
 import { rowId } from "../common/row-id";
+import { statementAnswersSchema } from "../common/statement-answer";
 
 /**
  * Importing movements into ONE account from a spreadsheet the user exported from
@@ -50,6 +51,8 @@ export const importTransactionsRequestSchema = z.object({
   /** The account every row lands on — ownership-verified by the API. */
   bankAccountId: rowId,
   rows: z.array(importRowSchema).min(1).max(IMPORT_MAX_ROWS),
+  /** Spec 045: one answer per closed statement the rows fall in (`statementQuestionSchema`). */
+  statementAnswers: statementAnswersSchema.optional(),
 });
 export type ImportTransactionsRequest = z.infer<typeof importTransactionsRequestSchema>;
 

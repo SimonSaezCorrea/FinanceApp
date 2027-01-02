@@ -170,6 +170,7 @@ export class PrismaTransactionSumsRepository implements TransactionSumsRepositor
   }
 
   async netForPeriod(input: {
+    statementId: string;
     accountId: string;
     cardIds: string[] | null;
     from: Date;
@@ -178,9 +179,15 @@ export class PrismaTransactionSumsRepository implements TransactionSumsRepositor
   }): Promise<string> {
     const window = {
       bankAccountId: input.accountId,
-      occurredAt: { gte: input.from, lt: input.to },
       currency: input.currency,
       ...EXCLUDE_SETTLEMENTS,
+      OR: [
+        {
+          occurredAt: { gte: input.from, lt: input.to },
+          OR: [{ statementPinned: false }, { creditStatementId: null }],
+        },
+        { statementPinned: true, creditStatementId: input.statementId },
+      ],
     };
     const where =
       input.cardIds === null

@@ -98,7 +98,15 @@ export interface CreditStatementRepositoryPort {
   /** What the period is made of (purchases vs installment charges). */
   breakdown(
     statementId: string,
+    tx?: unknown,
   ): Promise<{ purchases: string; installments: string; installmentCount: number }>;
+  /** Spec 045: the accounts' closed statements still unpaid, due by `until` and not taken out of
+   * the automatic payment. Oldest due first. */
+  listUnpaidDue(accountIds: string[], until: Date): Promise<CreditStatement[]>;
+  /** Why it couldn't be paid automatically — only while it is unpaid and not taken out. */
+  setAutoPayError(statementId: string, code: string): Promise<void>;
+  /** The configuration changed: what failed with the old one is tried again with the new. */
+  clearAutoPayErrors(accountId: string): Promise<void>;
   /** How many rows of this table the user has: what replacing everything from a
    * template (specs/027, REPLACE) would delete, shown before confirming. */
   countForUser(userId: string): Promise<number>;

@@ -1,8 +1,10 @@
 import { addMoney, moneyToString, subtractMoney, toMoney } from "@finance/money";
 
+import type { AutoPayMode } from "./auto-pay";
 import {
   InvalidPaymentAmountError,
   PaymentExceedsRemainingError,
+  StatementCorrectionTooLowError,
   StatementAlreadyPaidError,
   StatementNotClosedError,
   StatementNotOpenError,
@@ -60,9 +62,19 @@ export interface CreditStatementProps {
   settlementTransactionId: string | null;
   /** The account-currency period that received the transfer's charge. */
   transferredToId: string | null;
+  /** Spec 045: the person's decision about paying this one automatically (null = follow the
+   * account). Optional, like the two below, so a plain period needn't spell them out. */
+  autoPayMode?: AutoPayMode;
+  /** The payment it has was recorded by the app. */
+  autoPaid?: boolean;
+  /** Why the last automatic payment couldn't be recorded. */
+  autoPayError?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** How a statement was settled, which decides what correcting it moves (spec 045, R7). */
+export type StatementSettlement = "UNPAID" | "FULL" | "SHORT" | "IMPORTED";
 
 /**
  * `CreditStatement` (State pattern, FR-005): a billing period for an
@@ -260,6 +272,61 @@ export class CreditStatement {
     return this.props.paidTransactionId;
   }
 
+  get autoPayMode(): AutoPayMode {
+    return this.props.autoPayMode ?? null;
+  }
+
+  get autoPaid(): boolean {
+    return this.props.autoPaid ?? false;
+  }
+
+  get autoPayError(): string | null {
+    return this.props.autoPayError ?? null;
+  }
+
+  /** "No pagar sola esta vez" / "Volver a pagar sola". */
+  setAutomatic(automatic: boolean): void {
+    if (this.props.paidAt || this.props.transferredAt) throw new StatementAlreadyPaidError();
+    this.props.autoPayMode = automatic ? "INCLUDED" : "EXCLUDED";
+    this.props.autoPayError = null;
+  }
+
+  get settlement(): StatementSettlement {
+    if (!this.props.paidAt) return "UNPAID";
+    if (this.props.carriedToId) return "SHORT";
+    // A payment of the app's own leaves its source or its movements; an imported one, nothing.
+    return this.props.paidFromAccountId ||
+      this.props.paidTransactionId ||
+      this.props.settlementTransactionId
+      ? "FULL"
+      : "IMPORTED";
+  }
+
+  /**
+   * Why the statement can't be corrected to `total`, or null. A settled period never ends up
+   * owing less than what was paid for it (nor a payment of nothing): the payment itself is what
+   * was wrong then, and it has to be undone first.
+   */
+  correctionBlockedBy(total: string): StatementCorrectionTooLowError | null {
+    const tooLow =
+      this.settlement === "FULL"
+        ? !toMoney(total).greaterThan(0)
+        : this.settlement === "SHORT" && toMoney(total).lessThan(toMoney(this.props.paidAmount));
+    return tooLow ? new StatementCorrectionTooLowError() : null;
+  }
+
+  /** A movement entered, changed or left this settled period: its total follows, and with it the
+   * payment (FULL) or what was carried forward (SHORT). An unpaid one has a live total already. */
+  correctTotal(total: string): { paidDelta: string; carryOverDelta: string } {
+    const blocked = this.correctionBlockedBy(total);
+    if (blocked) throw blocked;
+    if (this.settlement === "UNPAID") {
+      return { paidDelta: moneyToString("0"), carryOverDelta: moneyToString("0") };
+    }
+    const { paidDelta, carryOverDelta } = this.syncAmount(total);
+    return { paidDelta, carryOverDelta };
+  }
+
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -324,6 +391,7 @@ export class CreditStatement {
     this.props.periodStart = dates.periodStart;
     this.props.closedAt = dates.closedAt;
     this.props.dueDate = dates.dueDate;
+    this.props.autoPayError = null;
   }
 
   /** An OPEN period follows the close of the one before it: when that close moves,
@@ -366,6 +434,8 @@ export class CreditStatement {
     /** The settlement INCOME on the credit account (spec 030 for another currency, where it
      * lowers that limit; in the account's own currency it only shows the payment arriving). */
     settlementTransactionId: string | null = null,
+    /** Recorded by the app on the due date (spec 045), not by the person. */
+    automatic = false,
   ): { event: StatementPaidEvent; carryOver: string } {
     if (!this.state.canPay()) {
       throw new StatementAlreadyPaidError();
@@ -386,6 +456,8 @@ export class CreditStatement {
     this.props.paidFromAccountId = fromAccountId;
     this.props.paidTransactionId = paymentTransactionId;
     this.props.settlementTransactionId = settlementTransactionId;
+    this.props.autoPaid = automatic;
+    this.props.autoPayError = null;
     this.props.closedAt = this.props.closedAt ?? when;
     return {
       event: new StatementPaidEvent(
@@ -453,6 +525,9 @@ export class CreditStatement {
     this.props.paidTransactionId = null;
     this.props.settlementTransactionId = null;
     this.props.carriedToId = null;
+    // It didn't happen, so the app must not record it again by itself (spec 045, FR-016).
+    this.props.autoPaid = false;
+    this.props.autoPayMode = "EXCLUDED";
     return reversal;
   }
 

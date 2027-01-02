@@ -85,6 +85,18 @@ describe("planImport", () => {
     expect(Number(plan.cashTotal)).toBe(0);
   });
 
+  // Spec 045: a row the bank already charged in a statement paid in full uses no credit.
+  it("leaves the pool alone for a row covered by a statement already paid", () => {
+    const plan = planImport(
+      [row("EXPENSE", "60000"), row("EXPENSE", "60000")],
+      account({ type: "CREDIT_CARD", currentBalance: "0", creditLimit: "100000" }),
+      [primary],
+      [],
+      () => true,
+    );
+    expect(Number(plan.creditTotal)).toBe(0);
+  });
+
   it("refuses to exceed the credit limit across rows", () => {
     expect(() =>
       planImport(

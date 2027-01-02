@@ -84,6 +84,7 @@ export class ListTransactionsQueryHandler extends BaseQueryHandler<
     // result, since only a statement's own payment movement ever matches.
     const paymentInfo = await this.statements.paymentInfoFor(items.map((i) => i.id));
     const transferInfo = await this.statements.transferInfoFor(items.map((i) => i.id));
+    const automatic = await this.statements.autoPaymentIds(items.map((i) => i.id));
     const values = await this.fieldValues.listForTransactions(
       query.userId,
       items.map((i) => i.id),
@@ -99,6 +100,7 @@ export class ListTransactionsQueryHandler extends BaseQueryHandler<
           ...raw,
           customFields: values.get(raw.id) ?? {},
           balanceAfter: after.get(raw.id) ?? null,
+          automaticPayment: automatic.has(raw.id),
         };
         const info = paymentInfo.get(i.id);
         const withPayment = info

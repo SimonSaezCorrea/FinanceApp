@@ -107,6 +107,7 @@ export class SyncStatementHandler extends BaseCommandHandler<
 
     const [recomputedAmount, breakdown] = await Promise.all([
       this.sums.netForPeriod({
+        statementId: statement.id,
         accountId: account.id,
         cardIds,
         from,

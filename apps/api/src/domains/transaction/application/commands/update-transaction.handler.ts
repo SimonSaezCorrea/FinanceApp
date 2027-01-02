@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { accounts, transactions } from "@finance/contracts";
-import { subtractMoney } from "@finance/money";
+import { addMoney, subtractMoney, toMoney } from "@finance/money";
 
 import {
   CATEGORY_LOOKUP,
@@ -66,7 +66,21 @@ import {
 } from "../../domain/ports/transaction-writer.repository.port";
 import { loadAccountContext } from "../account-context.loader";
 import { cardLimitUsage } from "../card-limit-usage";
-import { foreignCreditContext } from "../credit-pool-usage";
+import type { CreditStatement } from "../../../credit-statement/domain/credit-statement.aggregate";
+import { closedStatementFor } from "../../../credit-statement/domain/statement-membership";
+import {
+  applyCorrectionsWithTx,
+  assertAnswered,
+  correctionEffects,
+  planCorrectionsWithTx,
+  poolShare,
+  signedAmount,
+  statementQuestions,
+  type PlannedCorrection,
+  type StatementChange,
+} from "../../../credit-statement/application/statement-correction";
+import { foreignCreditContext, releaseForeign } from "../credit-pool-usage";
+import { billingCurrencyOf } from "./create-transaction.handler";
 import { reconcilePrepaymentWithTx } from "./reconcile-prepayment";
 import { UpdateTransactionCommand } from "./update-transaction.command";
 
@@ -86,16 +100,24 @@ interface Context {
     deferred: boolean;
   } | null;
   /** Re-runs the rules that read sums of other movements, inside the transaction (run-3). */
-  recheckUsage: (() => Promise<string>) | null;
+  recheckUsage: (() => Promise<unknown>) | null;
+  /** Spec 045: settled statements it leaves, changes in or joins, by account — each has to follow. */
+  corrections: { scope: StatementScope; changes: StatementChange[] }[];
+}
+
+interface StatementScope {
+  userId: string;
+  accountId: string;
+  accountCurrency: string;
 }
 
 /**
  * Edits a movement: re-validates the *effective* (patched) movement, nets its
  * old vs. new contribution to the credit pool(s) involved (same account nets
  * to one delta, a cross-account move reverts the old one and applies the new
- * one independently), and re-links the billing period unless it's already
- * PAID (settled contributions are never touched again). Ported unchanged
- * from the pre-migration `TransactionsService.update`.
+ * one independently), and re-links the billing period when its date, account or
+ * currency changed. Spec 045: a statement already settled follows the edit — total,
+ * payment, source balance — once the person confirms the bank's payment did too.
  */
 @Injectable()
 @CommandHandler(UpdateTransactionCommand)
@@ -181,6 +203,7 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
       type: effectiveType,
       bankAccountId: input.bankAccountId ?? current.bankAccountId ?? "",
       cardId: effectiveType === "INCOME" ? undefined : (input.cardId ?? current.cardId),
+      financeCharge: effectiveType === "EXPENSE" && current.snapshot().financeCharge,
       amount: input.amount ?? current.amount,
       currency: input.currency ?? current.currency,
     };
@@ -202,19 +225,35 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
     const oldContribution =
       oldAccount != null
         ? MovementPolicy.contribution(
-            { type: current.type, amount: current.amount, currency: current.currency },
+            {
+              type: current.type,
+              amount: current.amount,
+              currency: current.currency,
+              financeCharge: current.snapshot().financeCharge,
+            },
             oldAccount,
             oldCard,
             oldCardLimit,
           )
         : "0";
 
-    const oldLinkedToPaid = current.creditStatementId
-      ? await this.statements.isPaid(current.creditStatementId)
-      : false;
+    const snapshot = current.snapshot();
+    const oldStatement =
+      current.creditStatementId && oldAccountId
+        ? await this.statements.findById(userId, oldAccountId, current.creditStatementId)
+        : null;
+    const oldSettlement = oldStatement?.settlement ?? "UNPAID";
+    const occurredAt = input.occurredAt ? new Date(input.occurredAt) : snapshot.occurredAt;
 
     let newContribution = "0";
-    let recheckUsage: (() => Promise<string>) | null = null;
+    /** The period it contributes to, by currency (null = none). */
+    let statementCurrency: string | null = null;
+    /** It stays in the period it is in: its date, account and currency didn't change. */
+    let stays = false;
+    /** Spec 045: the closed statement its new date falls in. */
+    let closed: CreditStatement | null = null;
+    let joins = false;
+    let recheckUsage: (() => Promise<unknown>) | null = null;
     // Hoisted out of the block below: the cash delta needs to know what the
     // movement is charged to on BOTH sides of the edit, not just its pool.
     let newAccount: AccountContext | null = null;
@@ -242,7 +281,37 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
           ? await this.cardLimits.findForCardCurrency(userId, effective.cardId!, effective.currency)
           : null;
       const checkedAccount = account;
-      const runValidate = async (): Promise<string> => {
+      stays =
+        (current.creditStatementId !== null || oldContribution !== "0") &&
+        sameAccount &&
+        effective.currency === current.currency &&
+        occurredAt.getTime() === snapshot.occurredAt.getTime();
+      if (!stays && account.type === "CREDIT_CARD") {
+        const statements = await this.statements.listForAccount(userId, effective.bankAccountId);
+        const now = new Date();
+        closed = closedStatementFor(statements, effective.currency, occurredAt, now);
+        const before = closedStatementFor(statements, effective.currency, snapshot.occurredAt, now);
+        // Moved within the dates of the statement it is in, or of the one the person already said
+        // it doesn't belong to: nothing to ask again.
+        if (
+          sameAccount &&
+          effective.currency === current.currency &&
+          closed !== null &&
+          (closed.id === current.creditStatementId ||
+            (snapshot.statementPinned === true && closed.id === before?.id))
+        ) {
+          stays = true;
+          closed = null;
+        }
+      }
+      joins =
+        closed !== null &&
+        input.statementAnswers?.find((a) => a.statementId === closed!.id)?.include !== false;
+      const newSettlement = stays ? oldSettlement : joins ? closed!.settlement : "UNPAID";
+      // Already paid with its statement: what it adds to each usage, its payment takes off.
+      const paidOff =
+        newSettlement === "FULL" && effective.type === "EXPENSE" ? effective.amount : "0";
+      const runValidate = async () => {
         const cardUsage =
           cardLimit && card
             ? await cardLimitUsage(
@@ -267,22 +336,30 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
             excludeTxId: id,
           },
         );
-        return MovementPolicy.validate(
+        const contribution = MovementPolicy.validate(
           effective,
           checkedAccount,
           card,
           cardLimit,
-          cardUsage,
-          sameAccount ? oldContribution : "0",
+          { ...cardUsage, income: addMoney(cardUsage.income, paidOff) },
+          addMoney(sameAccount ? poolShare(oldSettlement, oldContribution) : "0", paidOff),
           // Re-saving a movement already charged to THIS account must check against
           // the balance as it was BEFORE that charge, or editing it at all would look
           // like it doesn't fit. Only matters for a prepaid account, the one type the
           // policy bounds.
           sameAccount && current.type === "EXPENSE" ? current.amount : "0",
-          foreign,
+          releaseForeign(foreign, paidOff),
         );
+        return { contribution, foreign };
       };
-      newContribution = await runValidate();
+      const validated = await runValidate();
+      newContribution = validated.contribution;
+      statementCurrency = billingCurrencyOf(
+        effective.currency,
+        account,
+        validated.foreign,
+        newContribution,
+      );
       // Sums of other movements (a card's own limit, credit in another currency) are read again
       // inside the transaction, after the accounts are locked (security run-3).
       if (cardLimit || effective.currency !== account.currency) recheckUsage = runValidate;
@@ -305,51 +382,84 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
       patch.cardId = effective.type === "INCOME" ? null : (effective.cardId ?? null);
     }
 
-    const creditUsedDeltas: { accountId: string; delta: string }[] = [];
-    if (!oldLinkedToPaid) {
-      // Re-link (or unlink) the billing period this movement contributes to.
-      if (sameAccount && oldContribution === "0" && newContribution !== "0" && oldAccountId) {
+    const changes: StatementChange[] = [];
+    const joined: StatementChange | null =
+      statementCurrency && closed
+        ? { statement: closed, kind: "JOIN", delta: signedAmount(effective) }
+        : null;
+    const keepsStatement = stays && statementCurrency !== null;
+    if (oldStatement && oldSettlement !== "UNPAID") {
+      const removed = subtractMoney("0", signedAmount(current));
+      const delta = keepsStatement ? addMoney(removed, signedAmount(effective)) : removed;
+      if (!toMoney(delta).isZero()) {
+        changes.push({ statement: oldStatement, kind: "CHANGE", delta });
+      }
+    }
+    const oldScope = {
+      userId,
+      accountId: oldAccountId ?? "",
+      accountCurrency: oldAccount?.currency ?? current.currency,
+    };
+    const newScope = {
+      userId,
+      accountId: effective.bankAccountId,
+      accountCurrency: newAccount?.currency ?? effective.currency,
+    };
+    if (changes.length > 0 || joined) {
+      assertAnswered(
+        [
+          ...(await statementQuestions(this.statements, oldScope, changes)),
+          ...(joined ? await statementQuestions(this.statements, newScope, [joined]) : []),
+        ],
+        input.statementAnswers,
+      );
+    }
+    const joinedStatement = joined && joins ? joined : null;
+    // One list per account, so its statements are locked in order.
+    const corrections = sameAccount
+      ? [{ scope: oldScope, changes: joinedStatement ? [...changes, joinedStatement] : changes }]
+      : [
+          { scope: oldScope, changes },
+          { scope: newScope, changes: joinedStatement ? [joinedStatement] : [] },
+        ];
+
+    if (!keepsStatement) {
+      // Re-link (or unlink) the billing period this movement contributes to. Moving to another
+      // account never keeps a link to the old account's period (security run-4 hardening).
+      if (!statementCurrency) {
+        if (current.creditStatementId) patch.creditStatementId = null;
+      } else if (joinedStatement) {
+        patch.creditStatementId = joinedStatement.statement.id;
+      } else {
         patch.creditStatementId = (
           await this.statements.findOrCreateOpenForAccount(
-            oldAccountId,
+            effective.bankAccountId,
             accountCreatedAt,
-            oldAccount?.currency ?? effective.currency,
-            new Date(input.occurredAt ?? current.snapshot().occurredAt),
+            statementCurrency,
+            // "Va en la próxima": the one receiving today's movements.
+            joined ? new Date() : occurredAt,
           )
         ).id;
-      } else if (sameAccount && oldContribution !== "0" && newContribution === "0") {
-        patch.creditStatementId = null;
-      } else if (!sameAccount) {
-        if (newContribution !== "0" && effective.bankAccountId) {
-          patch.creditStatementId = (
-            await this.statements.findOrCreateOpenForAccount(
-              effective.bankAccountId,
-              accountCreatedAt,
-              newAccount?.currency ?? effective.currency,
-              new Date(input.occurredAt ?? current.snapshot().occurredAt),
-            )
-          ).id;
-        } else if (oldContribution !== "0" || current.creditStatementId) {
-          // Moving to another account never keeps a link to the old account's period, even one
-          // that contributed nothing (security run-4 hardening: a stale link to a statement of
-          // another account).
-          patch.creditStatementId = null;
-        }
       }
+      const pinned = joined !== null && joinedStatement === null;
+      if (pinned !== (snapshot.statementPinned ?? false)) patch.statementPinned = pinned;
+    }
 
-      if (oldAccountId && sameAccount) {
-        const netDelta = subtractMoney(newContribution, oldContribution);
-        if (netDelta !== "0") creditUsedDeltas.push({ accountId: oldAccountId, delta: netDelta });
-      } else {
-        if (oldAccountId && oldContribution !== "0") {
-          creditUsedDeltas.push({
-            accountId: oldAccountId,
-            delta: subtractMoney("0", oldContribution),
-          });
-        }
-        if (effective.bankAccountId && newContribution !== "0") {
-          creditUsedDeltas.push({ accountId: effective.bankAccountId, delta: newContribution });
-        }
+    const creditUsedDeltas: { accountId: string; delta: string }[] = [];
+    const oldPool = poolShare(oldSettlement, oldContribution);
+    const newPool = poolShare(
+      keepsStatement ? oldSettlement : (joinedStatement?.statement.settlement ?? "UNPAID"),
+      newContribution,
+    );
+    if (oldAccountId && sameAccount) {
+      const netDelta = subtractMoney(newPool, oldPool);
+      if (netDelta !== "0") creditUsedDeltas.push({ accountId: oldAccountId, delta: netDelta });
+    } else {
+      if (oldAccountId && oldPool !== "0") {
+        creditUsedDeltas.push({ accountId: oldAccountId, delta: subtractMoney("0", oldPool) });
+      }
+      if (effective.bankAccountId && newPool !== "0") {
+        creditUsedDeltas.push({ accountId: effective.bankAccountId, delta: newPool });
       }
     }
 
@@ -375,7 +485,7 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
     // Spec 019: a prepago's own movement is fully editable (FR-012) — never
     // read-only like an instalment payment. Its amount changing must reconcile
     // the period it abonó in the SAME transaction as this save.
-    const snap = current.snapshot();
+    const snap = snapshot;
     const prepaymentReversal = snap.prepaymentStatementId
       ? {
           accountId: snap.prepaymentAccountId!,
@@ -386,7 +496,15 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
         }
       : null;
 
-    return { current, patch, creditUsedDeltas, balanceDeltas, prepaymentReversal, recheckUsage };
+    return {
+      current,
+      patch,
+      creditUsedDeltas,
+      balanceDeltas,
+      prepaymentReversal,
+      recheckUsage,
+      corrections,
+    };
   }
 
   protected async handle(
@@ -398,7 +516,22 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
       // Security run-3: the accounts this edit moves money on are locked first and the net effect
       // checked on them; then the sums of other movements are read again. Before, every check
       // read a copy another write could change at the same moment.
+      // (Statements are always locked before accounts, spec 045.)
+      const planned: { scope: StatementScope; corrections: PlannedCorrection[] }[] = [];
+      for (const { scope, changes } of context.corrections) {
+        planned.push({
+          scope,
+          corrections: await planCorrectionsWithTx(
+            this.statements,
+            tx,
+            scope,
+            changes,
+            command.input.statementAnswers ?? [],
+          ),
+        });
+      }
       await assertAccountEffectsLocked(this.accounts, tx, command.userId, [
+        ...planned.flatMap((p) => correctionEffects(p.corrections)),
         ...context.balanceDeltas.map((d) => ({ accountId: d.accountId, cash: d.delta })),
         ...context.creditUsedDeltas.map((d) => ({ accountId: d.accountId, pool: d.delta })),
       ]);
@@ -412,6 +545,18 @@ export class UpdateTransactionHandler extends BaseCommandHandler<
         context.balanceDeltas,
       );
       if (!row) throw new TransactionNotFoundError();
+      for (const { scope, corrections } of planned) {
+        await applyCorrectionsWithTx(
+          {
+            statements: this.statements,
+            accounts: this.accounts,
+            transactions: this.transactionWriter,
+          },
+          tx,
+          scope,
+          corrections,
+        );
+      }
       if (reversal) {
         await this.transactionWriter.updatePrepaymentIncomeWithTx(tx, command.userId, row.id, {
           amount: row.amount,

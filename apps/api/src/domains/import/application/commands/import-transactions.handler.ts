@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { CommandHandler, EventBus } from "@nestjs/cqrs";
 
 import type { imports } from "@finance/contracts";
+import { addMoney } from "@finance/money";
 
 import {
   BANK_ACCOUNT_REPOSITORY,
@@ -54,12 +55,28 @@ import {
 } from "../../../transaction-field-value/domain/ports/transaction-field-value.repository.port";
 import { PrismaService } from "../../../../infra/prisma/prisma.service";
 import { planImport, type ImportCard, type ImportPlan } from "../../domain/import-plan";
+import type { CreditStatement } from "../../../credit-statement/domain/credit-statement.aggregate";
+import { closedStatementFor } from "../../../credit-statement/domain/statement-membership";
+import {
+  applyCorrectionsWithTx,
+  assertAnswered,
+  correctionEffects,
+  planCorrectionsWithTx,
+  signedAmount,
+  statementQuestions,
+  type StatementChange,
+} from "../../../credit-statement/application/statement-correction";
+import { assertAccountEffectsLocked } from "../../../transaction/application/account-limits";
 import { ImportTransactionsCommand } from "./import-transactions.command";
 
 interface Context {
   plan: ImportPlan;
   currency: string;
-  creditStatementId: string | null;
+  /** Where each row goes (null = in no period), by its position. */
+  placement: { creditStatementId: string | null; statementPinned: boolean }[];
+  scope: { userId: string; accountId: string; accountCurrency: string };
+  /** Spec 045: the closed statements some rows go in, each corrected once. */
+  changes: StatementChange[];
 }
 
 /**
@@ -129,14 +146,50 @@ export class ImportTransactionsHandler extends BaseIdempotentCommandHandler<
 
     const currency = account.snapshot().currency;
     const cards = await this.accountCards(userId, input.bankAccountId, currency);
+    // Spec 045: rows dated inside a statement already closed — asked once per statement.
+    const now = new Date();
+    const statements =
+      loaded.context.type === "CREDIT_CARD"
+        ? await this.statements.listForAccount(userId, input.bankAccountId)
+        : [];
+    const closedFor = (occurredAt: Date) =>
+      closedStatementFor(statements, currency, occurredAt, now);
+    const goesIn = (statement: CreditStatement) =>
+      input.statementAnswers?.find((a) => a.statementId === statement.id)?.include !== false;
     const plan = planImport(
       input.rows,
       { ...loaded.context, currency },
       cards,
       await this.fields.listForUser(userId),
+      (occurredAt) => {
+        const closed = closedFor(occurredAt);
+        return closed !== null && closed.settlement === "FULL" && goesIn(closed);
+      },
     );
 
-    const creditStatementId = plan.rows.some((r) => r.drawsOnCredit)
+    const scope = { userId, accountId: input.bankAccountId, accountCurrency: currency };
+    const closedOf = plan.rows.map((r) => (r.drawsOnCredit ? closedFor(r.occurredAt) : null));
+    const byStatement = new Map<string, StatementChange>();
+    plan.rows.forEach((row, i) => {
+      const statement = closedOf[i];
+      if (!statement) return;
+      const delta = byStatement.get(statement.id)?.delta ?? "0";
+      byStatement.set(statement.id, {
+        statement,
+        kind: "JOIN",
+        delta: addMoney(delta, signedAmount(row)),
+      });
+    });
+    const asked = [...byStatement.values()];
+    if (asked.length > 0) {
+      assertAnswered(
+        await statementQuestions(this.statements, scope, asked),
+        input.statementAnswers,
+      );
+    }
+    const inside = (i: number) => closedOf[i] && goesIn(closedOf[i]);
+
+    const openId = plan.rows.some((r, i) => r.drawsOnCredit && !inside(i))
       ? (
           await this.statements.findOrCreateOpenForAccount(
             input.bankAccountId,
@@ -146,7 +199,16 @@ export class ImportTransactionsHandler extends BaseIdempotentCommandHandler<
         ).id
       : null;
 
-    return { plan, currency, creditStatementId };
+    return {
+      plan,
+      currency,
+      placement: plan.rows.map((r, i) => ({
+        creditStatementId: !r.drawsOnCredit ? null : inside(i) ? closedOf[i]!.id : openId,
+        statementPinned: closedOf[i] !== null && !inside(i),
+      })),
+      scope,
+      changes: asked.filter((c) => goesIn(c.statement)),
+    };
   }
 
   protected async handleIdempotent(
@@ -160,6 +222,14 @@ export class ImportTransactionsHandler extends BaseIdempotentCommandHandler<
     // Ids minted here so the custom field values can name their movement.
     const ids = plan.rows.map(() => generateRowId());
     const result = await this.prisma.$transaction(async (tx) => {
+      const corrections = await planCorrectionsWithTx(
+        this.statements,
+        tx,
+        context.scope,
+        context.changes,
+        input.statementAnswers ?? [],
+      );
+      await assertAccountEffectsLocked(this.accounts, tx, userId, correctionEffects(corrections));
       const imported = await this.transactions.createManyWithTx(
         tx,
         plan.rows.map((r, i) => ({
@@ -178,8 +248,18 @@ export class ImportTransactionsHandler extends BaseIdempotentCommandHandler<
           categoryId: r.categoryId,
           cardId: r.cardId,
           financeCharge: r.financeCharge,
-          creditStatementId: r.drawsOnCredit ? context.creditStatementId : null,
+          ...context.placement[i]!,
         })),
+      );
+      await applyCorrectionsWithTx(
+        {
+          statements: this.statements,
+          accounts: this.accounts,
+          transactions: this.transactions,
+        },
+        tx,
+        context.scope,
+        corrections,
       );
       await this.fieldValues.upsertManyWithTx(
         tx,

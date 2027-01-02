@@ -27,6 +27,14 @@ export interface BillingSettingsProps {
   minimumPaymentPercent: string | null;
 }
 
+/** Spec 045: the card pays its statements itself, from this account (null = it was deleted). Kept
+ * apart from `BillingSettingsProps` on purpose: saving an account writes those, and a copy read a
+ * moment earlier must never turn this back on or off. */
+export interface AutoPaySettings {
+  fromAccountId: string | null;
+  since: Date;
+}
+
 export const DEFAULT_BILLING_SETTINGS: BillingSettingsProps = {
   billingCycleDay: null,
   cycleType: "BUSINESS_DAY",

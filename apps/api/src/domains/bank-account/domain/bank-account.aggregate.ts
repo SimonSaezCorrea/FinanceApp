@@ -89,6 +89,9 @@ export interface BankAccountProps {
   paymentDueCycleType: accounts.BillingCycleType;
   /** Minimum-payment percentage of this account's statements ("5" = 5%), or null. */
   minimumPaymentPercent: string | null;
+  /** Spec 045: the card pays itself. READ only here: written by `SetAutoPayHandler`, never by
+   * saving the account. */
+  autoPay?: { fromAccountId: string | null; since: Date } | null;
   /** Credit in other currencies (spec 039). Every card spends from it; the primary uses 100%. */
   extraCreditLimits?: ExtraCreditLimitProps[];
   cards: CardProps[];

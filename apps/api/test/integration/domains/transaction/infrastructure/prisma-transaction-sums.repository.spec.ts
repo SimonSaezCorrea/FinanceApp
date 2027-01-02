@@ -99,7 +99,7 @@ describe("period sums per currency, settlements excluded (integration)", () => {
   });
 
   it("netForPeriod counts only the period's currency and skips settlements", async () => {
-    const window = { accountId, cardIds: null, from: FROM, to: TO };
+    const window = { statementId: clpStatementId, accountId, cardIds: null, from: FROM, to: TO };
     expect(Number(await sums.netForPeriod({ ...window, currency: "CLP" }))).toBe(120000);
     expect(Number(await sums.netForPeriod({ ...window, currency: "USD" }))).toBeCloseTo(39.06, 4);
   });

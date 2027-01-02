@@ -4,6 +4,7 @@ import { JwtModule } from "@nestjs/jwt";
 
 import { CategoryDataModule } from "../category/category.data.module";
 import { JwtAuthGuard } from "../../infra/auth/jwt-auth.guard";
+import { BillingSettingsDataModule } from "../billing-settings/billing-settings.data.module";
 import { BankAccountDataModule } from "../bank-account/bank-account.data.module";
 import { IdempotencyRecordDataModule } from "../idempotency-record/idempotency-record.data.module";
 import { InstallmentPlanDataModule } from "../installment-plan/installment-plan.data.module";
@@ -14,6 +15,9 @@ import { UpdateStatementPaymentHandler } from "./application/commands/update-sta
 import { GenerateScheduledStatementsHandler } from "./application/commands/generate-scheduled-statements.handler";
 import { GenerateStatementsHandler } from "./application/commands/generate-statements.handler";
 import { PayCreditStatementHandler } from "./application/commands/pay-credit-statement.handler";
+import { PayDueStatementsHandler } from "./application/commands/pay-due-statements.handler";
+import { SetAutoPayHandler } from "./application/commands/set-auto-pay.handler";
+import { SetStatementAutoPayHandler } from "./application/commands/set-statement-auto-pay.handler";
 import { PrepayOpenPeriodHandler } from "./application/commands/prepay-open-period.handler";
 import { TransferStatementHandler } from "./application/commands/transfer-statement.handler";
 import { UndoStatementPaymentHandler } from "./application/commands/undo-statement-payment.handler";
@@ -26,6 +30,9 @@ import { CreditStatementsController } from "./presentation/credit-statements.con
 const commandHandlers = [
   PayCreditStatementHandler,
   PrepayOpenPeriodHandler,
+  PayDueStatementsHandler,
+  SetAutoPayHandler,
+  SetStatementAutoPayHandler,
   TransferStatementHandler,
   UndoTransferStatementHandler,
   UndoStatementPaymentHandler,
@@ -50,6 +57,7 @@ const commandHandlers = [
     CategoryDataModule,
     CreditStatementDataModule,
     BankAccountDataModule,
+    BillingSettingsDataModule,
     IdempotencyRecordDataModule,
     TransactionDataModule,
     // Closing a period stamps the instalments it charges (spec 014) — the leaf, not

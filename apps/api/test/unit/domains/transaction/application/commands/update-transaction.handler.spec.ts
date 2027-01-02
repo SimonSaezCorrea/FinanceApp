@@ -9,6 +9,7 @@ import {
   TransactionLinkedToStatementError,
   TransactionNotFoundError,
 } from "../../../../../../src/domains/transaction/domain/errors";
+import { CreditStatement } from "../../../../../../src/domains/credit-statement/domain/credit-statement.aggregate";
 import { Transaction } from "../../../../../../src/domains/transaction/domain/transaction.aggregate";
 import type { TransactionRepositoryPort } from "../../../../../../src/domains/transaction/domain/ports/transaction.repository.port";
 import type { BankAccount } from "../../../../../../src/domains/bank-account/domain/bank-account.aggregate";
@@ -113,6 +114,31 @@ const card = (kind: CardProps["kind"]): CardProps => ({
   limits: [],
 });
 
+/** The statement `stmt1`, paid in full: its payment follows whatever changes in it. */
+const paidStatement = () =>
+  CreditStatement.fromPersistence({
+    id: "stmt1",
+    accountId: "aC",
+    periodStart: new Date("2026-02-01"),
+    closedAt: new Date("2026-03-05"),
+    paidAt: new Date("2026-03-10"),
+    amount: "100000",
+    paidAmount: "100000",
+    carriedOverAmount: "0",
+    prepaidAmount: "0",
+    carriedToId: null,
+    paidFromAccountId: "aS",
+    paidTransactionId: "tPay",
+    currency: "CLP",
+    transferredAt: null,
+    transferredAmount: null,
+    transferTransactionId: null,
+    settlementTransactionId: "tIn",
+    transferredToId: null,
+    createdAt: new Date("2026-02-01"),
+    updatedAt: new Date("2026-03-10"),
+  });
+
 /** Each foreign table is read through its own port now (see fake-ports). */
 function makeHandler(
   repo: TransactionRepositoryPort,
@@ -135,7 +161,15 @@ function makeHandler(
       ),
     }),
     fakeCardLimitRepo(),
-    fakeCreditStatementRepo({ isPaid: vi.fn(async () => opts.statementPaid ?? false) }),
+    fakeCreditStatementRepo({
+      findById: vi.fn(async () => (opts.statementPaid ? paidStatement() : null)),
+      findByIdForUpdateWithTx: vi.fn(async () => paidStatement()),
+      breakdown: vi.fn(async () => ({
+        purchases: "100000",
+        installments: "0",
+        installmentCount: 0,
+      })),
+    }),
     fakeInstallmentPaymentLookup({
       isLinkedToPayment: vi.fn(async () => opts.linkedToInstallment ?? false),
     }),
@@ -230,7 +264,7 @@ describe("UpdateTransactionHandler", () => {
     expect(deltas).toEqual(expect.arrayContaining([{ accountId: "aC", delta: "-100000.0000" }]));
   });
 
-  it("never touches creditUsed when the linked statement is already PAID", async () => {
+  it("asks before changing a movement of a paid statement, and then leaves creditUsed alone", async () => {
     const current = txFixture();
     const saveUpdate = vi.fn().mockResolvedValue(txFixture({ amount: "250000" }));
     const handler = makeHandler(
@@ -241,8 +275,20 @@ describe("UpdateTransactionHandler", () => {
         statementPaid: true,
       },
     );
-    await handler.execute(new UpdateTransactionCommand("u1", "tX", { amount: "250000" }));
-    expect(saveUpdate).toHaveBeenCalledWith("u1", "tX", expect.anything(), [], expect.anything());
+    await expect(
+      handler.execute(new UpdateTransactionCommand("u1", "tX", { amount: "250000" })),
+    ).rejects.toMatchObject({ code: "STATEMENT_ANSWER_REQUIRED" });
+    expect(saveUpdate).not.toHaveBeenCalled();
+
+    await handler.execute(
+      new UpdateTransactionCommand("u1", "tX", {
+        amount: "250000",
+        statementAnswers: [{ statementId: "stmt1", include: true, expectedTotal: "250000" }],
+      }),
+    );
+    expect(saveUpdate).toHaveBeenCalledTimes(1);
+    const poolDeltas = saveUpdate.mock.calls[0][3] as { delta: string }[];
+    expect(poolDeltas.every((d) => Number(d.delta) === 0)).toBe(true);
   });
   // FR-028a: this row's amount IS an instalment's payment. Editing it here would
   // leave the plan's paid total and its carry-over disagreeing with the movement,

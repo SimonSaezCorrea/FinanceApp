@@ -30,6 +30,7 @@ const fakeStatementLookup = (): CreditStatementLookupPort => ({
   paymentInfoFor: vi.fn().mockResolvedValue(new Map()),
   carriedOverOwed: vi.fn().mockResolvedValue(new Map()),
   transferInfoFor: vi.fn().mockResolvedValue(new Map()),
+  autoPaymentIds: vi.fn().mockResolvedValue(new Set()),
 });
 
 function fakeRepo(overrides: Partial<TransactionRepositoryPort> = {}): TransactionRepositoryPort {

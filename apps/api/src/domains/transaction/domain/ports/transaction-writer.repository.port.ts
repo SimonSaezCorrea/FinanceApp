@@ -28,6 +28,8 @@ export interface TransactionPlan {
   /** The OPEN billing period this movement contributes to, when it draws on a
    * credit pool — same link `CreateTransactionHandler` sets. */
   creditStatementId?: string | null;
+  /** Spec 045: the person chose that period although the date says otherwise. */
+  statementPinned?: boolean;
   /** The installment plan this movement belongs to — set both on the finance charge
    * recorded when a plan with interest is created, and on the expense recorded when
    * one of its installments is paid, so either is recognisable among the movements. */
@@ -88,7 +90,8 @@ export interface TransactionWriterRepositoryPort {
   createWithTx(tx: unknown, plan: TransactionPlan): Promise<void>;
   /** Point every movement of a period's date window at that period, so the link
    * and the dates agree after a reconciliation. Same scoping rules as
-   * `TransactionSumsRepositoryPort.netForPeriod`. */
+   * `TransactionSumsRepositoryPort.netForPeriod`; one whose period the person chose
+   * (`statementPinned`) stays where it is. */
   relinkToStatementWithTx(
     tx: unknown,
     input: {

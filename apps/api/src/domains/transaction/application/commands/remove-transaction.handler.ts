@@ -58,6 +58,17 @@ import { loadAccountContext } from "../account-context.loader";
 import { reconcilePrepaymentWithTx } from "./reconcile-prepayment";
 import { loadTransferAccounts } from "./create-transfer.handler";
 import { netDeltas } from "./update-transfer.handler";
+import {
+  applyCorrectionsWithTx,
+  assertAnswered,
+  correctionEffects,
+  planCorrectionsWithTx,
+  poolShare,
+  signedAmount,
+  statementQuestions,
+  type StatementChange,
+} from "../../../credit-statement/application/statement-correction";
+import { assertAccountEffectsLocked } from "../account-limits";
 import { RemoveTransactionCommand } from "./remove-transaction.command";
 
 interface Context {
@@ -79,6 +90,14 @@ interface Context {
   /** A statement's payment (its source EXPENSE, or the settlement INCOME of a period in another
    * currency): deleting either undoes the whole payment, like "Deshacer pago". */
   statementPayment: { accountId: string; statementId: string } | null;
+  /** Spec 045: it belongs to a statement already settled, which has to follow. */
+  correction: { scope: StatementScope; change: StatementChange } | null;
+}
+
+interface StatementScope {
+  userId: string;
+  accountId: string;
+  accountCurrency: string;
 }
 
 /**
@@ -132,7 +151,12 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
     if ((await this.statements.transferInfoFor([command.id])).has(command.id)) {
       throw new TransactionLinkedToStatementError();
     }
-    const none = { prepaymentReversal: null, settlementPair: null, statementPayment: null };
+    const none = {
+      prepaymentReversal: null,
+      settlementPair: null,
+      statementPayment: null,
+      correction: null,
+    };
     // A statement's payment EXPENSE: deleting it undoes the payment (below), never just the row —
     // that left the statement paid with its money already back in the source account.
     const paid = (await this.statements.paymentInfoFor([command.id])).get(command.id);
@@ -147,7 +171,9 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
       // In the account's own currency the prepayment is its source EXPENSE: deleting the card's
       // INCOME deletes that one, which takes this row along.
       if (pair?.expense.snapshot().prepaymentStatementId) {
-        return this.loadContext(new RemoveTransactionCommand(command.userId, pair.expense.id));
+        return this.loadContext(
+          new RemoveTransactionCommand(command.userId, pair.expense.id, command.statementAnswers),
+        );
       }
       if (pair) {
         return { ...none, current, creditUsedDelta: null, cashReversal: "0", settlementPair: pair };
@@ -181,21 +207,25 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
         creditUsedDelta: null,
         // A transfer never involves a card and is settled below as a pair.
         cashReversal: reverseBalanceDelta(current.type, current.amount),
-        prepaymentReversal: null,
-        settlementPair: null,
-        statementPayment: null,
+        ...none,
       };
     }
 
-    const linkedToPaid = current.creditStatementId
-      ? await this.statements.isPaid(current.creditStatementId)
-      : false;
+    const statement =
+      current.creditStatementId && current.bankAccountId
+        ? await this.statements.findById(
+            command.userId,
+            current.bankAccountId,
+            current.creditStatementId,
+          )
+        : null;
 
     let creditUsedDelta: { accountId: string; delta: string } | null = null;
     // A movement linked to a statement was charged to a credit line, whatever
     // its state: it never took cash out, so deleting it gives none back.
     let cashReversal = current.creditStatementId ? "0" : null;
-    if (!linkedToPaid && current.bankAccountId) {
+    let correction: Context["correction"] = null;
+    if (current.bankAccountId) {
       const loaded = await loadAccountContext(this.accounts, command.userId, current.bankAccountId);
       const account = loaded?.context ?? null;
       const card = current.cardId
@@ -211,17 +241,40 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
           : null;
       const contribution = account
         ? MovementPolicy.contribution(
-            { type: current.type, amount: current.amount, currency: current.currency },
+            {
+              type: current.type,
+              amount: current.amount,
+              currency: current.currency,
+              financeCharge: current.snapshot().financeCharge,
+            },
             account,
             card,
             cardLimit,
           )
         : "0";
-      if (contribution !== "0") {
+      const inPool = poolShare(statement?.settlement ?? "UNPAID", contribution);
+      if (inPool !== "0") {
         creditUsedDelta = {
           accountId: current.bankAccountId,
-          delta: subtractMoney("0", contribution),
+          delta: subtractMoney("0", inPool),
         };
+      }
+      if (statement && statement.settlement !== "UNPAID") {
+        const scope = {
+          userId: command.userId,
+          accountId: current.bankAccountId,
+          accountCurrency: account?.currency ?? statement.currency,
+        };
+        const change: StatementChange = {
+          statement,
+          kind: "CHANGE",
+          delta: subtractMoney("0", signedAmount(current)),
+        };
+        assertAnswered(
+          await statementQuestions(this.statements, scope, [change]),
+          command.statementAnswers,
+        );
+        correction = { scope, change };
       }
       cashReversal ??= reverseCashDelta(current.type, current.amount, account, card);
     }
@@ -246,6 +299,7 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
       prepaymentReversal,
       settlementPair: null,
       statementPayment: null,
+      correction,
     };
   }
 
@@ -314,6 +368,39 @@ export class RemoveTransactionHandler extends BaseCommandHandler<
           { userId: command.userId, ...reversal, newAmount: "0" },
         );
         return true;
+      });
+      if (!ok) throw new TransactionNotFoundError();
+      return { result: undefined, events: [] };
+    }
+
+    if (context.correction) {
+      const { scope, change } = context.correction;
+      const deps = {
+        statements: this.statements,
+        accounts: this.accounts,
+        transactions: this.transactionWriter,
+      };
+      const ok = await this.prisma.$transaction(async (tx) => {
+        const corrections = await planCorrectionsWithTx(
+          this.statements,
+          tx,
+          scope,
+          [change],
+          command.statementAnswers,
+        );
+        await assertAccountEffectsLocked(this.accounts, tx, command.userId, [
+          { accountId: scope.accountId, pool: context.creditUsedDelta?.delta },
+          ...correctionEffects(corrections),
+        ]);
+        const removed = await this.repo.removeWithTx(
+          tx,
+          command.userId,
+          current.id,
+          context.creditUsedDelta,
+          balanceDeltas,
+        );
+        if (removed) await applyCorrectionsWithTx(deps, tx, scope, corrections);
+        return removed;
       });
       if (!ok) throw new TransactionNotFoundError();
       return { result: undefined, events: [] };

@@ -2,7 +2,9 @@ import { accounts as accountsRules, type accounts } from "@finance/contracts";
 import { moneyToString, subtractMoney, toMoney } from "@finance/money";
 
 import { nextBoundaryAfter, paymentDueDate } from "../../billing-settings/domain/billing-cycle";
+import { autoPayStatus, type AutoPayConfig } from "../domain/auto-pay";
 import type { CreditStatement } from "../domain/credit-statement.aggregate";
+import { chileDay } from "../../exchange-rate/domain/exchange-rate.entity";
 
 /**
  * One place that turns a `CreditStatement` aggregate into its contract shape,
@@ -32,6 +34,8 @@ export function toStatementDto(
     /** Spec 028: the account's own currency — decides whether the period is a
      * foreign-currency one, and so whether it can be transferred. */
     accountCurrency: string;
+    /** Spec 045: whether the card pays itself; null/absent = it doesn't. */
+    autoPay?: AutoPayConfig | null;
     /** "Now" for the transfer rule's due-date check; defaults to the real now. */
     today?: Date;
   },
@@ -116,8 +120,27 @@ export function toStatementDto(
     },
     paidFromAccountId: statement.paidFromAccountId,
     paidTransactionId: statement.paidTransactionId,
+    autoPay: autoPayDto(statement, input.autoPay ?? null, input.accountCurrency, remainingAmount),
+    autoPaid: statement.autoPaid,
     createdAt: statement.createdAt.toISOString(),
     updatedAt: statement.updatedAt.toISOString(),
+  };
+}
+
+/** From the same rule the scheduled job applies. Nothing left to pay = nothing to announce. */
+function autoPayDto(
+  statement: CreditStatement,
+  config: AutoPayConfig | null,
+  accountCurrency: string,
+  remaining: string,
+): accounts.CreditStatement["autoPay"] {
+  const status = autoPayStatus(statement, config, accountCurrency);
+  if (!status || !toMoney(remaining).greaterThan(0)) return null;
+  return {
+    status,
+    date: chileDay(statement.dueDate!),
+    fromAccountId: config!.fromAccountId,
+    error: statement.autoPayError,
   };
 }
 

@@ -80,6 +80,7 @@ function patchToUpdateInput(
       ? { connect: { id: patch.creditStatementId } }
       : { disconnect: true };
   }
+  if (patch.statementPinned !== undefined) data.statementPinned = patch.statementPinned;
   if (patch.recurringExpenseId !== undefined) {
     data.recurringExpense = patch.recurringExpenseId
       ? { connect: { id: patch.recurringExpenseId } }
@@ -117,6 +118,7 @@ function rowToProps(row: Row): TransactionProps {
     prepaymentDeferred: row.prepaymentDeferred,
     settlesStatementId: row.settlesStatementId,
     settlementPairId: row.settlementPairId,
+    statementPinned: row.statementPinned,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -323,6 +325,7 @@ export class PrismaTransactionRepository implements TransactionRepositoryPort {
         cardId: plan.cardId,
         financeCharge: plan.financeCharge,
         creditStatementId: plan.creditStatementId,
+        statementPinned: plan.statementPinned ?? false,
         recurringExpenseId: plan.recurringExpenseId,
       },
     });

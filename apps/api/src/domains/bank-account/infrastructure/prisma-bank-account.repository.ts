@@ -111,6 +111,7 @@ export class PrismaBankAccountRepository implements BankAccountRepositoryPort {
         paymentDueDay: accountSettings?.paymentDueDay ?? null,
         paymentDueCycleType: accountSettings?.paymentDueCycleType ?? "BUSINESS_DAY",
         minimumPaymentPercent: accountSettings?.minimumPaymentPercent ?? null,
+        autoPay: accountSettings?.autoPay ?? null,
         extraCreditLimits: lines
           .filter((l) => l.accountId === row.id)
           .map(({ accountId: _accountId, ...line }) => line),

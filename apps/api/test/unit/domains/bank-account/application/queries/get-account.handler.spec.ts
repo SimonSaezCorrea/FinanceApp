@@ -117,6 +117,7 @@ describe("GetAccountQueryHandler", () => {
         paymentInfoFor: vi.fn(async () => new Map()),
         carriedOverOwed: vi.fn(async () => new Map()),
         transferInfoFor: vi.fn(async () => new Map()),
+        autoPaymentIds: vi.fn(async () => new Set<string>()),
       },
       fakeSavingsEntryRepo(),
     );
@@ -138,6 +139,7 @@ describe("GetAccountQueryHandler", () => {
         paymentInfoFor: vi.fn(async () => new Map()),
         carriedOverOwed: vi.fn(async () => new Map()),
         transferInfoFor: vi.fn(async () => new Map()),
+        autoPaymentIds: vi.fn(async () => new Set<string>()),
       },
       fakeSavingsEntryRepo(),
     );

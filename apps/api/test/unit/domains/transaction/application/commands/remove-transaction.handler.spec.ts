@@ -7,6 +7,7 @@ import {
   TransactionLinkedToStatementError,
   TransactionNotFoundError,
 } from "../../../../../../src/domains/transaction/domain/errors";
+import { CreditStatement } from "../../../../../../src/domains/credit-statement/domain/credit-statement.aggregate";
 import { Transaction } from "../../../../../../src/domains/transaction/domain/transaction.aggregate";
 import type { TransactionRepositoryPort } from "../../../../../../src/domains/transaction/domain/ports/transaction.repository.port";
 import type { BankAccount } from "../../../../../../src/domains/bank-account/domain/bank-account.aggregate";
@@ -98,6 +99,31 @@ const creditCard: CardProps = {
   limits: [],
 };
 
+/** The statement `stmt1`, paid in full: its payment follows whatever changes in it. */
+const paidStatement = () =>
+  CreditStatement.fromPersistence({
+    id: "stmt1",
+    accountId: "aC",
+    periodStart: new Date("2026-02-01"),
+    closedAt: new Date("2026-03-05"),
+    paidAt: new Date("2026-03-10"),
+    amount: "100000",
+    paidAmount: "100000",
+    carriedOverAmount: "0",
+    prepaidAmount: "0",
+    carriedToId: null,
+    paidFromAccountId: "aS",
+    paidTransactionId: "tPay",
+    currency: "CLP",
+    transferredAt: null,
+    transferredAmount: null,
+    transferTransactionId: null,
+    settlementTransactionId: "tIn",
+    transferredToId: null,
+    createdAt: new Date("2026-02-01"),
+    updatedAt: new Date("2026-03-10"),
+  });
+
 /** Each foreign table is read through its own port now (see fake-ports). */
 function makeHandler(
   repo: TransactionRepositoryPort,
@@ -114,7 +140,15 @@ function makeHandler(
     fakeBankAccountRepo({ findById: vi.fn(async () => opts.account ?? null) }),
     fakeCardAccountRepo({ findOnAccount: vi.fn(async () => opts.card ?? null) }),
     fakeCardLimitRepo(),
-    fakeCreditStatementRepo({ isPaid: vi.fn(async () => opts.statementPaid ?? false) }),
+    fakeCreditStatementRepo({
+      findById: vi.fn(async () => (opts.statementPaid ? paidStatement() : null)),
+      findByIdForUpdateWithTx: vi.fn(async () => paidStatement()),
+      breakdown: vi.fn(async () => ({
+        purchases: "100000",
+        installments: "0",
+        installmentCount: 0,
+      })),
+    }),
     fakeInstallmentPaymentLookup({
       isLinkedToPayment: vi.fn(async () => opts.linkedToInstallment ?? false),
     }),
@@ -152,16 +186,16 @@ describe("RemoveTransactionHandler", () => {
     );
   });
 
-  it("never touches creditUsed when the linked statement is already PAID", async () => {
-    const removeWithCreditAdjustment = vi.fn().mockResolvedValue(true);
+  it("asks before deleting a movement of a paid statement", async () => {
+    const removeWithCreditAdjustment = vi.fn();
     const handler = makeHandler(
       fakeRepo({ findOne: vi.fn().mockResolvedValue(txFixture()), removeWithCreditAdjustment }),
-      { statementPaid: true },
+      { account: creditAccount(), card: creditCard, statementPaid: true },
     );
-    await handler.execute(new RemoveTransactionCommand("u1", "tX"));
-    // The pool stays put (already settled) and so does the balance: a movement
-    // linked to a statement was charged to credit, never to cash.
-    expect(removeWithCreditAdjustment).toHaveBeenCalledWith("u1", "tX", null, []);
+    await expect(handler.execute(new RemoveTransactionCommand("u1", "tX"))).rejects.toMatchObject({
+      code: "STATEMENT_ANSWER_REQUIRED",
+    });
+    expect(removeWithCreditAdjustment).not.toHaveBeenCalled();
   });
   // FR-028a: deleting it here would leave the instalment marked paid with nothing
   // behind it. Undoing the instalment deletes this row as part of the same reversal.

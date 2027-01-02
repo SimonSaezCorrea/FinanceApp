@@ -18,5 +18,8 @@ export class PayCreditStatementCommand implements IdempotentCommand {
     /** Spec 030: what left the SOURCE account, in ITS currency — required when that
      * differs from the statement's (the two amounts are never compared). */
     public readonly chargedAmount?: string,
+    /** Spec 045: set only by the scheduled job (the moment it runs) — the payment is then
+     * rechecked against the card's configuration with the statement locked. */
+    public readonly automaticAt?: Date,
   ) {}
 }

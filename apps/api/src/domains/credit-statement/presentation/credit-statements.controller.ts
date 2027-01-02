@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from "@nestjs/common";
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
@@ -22,6 +23,8 @@ import { accountIdParamsSchema } from "../../bank-account/presentation/dto/accou
 import { GenerateStatementsCommand } from "../application/commands/generate-statements.command";
 import { PayCreditStatementCommand } from "../application/commands/pay-credit-statement.command";
 import { PrepayOpenPeriodCommand } from "../application/commands/prepay-open-period.command";
+import { SetAutoPayCommand } from "../application/commands/set-auto-pay.command";
+import { SetStatementAutoPayCommand } from "../application/commands/set-statement-auto-pay.command";
 import { SyncStatementCommand } from "../application/commands/sync-statement.command";
 import { TransferStatementCommand } from "../application/commands/transfer-statement.command";
 import { UndoStatementPaymentCommand } from "../application/commands/undo-statement-payment.command";
@@ -60,6 +63,33 @@ export class CreditStatementsController {
         new Date(body.closedAt),
         new Date(body.dueDate),
       ),
+    );
+    return this.queryBus.execute(new ListCreditStatementsQuery(user.id, params.id));
+  }
+
+  /** Spec 045: the card pays its statements itself on their due date, from this account (or stops).
+   * Answers the list: every unpaid one now says whether it will. */
+  @Put(":id/autopay")
+  async setAutoPay(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodParamsPipe(accountIdParamsSchema)) params: { id: string },
+    @Body(new ZodValidationPipe(accounts.setAutoPaySchema)) body: accounts.SetAutoPay,
+  ): Promise<accounts.CreditStatement[]> {
+    await this.commandBus.execute(
+      new SetAutoPayCommand(user.id, params.id, body.enabled ? body.fromAccountId : null),
+    );
+    return this.queryBus.execute(new ListCreditStatementsQuery(user.id, params.id));
+  }
+
+  @Put(":id/credit-statements/:statementId/autopay")
+  async setStatementAutoPay(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodParamsPipe(statementParamsSchema)) params: { id: string; statementId: string },
+    @Body(new ZodValidationPipe(accounts.setStatementAutoPaySchema))
+    body: accounts.SetStatementAutoPay,
+  ): Promise<accounts.CreditStatement[]> {
+    await this.commandBus.execute(
+      new SetStatementAutoPayCommand(user.id, params.id, params.statementId, body.automatic),
     );
     return this.queryBus.execute(new ListCreditStatementsQuery(user.id, params.id));
   }

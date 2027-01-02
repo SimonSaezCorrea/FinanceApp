@@ -34,15 +34,20 @@ import {
 } from "../../../transaction/domain/ports/transaction-writer.repository.port";
 import type { accounts } from "@finance/contracts";
 
+import { autoPayStatus, isDueDay } from "../../domain/auto-pay";
+import type { CreditStatement } from "../../domain/credit-statement.aggregate";
 import {
+  AutoPayNotDueError,
   InvalidPaymentSourceError,
   NothingToPayError,
+  StatementAlreadyPaidError,
   StatementNotFoundError,
 } from "../../domain/errors";
 import {
   CREDIT_STATEMENT_REPOSITORY,
   type CreditStatementRepositoryPort,
 } from "../../domain/ports/credit-statement.repository.port";
+import { assertAutoPaySource } from "../auto-pay-source";
 import { planForeignSettlement } from "../foreign-settlement";
 import { assertSourceCovers } from "../source-funds";
 import { toStatementDto } from "../statement-dto.mapper";
@@ -175,6 +180,7 @@ export class PayCreditStatementHandler extends BaseIdempotentCommandHandler<
         command.statementId,
       );
       if (!statement) throw new StatementNotFoundError();
+      if (command.automaticAt) await this.assertStillAutomatic(command, context, statement);
 
       // The period's total: frozen once settled, still the live sum otherwise.
       // Spec 014, FR-010: the instalments this period billed are a summand of their
@@ -217,6 +223,7 @@ export class PayCreditStatementHandler extends BaseIdempotentCommandHandler<
         // lowers that limit's usage; in the account's own it only shows the payment arriving
         // there (the pool moves through `creditUsed`, below), never counting towards a period.
         context.settlementTransactionId,
+        command.automaticAt !== undefined,
       );
       // What leaves the source must fit its rules (prepaid never negative, overdraft floor),
       // exactly like paying an instalment — checked before anything is written.
@@ -334,5 +341,26 @@ export class PayCreditStatementHandler extends BaseIdempotentCommandHandler<
 
       return { result, events: [event] };
     });
+  }
+
+  /** The job chose this statement a moment ago; with it locked, what the person may have changed
+   * meanwhile is read again — turned it off, another source, this one taken out. */
+  private async assertStillAutomatic(
+    command: PayCreditStatementCommand,
+    context: Context,
+    statement: CreditStatement,
+  ): Promise<void> {
+    if (statement.paidAt) throw new StatementAlreadyPaidError();
+    const card = await this.accountRepo.findById(command.userId, command.accountId);
+    const config = card?.snapshot().autoPay ?? null;
+    if (
+      !card ||
+      autoPayStatus(statement, config, card.snapshot().currency) !== "SCHEDULED" ||
+      !isDueDay(statement.dueDate!, command.automaticAt!) ||
+      config?.fromAccountId !== command.fromAccountId
+    ) {
+      throw new AutoPayNotDueError();
+    }
+    assertAutoPaySource(card, context.fromAccount);
   }
 }

@@ -36,6 +36,8 @@ export class PrismaTransactionWriterRepository implements TransactionWriterRepos
       occurredAt: { gte: input.from, lt: input.to },
       currency: input.currency,
       ...EXCLUDE_SETTLEMENTS,
+      // One whose period was chosen by hand never moves; if that period is gone, it has none.
+      OR: [{ statementPinned: false }, { creditStatementId: null }],
     };
     await client.transaction.updateMany({
       where:

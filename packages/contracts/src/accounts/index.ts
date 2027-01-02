@@ -369,6 +369,9 @@ export const bankAccountSchema = z.object({
    * No universal rule exists — each issuer sets its own — so it's per account.
    * Null = no minimum defined, and the UI offers no "minimum" option. */
   minimumPaymentPercent: z.string().nullable(),
+  /** Spec 045: the card pays its statements itself. Null = it doesn't; `fromAccountId` null = the
+   * source account is gone and another has to be chosen. Optional: older APIs omit it. */
+  autoPay: z.object({ fromAccountId: rowId.nullable(), since: z.string() }).nullable().optional(),
   /** Reconciled running balance, one point per day over a trailing window (oldest→newest, ends at currentBalance). For sparklines. */
   balanceSeries: z.array(moneyString),
   /** Percent change across `balanceSeries` (e.g. "2.1"); null when the window has no meaningful baseline. */
@@ -622,6 +625,18 @@ export function canTransferStatement(
   return s.dueDate === null || new Date(s.dueDate).getTime() < today.getTime();
 }
 
+/** SCHEDULED: pays itself on its date. EXCLUDED: the person took it out. NOT_COVERED: it was due
+ * before the automatic payment was turned on. OTHER_CURRENCY: the app can't know how much the bank
+ * charged. NO_SOURCE: the account it was paid from is gone. */
+export const statementAutoPayStatus = z.enum([
+  "SCHEDULED",
+  "EXCLUDED",
+  "NOT_COVERED",
+  "OTHER_CURRENCY",
+  "NO_SOURCE",
+]);
+export type StatementAutoPayStatus = z.infer<typeof statementAutoPayStatus>;
+
 /** A billing period ("facturación") for an account's shared credit pool. While
  * unpaid, `amount` is the LIVE sum of transactions linked to it (computed
  * server-side, not user-editable); once paid, it's a frozen snapshot that CAN be
@@ -716,10 +731,36 @@ export const creditStatementSchema = z.object({
       restoresCredit: z.boolean(),
     })
     .nullable(),
+  /** Spec 045: whether this unpaid statement will pay itself; null when it doesn't apply (open,
+   * settled, no due date, or the card doesn't pay itself). Optional: older APIs omit it. */
+  autoPay: z
+    .object({
+      status: statementAutoPayStatus,
+      /** The day it pays itself (`YYYY-MM-DD`). */
+      date: z.string(),
+      fromAccountId: rowId.nullable(),
+      /** Why the last attempt couldn't be recorded (an error code). */
+      error: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
+  /** The payment it has was recorded by the app on the due date. */
+  autoPaid: z.boolean().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type CreditStatement = z.infer<typeof creditStatementSchema>;
+
+/** Turn the card's automatic payment on (from which account) or off. */
+export const setAutoPaySchema = z.discriminatedUnion("enabled", [
+  z.object({ enabled: z.literal(true), fromAccountId: rowId }),
+  z.object({ enabled: z.literal(false) }),
+]);
+export type SetAutoPay = z.infer<typeof setAutoPaySchema>;
+
+/** Leave ONE statement out of the automatic payment, or put it back. */
+export const setStatementAutoPaySchema = z.object({ automatic: z.boolean() });
+export type SetStatementAutoPay = z.infer<typeof setStatementAutoPaySchema>;
 
 /** Pay a statement by choosing a source bank account (must not be CREDIT_CARD).
  *

@@ -161,6 +161,7 @@ describe("statement sums exclude a plan's purchase movement (integration)", () =
     // `cardIds: null` = a CREDIT_CARD account, where every movement is a credit-line
     // one by construction.
     const net = await sums.netForPeriod({
+      statementId,
       currency: "CLP",
       accountId,
       cardIds: null,

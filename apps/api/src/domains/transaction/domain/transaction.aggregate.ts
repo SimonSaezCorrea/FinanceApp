@@ -52,6 +52,8 @@ export interface TransactionProps {
   /** The two legs of a prepayment in another currency share it — deleting one deletes both.
    * Optional so the many places that build a plain movement don't have to spell it out. */
   settlementPairId?: string | null;
+  /** Spec 045: the person chose its statement although its date says otherwise. */
+  statementPinned?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -71,6 +73,7 @@ export type TransactionPatch = Partial<{
   cardId: string | null;
   financeCharge: boolean;
   creditStatementId: string | null;
+  statementPinned: boolean;
   recurringExpenseId: string | null;
 }>;
 
@@ -109,6 +112,7 @@ export class Transaction {
     cardId?: string | null;
     financeCharge?: boolean;
     creditStatementId: string | null;
+    statementPinned?: boolean;
     recurringExpenseId?: string | null;
   }): Omit<TransactionProps, "id" | "createdAt" | "updatedAt"> {
     return {
@@ -142,6 +146,7 @@ export class Transaction {
       prepaymentAccountId: null,
       settlesStatementId: null,
       settlementPairId: null,
+      statementPinned: input.statementPinned ?? false,
     };
   }
 
@@ -197,6 +202,7 @@ export class Transaction {
     }
     if (patch.creditStatementId !== undefined)
       this.props.creditStatementId = patch.creditStatementId;
+    if (patch.statementPinned !== undefined) this.props.statementPinned = patch.statementPinned;
     if (patch.recurringExpenseId !== undefined)
       this.props.recurringExpenseId = patch.recurringExpenseId;
   }

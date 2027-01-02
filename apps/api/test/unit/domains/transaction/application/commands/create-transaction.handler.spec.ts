@@ -165,6 +165,7 @@ function makeHandler(
         opts.creditLine ? { id: "line1", currency: "USD", ...opts.creditLine } : null,
       ),
     }),
+    { updateAmountWithTx: vi.fn() } as never,
   );
 }
 

@@ -294,6 +294,9 @@ export function accountToDto(
     paymentDueDay: snap.paymentDueDay,
     paymentDueCycleType: snap.paymentDueCycleType,
     minimumPaymentPercent: snap.minimumPaymentPercent,
+    autoPay: snap.autoPay
+      ? { fromAccountId: snap.autoPay.fromAccountId, since: snap.autoPay.since.toISOString() }
+      : null,
     balanceSeries: series.series,
     balanceChangePct: series.balanceChangePct,
     cards: cardsDto,

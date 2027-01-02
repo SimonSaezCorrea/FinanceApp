@@ -34,6 +34,9 @@ type Row = {
   transferTransactionId: string | null;
   settlementTransactionId: string | null;
   transferredToId: string | null;
+  autoPayMode: "INCLUDED" | "EXCLUDED" | null;
+  autoPaid: boolean;
+  autoPayError: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -60,6 +63,9 @@ function rowToProps(row: Row): CreditStatementProps {
     transferTransactionId: row.transferTransactionId,
     settlementTransactionId: row.settlementTransactionId,
     transferredToId: row.transferredToId,
+    autoPayMode: row.autoPayMode,
+    autoPaid: row.autoPaid,
+    autoPayError: row.autoPayError,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -322,6 +328,9 @@ export class PrismaCreditStatementRepository
         transferTransactionId: state.transferTransactionId,
         settlementTransactionId: state.settlementTransactionId,
         transferredToId: state.transferredToId,
+        autoPayMode: state.autoPayMode ?? null,
+        autoPaid: state.autoPaid ?? false,
+        autoPayError: state.autoPayError ?? null,
       },
     });
   }
@@ -340,10 +349,11 @@ export class PrismaCreditStatementRepository
    */
   async breakdown(
     statementId: string,
+    tx?: unknown,
   ): Promise<{ purchases: string; installments: string; installmentCount: number }> {
     const [purchases, billed] = await Promise.all([
-      this.sums.netForStatement(statementId),
-      this.plans.billedInstallmentsForStatement(statementId),
+      this.sums.netForStatement(statementId, tx),
+      this.plans.billedInstallmentsForStatement(statementId, tx),
     ]);
     return { purchases, installments: billed.amount, installmentCount: billed.count };
   }
@@ -365,6 +375,60 @@ export class PrismaCreditStatementRepository
       }
     }
     return result;
+  }
+
+  async listUnpaidDue(accountIds: string[], until: Date): Promise<CreditStatement[]> {
+    if (accountIds.length === 0) return [];
+    const rows = await this.prisma.creditStatement.findMany({
+      where: {
+        accountId: { in: accountIds },
+        closedAt: { not: null },
+        paidAt: null,
+        transferredAt: null,
+        dueDate: { lte: until },
+        OR: [{ autoPayMode: null }, { autoPayMode: "INCLUDED" }],
+      },
+      orderBy: { dueDate: "asc" },
+    });
+    return rows.map((r) => CreditStatement.fromPersistence(rowToProps(r)));
+  }
+
+  async setAutoPayError(statementId: string, code: string): Promise<void> {
+    await this.prisma.creditStatement.updateMany({
+      where: {
+        id: statementId,
+        paidAt: null,
+        transferredAt: null,
+        OR: [{ autoPayMode: null }, { autoPayMode: "INCLUDED" }],
+      },
+      data: { autoPayError: code },
+    });
+  }
+
+  async clearAutoPayErrors(accountId: string): Promise<void> {
+    await this.prisma.creditStatement.updateMany({
+      where: { accountId, autoPayError: { not: null } },
+      data: { autoPayError: null },
+    });
+  }
+
+  async autoPaymentIds(transactionIds: string[]): Promise<Set<string>> {
+    if (transactionIds.length === 0) return new Set();
+    const rows = await this.prisma.creditStatement.findMany({
+      where: {
+        autoPaid: true,
+        OR: [
+          { paidTransactionId: { in: transactionIds } },
+          { settlementTransactionId: { in: transactionIds } },
+        ],
+      },
+      select: { paidTransactionId: true, settlementTransactionId: true },
+    });
+    return new Set(
+      rows
+        .flatMap((r) => [r.paidTransactionId, r.settlementTransactionId])
+        .filter((id): id is string => id !== null),
+    );
   }
 
   async countForUser(userId: string): Promise<number> {
