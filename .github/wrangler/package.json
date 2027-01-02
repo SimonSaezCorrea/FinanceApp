@@ -4,5 +4,8 @@
   "description": "Pins the Cloudflare Pages uploader used by the deploy workflows (security run-3): installed with `npm ci` from this lockfile, never `npx` of a floating dependency tree.",
   "devDependencies": {
     "wrangler": "4.156.0"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
