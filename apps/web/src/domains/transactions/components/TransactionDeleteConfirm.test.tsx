@@ -46,20 +46,21 @@ const asks = (blocked: string | null) =>
 
 function renderConfirm() {
   const onDeleted = vi.fn();
+  const onOpenChange = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nextProvider i18n={i18n}>
         <TransactionDeleteConfirm
           transaction={tx}
           accounts={[]}
-          onOpenChange={vi.fn()}
+          onOpenChange={onOpenChange}
           onDeleted={onDeleted}
         />
       </I18nextProvider>
     </QueryClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: i18n.t("common.delete") }));
-  return { onDeleted };
+  return { onDeleted, onOpenChange };
 }
 
 // Spec 045: the movement is part of what a payment covered.
@@ -78,6 +79,14 @@ describe("TransactionDeleteConfirm — a movement of a paid statement", () => {
     expect(transactionsApi.remove).toHaveBeenLastCalledWith("t1", {
       statementAnswers: [{ statementId: "st1", include: true, expectedTotal: "300000" }],
     });
+  });
+
+  it("leaves the movement alone, without asking to delete it again, when kept as it is", async () => {
+    vi.mocked(transactionsApi.remove).mockRejectedValueOnce(asks(null));
+    const { onOpenChange } = renderConfirm();
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("accounts.question.keep") }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(transactionsApi.remove).toHaveBeenCalledTimes(1);
   });
 
   it("offers no way to correct what can't be corrected, and says why", async () => {

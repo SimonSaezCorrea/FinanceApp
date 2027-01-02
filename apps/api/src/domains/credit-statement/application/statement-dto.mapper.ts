@@ -121,6 +121,7 @@ export function toStatementDto(
     paidFromAccountId: statement.paidFromAccountId,
     paidTransactionId: statement.paidTransactionId,
     autoPay: autoPayDto(statement, input.autoPay ?? null, input.accountCurrency, remainingAmount),
+    autoPayMode: statement.paidAt || statement.transferredAt ? null : statement.autoPayMode,
     autoPaid: statement.autoPaid,
     createdAt: statement.createdAt.toISOString(),
     updatedAt: statement.updatedAt.toISOString(),

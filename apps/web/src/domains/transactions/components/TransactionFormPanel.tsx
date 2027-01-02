@@ -111,9 +111,9 @@ interface Props {
   original?: transactions.Transaction | null;
   /** Transfers are only offered where the whole pair can be created. */
   allowTransfer?: boolean;
-  /** The movement joins a closed statement (spec 045): once paid, its payment moves with it, so
-   * "after this movement" would show a figure that won't happen. */
-  hideProjection?: boolean;
+  /** The movement joins a closed statement (spec 045): no Prepagar, which pays the OPEN one, and no
+   * "after this movement", which a statement already paid wouldn't change. */
+  inClosedStatement?: boolean;
   /** Attachments section, injected by the shell. */
   attachments?: ReactNode;
   /** The person's custom field rows (specs/036), injected by the shell. */
@@ -138,7 +138,7 @@ export function TransactionFormPanel({
   accountLocked = false,
   original,
   allowTransfer = false,
-  hideProjection = false,
+  inClosedStatement = false,
   attachments,
   customFields,
   templateMode = false,
@@ -276,7 +276,7 @@ export function TransactionFormPanel({
       label: t("transactions.type.EXPENSE"),
       activeClassName: "bg-destructive/15 font-semibold text-destructive",
     },
-    ...(isCreditLine && templateMode
+    ...(isCreditLine && (templateMode || inClosedStatement)
       ? []
       : isCreditLine
         ? [
@@ -648,7 +648,7 @@ export function TransactionFormPanel({
             Prepay mode shows "lo que debe hoy" above instead — a projection
             here would need to reason about the pool shrinking, the opposite of
             what `projectedAfterSave` computes for an ordinary EXPENSE. */}
-        {isPrepay || templateMode || hideProjection ? null : (
+        {isPrepay || templateMode || inClosedStatement ? null : (
           <DetailRow
             label={
               projected?.kind === "credit"

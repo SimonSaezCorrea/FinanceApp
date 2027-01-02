@@ -744,6 +744,9 @@ export const creditStatementSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** The person's own choice for this unsettled statement, shown even while the card doesn't pay
+   * itself: turning it on respects it. Null = no choice. */
+  autoPayMode: z.enum(["INCLUDED", "EXCLUDED"]).nullable().optional(),
   /** The payment it has was recorded by the app on the due date. */
   autoPaid: z.boolean().optional(),
   createdAt: z.string(),

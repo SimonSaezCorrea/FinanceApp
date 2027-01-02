@@ -111,7 +111,7 @@ export function TransactionDeleteConfirm({
           </div>
         ) : null}
       </ConfirmModal>
-      <StatementQuestionDialog question={question} />
+      <StatementQuestionDialog question={question} onDismiss={() => onOpenChange(false)} />
     </>
   );
 }

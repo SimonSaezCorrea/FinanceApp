@@ -150,6 +150,19 @@ describe("Automatic statement payment (e2e)", () => {
     await world.expectSquare(card.accountId, [source]);
   });
 
+  it("a payment by hand undone before turning it on stays out, and the API says so", async () => {
+    const bill = await billed();
+    await world.pay(card.accountId, bill, source);
+    await world.call("delete", `/accounts/${card.accountId}/credit-statements/${bill}/payment`);
+    // Still off: the web has to know before promising that it will pay itself.
+    expect((await world.statement(card.accountId, bill)).autoPay).toBeNull();
+    expect((await world.statement(card.accountId, bill)).autoPayMode).toBe("EXCLUDED");
+
+    await autoPay(source);
+    await run();
+    expect((await world.statement(card.accountId, bill)).status).toBe("PENDING");
+  });
+
   it("deleting one of its movements undoes it the same way", async () => {
     const id = await billed();
     await autoPay(source);

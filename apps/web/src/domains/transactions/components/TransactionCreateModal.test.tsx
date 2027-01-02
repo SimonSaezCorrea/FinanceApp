@@ -321,6 +321,28 @@ describe("TransactionCreateModal — a date inside a closed statement (spec 045)
     expect(screen.getByText(i18n.t("errors.PAYMENT_CARRY_OVER_SETTLED"))).toBeDefined();
   });
 
+  // Prepagar pays the OPEN period: offered here it would move the wrong statement.
+  it("offers only the expense when matching a closed statement of a card", async () => {
+    vi.mocked(accountsApi.list).mockResolvedValue([
+      { ...account, type: "CREDIT_CARD", creditLimit: "100000" } as accounts.BankAccount,
+    ]);
+    const props = { defaultBankAccountId: "a1", lockAccount: true };
+    const { unmount } = renderModal(props);
+    expect(
+      await screen.findByRole("button", { name: i18n.t("transactions.type.PREPAY") }),
+    ).toBeDefined();
+    unmount();
+
+    renderModal({
+      ...props,
+      forStatement: { id: "st1", currency: "CLP", from: "2026-07-05", to: "2026-08-04" },
+    });
+    await screen.findByRole("button", { name: i18n.t("transactions.type.EXPENSE") });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: i18n.t("transactions.type.PREPAY") })).toBeNull(),
+    );
+  });
+
   it("joins the statement being matched with the bank without asking", async () => {
     vi.mocked(transactionsApi.create)
       .mockRejectedValueOnce(asks())

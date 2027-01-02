@@ -661,7 +661,7 @@ export function TransactionCreateModal({
             // `accountLocked` above already reveals the selector in transfer mode
             // so the origin can still be changed.
             allowTransfer={!forStatement}
-            hideProjection={!!forStatement}
+            inClosedStatement={!!forStatement}
             attachments={
               <AttachmentsSection
                 transactionId={initial?.id ?? createdId ?? undefined}

@@ -14,7 +14,7 @@ export function daysBefore(day: string, days: number): string {
 }
 
 /** The calendar day `days` after `day`. */
-function daysAfter(day: string, days: number): string {
+export function daysAfter(day: string, days: number): string {
   return daysBefore(day, -days);
 }
 

@@ -12,8 +12,8 @@ import {
   groupingLocaleFor,
   parseTypedAmount,
 } from "../../../shared/lib/amountInput";
-import { localDay } from "../../exchange-rates/lib/day";
 import { TransactionCreateModal } from "../../transactions/components/TransactionCreateModal";
+import { statementDays } from "../lib/autoPay";
 
 /**
  * "Cuadrar con el banco" (spec 045): the person types what the bank charged and sees how far the
@@ -91,8 +91,7 @@ export function StatementReconcile({
         forStatement={{
           id: statement.id,
           currency,
-          from: localDay(new Date(statement.periodStart)),
-          to: localDay(new Date(statement.closedAt)),
+          ...statementDays({ periodStart: statement.periodStart, closedAt: statement.closedAt }),
         }}
       />
     </section>

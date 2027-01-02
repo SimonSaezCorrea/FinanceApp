@@ -3148,7 +3148,7 @@
     "DEBT_NOT_WRITTEN_OFF": "This debt isn't closed unpaid.",
     "DEBT_TOTAL_BELOW_PAID": "The new amount is less than what's already been paid on this debt.",
     "STATEMENT_PAYMENT_NOT_UNDOABLE": "This statement was imported as paid: it has no mifik payment to undo.",
-    "PAYMENT_CARRY_OVER_SETTLED": "It can't be undone: what this payment left owing was already paid in the next statement. Undo that payment first.",
+    "PAYMENT_CARRY_OVER_SETTLED": "Not possible: what this payment left owing was already paid in the next statement. Undo that payment first.",
     "CUSTOM_FIELD_NOT_FOUND": "That column doesn’t exist.",
     "CUSTOM_FIELD_NAME_TAKEN": "You already have a column with that name.",
     "CUSTOM_FIELD_LIMIT_REACHED": "You reached the maximum of 3 custom columns.",

@@ -7,7 +7,7 @@ import type { accounts } from "@finance/contracts";
 
 import i18n from "../../../i18n";
 import { accountsApi } from "../api/accountsApi";
-import { autoPayPreview, autoPaySources } from "../lib/autoPay";
+import { autoPayPreview, autoPaySources, statementDays } from "../lib/autoPay";
 import { AutoPayPanel } from "./AutoPayPanel";
 
 vi.mock("../api/accountsApi", () => ({
@@ -76,6 +76,33 @@ describe("autoPay rules shown before turning it on (spec 045)", () => {
     );
     expect(next?.id).toBe("today");
     expect(overdue.map((s) => s.id)).toEqual(["past"]);
+  });
+
+  it("never promises one the person left out, whether it is on or still off", () => {
+    const now = new Date(2026, 7, 5, 12);
+    const first = new Date(2026, 7, 8).toISOString();
+    const { next } = autoPayPreview(
+      account({}),
+      [
+        statement("undone", first, { autoPayMode: "EXCLUDED" }),
+        statement("later", new Date(2026, 8, 8).toISOString()),
+      ],
+      now,
+    );
+    expect(next?.id).toBe("later");
+  });
+
+  it("dates a missing movement only on days that fall inside the statement", () => {
+    const at = (...args: [number, number, number, number, number]) => new Date(...args);
+    const exact = { periodStart: at(2026, 6, 5, 0, 0), closedAt: at(2026, 7, 4, 23, 59) };
+    const midday = { periodStart: at(2026, 6, 5, 9, 30), closedAt: at(2026, 7, 4, 0, 0) };
+    const days = (s: typeof exact) =>
+      statementDays({
+        periodStart: s.periodStart.toISOString(),
+        closedAt: s.closedAt.toISOString(),
+      });
+    expect(days(exact)).toEqual({ from: "2026-07-05", to: "2026-08-04" });
+    expect(days(midday)).toEqual({ from: "2026-07-06", to: "2026-08-03" });
   });
 });
 

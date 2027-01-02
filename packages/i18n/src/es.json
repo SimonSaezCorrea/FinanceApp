@@ -3148,7 +3148,7 @@
     "DEBT_NOT_WRITTEN_OFF": "Esta deuda no está cerrada sin pago.",
     "DEBT_TOTAL_BELOW_PAID": "El nuevo monto es menor que lo que ya se pagó de esta deuda.",
     "STATEMENT_PAYMENT_NOT_UNDOABLE": "Esta facturación se importó como pagada: no tiene un pago de mifik que deshacer.",
-    "PAYMENT_CARRY_OVER_SETTLED": "No se puede deshacer: lo que este pago dejó pendiente ya se pagó en la facturación siguiente. Deshaz primero ese pago.",
+    "PAYMENT_CARRY_OVER_SETTLED": "No se puede: lo que este pago dejó pendiente ya se pagó en la facturación siguiente. Deshaz primero ese pago.",
     "CUSTOM_FIELD_NOT_FOUND": "Esa columna no existe.",
     "CUSTOM_FIELD_NAME_TAKEN": "Ya tienes una columna con ese nombre.",
     "CUSTOM_FIELD_LIMIT_REACHED": "Llegaste al máximo de 3 columnas propias.",

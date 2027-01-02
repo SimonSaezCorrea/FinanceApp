@@ -18,17 +18,35 @@ type Question = transactions.StatementQuestion;
  */
 export function StatementQuestionDialog({
   question: { pending, close },
-}: Readonly<{ question: ReturnType<typeof useStatementQuestion> }>) {
+  onDismiss,
+}: Readonly<{
+  question: ReturnType<typeof useStatementQuestion>;
+  /** Closed without answering: nothing was saved. */
+  onDismiss?: () => void;
+}>) {
   if (!pending) return null;
-  return <Questions {...pending} onClose={close} />;
+  return (
+    <Questions
+      {...pending}
+      onAnswered={close}
+      onDismiss={() => {
+        close();
+        onDismiss?.();
+      }}
+    />
+  );
 }
 
 function Questions({
   questions,
   resend,
-  onClose,
+  onAnswered,
+  onDismiss,
 }: Readonly<
-  NonNullable<ReturnType<typeof useStatementQuestion>["pending"]> & { onClose: () => void }
+  NonNullable<ReturnType<typeof useStatementQuestion>["pending"]> & {
+    onAnswered: () => void;
+    onDismiss: () => void;
+  }
 >) {
   const { t } = useTranslation();
   // Only what leaves no choice starts answered.
@@ -46,7 +64,7 @@ function Questions({
   return (
     <Modal
       open
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && onDismiss()}
       title={t(onlyConfirms ? "accounts.question.changeTitle" : "accounts.question.joinTitle")}
       description={t(
         onlyConfirms ? "accounts.question.changeIntro" : "accounts.question.joinIntro",
@@ -54,7 +72,7 @@ function Questions({
       className="max-w-md"
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onDismiss}>
             {t(onlyConfirms ? "accounts.question.keep" : "accounts.question.back")}
           </Button>
           {impossible ? null : (
@@ -62,7 +80,7 @@ function Questions({
               size="sm"
               disabled={!answered}
               onClick={() => {
-                onClose();
+                onAnswered();
                 resend(
                   questions.map((q) => ({
                     statementId: q.statementId,
