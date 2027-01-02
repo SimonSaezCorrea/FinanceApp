@@ -42,4 +42,4 @@ Formato: `- [ ] ID [P] [USn] descripción`. Las pruebas de cada bloque van prime
 
 - [x] T022 i18n es/en, guía de uso, CLAUDE.md, constitución, `docs/PENDING.md`
 - [x] T023 Revisión: typecheck, lint, formato, boundaries, pruebas de los dominios tocados
-- [ ] T024 Nota de novedades, commits y CI en `dev`
+- [x] T024 Nota de novedades, commits y CI en `dev`

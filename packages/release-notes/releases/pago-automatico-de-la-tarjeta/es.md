@@ -4,6 +4,7 @@ summary: Si tienes pago automático con tu banco, mifik registra el pago en su f
 commits:
   - 58aafec7
   - a5a72807
+  - 7fd8cdbb
 ---
 
 ## Nuevo
