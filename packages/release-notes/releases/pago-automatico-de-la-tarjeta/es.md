@@ -6,7 +6,7 @@ commits:
   - a5a72807
 ---
 
-## Novedades
+## Nuevo
 
 - **Pago automático**: actívalo en la Facturación de tu tarjeta y elige la cuenta de origen. En la fecha
   de pago, mifik registra el total. Puedes dejar fuera una facturación o deshacer el pago.
