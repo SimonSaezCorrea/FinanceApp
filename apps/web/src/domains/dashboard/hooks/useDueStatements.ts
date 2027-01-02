@@ -29,6 +29,7 @@ export function useDueStatements(accountList: accounts.BankAccount[]): {
       accountId: account.id,
       accountName: account.name,
       statement,
+      source: accountList.find((a) => a.id === statement.paidFromAccountId),
     })),
   );
   return { items, loading: results.some((r) => r.isLoading) };

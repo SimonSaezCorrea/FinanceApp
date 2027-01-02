@@ -75,6 +75,17 @@ export function useAccountMutations() {
         qc.invalidateQueries({ queryKey: ["installments"] });
       },
     }),
+    // Under ["accounts"] too: the account's own setting and every statement's status.
+    setAutoPay: useMutation({
+      mutationFn: (vars: { id: string; body: accounts.SetAutoPay }) =>
+        accountsApi.setAutoPay(vars.id, vars.body),
+      onSuccess: invalidate,
+    }),
+    setStatementAutoPay: useMutation({
+      mutationFn: (vars: { id: string; statementId: string; automatic: boolean }) =>
+        accountsApi.setStatementAutoPay(vars.id, vars.statementId, { automatic: vars.automatic }),
+      onSuccess: invalidate,
+    }),
     payCreditStatement: useMutation({
       mutationFn: (vars: {
         id: string;

@@ -111,6 +111,9 @@ interface Props {
   original?: transactions.Transaction | null;
   /** Transfers are only offered where the whole pair can be created. */
   allowTransfer?: boolean;
+  /** The movement joins a closed statement (spec 045): once paid, its payment moves with it, so
+   * "after this movement" would show a figure that won't happen. */
+  hideProjection?: boolean;
   /** Attachments section, injected by the shell. */
   attachments?: ReactNode;
   /** The person's custom field rows (specs/036), injected by the shell. */
@@ -135,6 +138,7 @@ export function TransactionFormPanel({
   accountLocked = false,
   original,
   allowTransfer = false,
+  hideProjection = false,
   attachments,
   customFields,
   templateMode = false,
@@ -644,7 +648,7 @@ export function TransactionFormPanel({
             Prepay mode shows "lo que debe hoy" above instead — a projection
             here would need to reason about the pool shrinking, the opposite of
             what `projectedAfterSave` computes for an ordinary EXPENSE. */}
-        {isPrepay || templateMode ? null : (
+        {isPrepay || templateMode || hideProjection ? null : (
           <DetailRow
             label={
               projected?.kind === "credit"

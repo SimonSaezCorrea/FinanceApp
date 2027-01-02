@@ -28,6 +28,8 @@ import { Table, TD, TH, THead, TR } from "../../../shared/ui/table";
 import { TABLE_ROW_MIN_WIDTH, useElementWidth } from "../../../shared/lib/useElementWidth";
 import { TransactionCreateModal } from "../../transactions/components/TransactionCreateModal";
 import { useAccountMutations, useAccounts, useCreditStatements } from "../hooks/useAccounts";
+import { AutoPayPanel } from "./AutoPayPanel";
+import { AutoPayStatus } from "./AutoPayStatus";
 import { EditStatementPaymentPanel } from "./EditStatementPaymentPanel";
 import { GenerateStatementPanel } from "./GenerateStatementPanel";
 import { useIdempotencyKey } from "../../../shared/hooks/useIdempotencyKey";
@@ -170,6 +172,7 @@ export function BillingSection({
   // "Deshacer pago": back to PENDING, exactly what `paymentReversal` says.
   const [undoPaymentTarget, setUndoPaymentTarget] = useState<accounts.CreditStatement | null>(null);
   const [detailTarget, setDetailTarget] = useState<accounts.CreditStatement | null>(null);
+  const [autoPayOpen, setAutoPayOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [editDatesTarget, setEditDatesTarget] = useState<accounts.CreditStatement | null>(null);
   // Spec 028: which currency's periods are on screen — one window-style tab per
@@ -268,6 +271,7 @@ export function BillingSection({
             {t("accounts.detail.billingDueDate", { date: date(s.dueDate) })}
           </p>
         ) : null}
+        <AutoPayStatus statement={s} className="-mt-2" />
         {Number(s.carriedOverAmount) > 0 ? (
           <p className="-mt-2 text-xs text-muted-foreground">
             {t("accounts.detail.billingIncludesCarryOver", {
@@ -552,7 +556,9 @@ export function BillingSection({
       return (
         <div className="leading-tight">
           <p className="tabular-nums">{shortDate(s.paidAt)}</p>
-          <p className="text-xs text-muted-foreground">{t("accounts.detail.billingPaidLabel")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t(s.autoPaid ? "accounts.autoPay.badge" : "accounts.detail.billingPaidLabel")}
+          </p>
         </div>
       );
     }
@@ -569,6 +575,17 @@ export function BillingSection({
     }
     if (isSettled(s) || !s.dueDate) return <span className="text-muted-foreground">—</span>;
     const overdue = new Date(s.dueDate).getTime() < Date.now();
+    if (Number(s.remainingAmount) > 0 && s.autoPay?.status === "SCHEDULED") {
+      const failed = s.autoPay.error !== null;
+      return (
+        <div className="leading-tight">
+          <p className={cn("tabular-nums", failed && "text-destructive")}>{shortDate(s.dueDate)}</p>
+          <p className={cn("text-xs", failed ? "text-destructive" : "text-muted-foreground")}>
+            {t(failed ? "accounts.autoPay.failedShort" : "accounts.autoPay.scheduledShort")}
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="leading-tight">
         <p className={cn("tabular-nums", overdue && "text-destructive")}>{shortDate(s.dueDate)}</p>
@@ -704,6 +721,37 @@ export function BillingSection({
         </Button>
       </div>
 
+      {/* Absent on an API older than spec 045: nothing to offer then. */}
+      {account.autoPay !== undefined && statements ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border bg-card px-4 py-2.5 xl:shrink-0">
+          <p
+            className={cn(
+              "text-sm",
+              account.autoPay ? "text-foreground" : "text-muted-foreground",
+              account.autoPay?.fromAccountId === null && "text-destructive",
+            )}
+          >
+            {account.autoPay === null
+              ? t("accounts.autoPay.off")
+              : account.autoPay.fromAccountId === null
+                ? t("accounts.autoPay.status.NO_SOURCE")
+                : t("accounts.autoPay.on", {
+                    account: accountNameOf(account.autoPay.fromAccountId),
+                  })}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => setAutoPayOpen(true)}>
+            {t(account.autoPay ? "accounts.autoPay.change" : "accounts.autoPay.turnOn")}
+          </Button>
+        </div>
+      ) : null}
+      {autoPayOpen && statements ? (
+        <AutoPayPanel
+          account={account}
+          statements={statements}
+          onClose={() => setAutoPayOpen(false)}
+        />
+      ) : null}
+
       {/* Only the periods table scrolls — heading and actions stay pinned. */}
       <div className="xl:min-h-0 xl:flex-1 xl:overflow-y-auto scrollbar-thin">
         {isLoading ? (
@@ -813,7 +861,8 @@ export function BillingSection({
 
       <StatementDetailPanel
         account={account}
-        statement={detailTarget}
+        // The fresh one: a correction or a change made from the panel shows at once.
+        statement={statements?.find((s) => s.id === detailTarget?.id) ?? detailTarget}
         onOpenChange={(v) => !v && setDetailTarget(null)}
         statements={statements}
         onSelectStatement={setDetailTarget}
@@ -919,6 +968,7 @@ export function BillingSection({
             );
           }
           parts.push(t("accounts.undoPayment.pending"));
+          if (account.autoPay) parts.push(t("accounts.autoPay.undoNote"));
           return parts.join(" ");
         })()}
         confirmLabel={t("accounts.undoPayment.action")}

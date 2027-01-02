@@ -114,6 +114,43 @@ describe("ImportMovementsPanel", () => {
     ).toBeDefined();
   });
 
+  // Spec 045: rows inside a statement already closed ask once per statement.
+  it("asks about a closed statement and imports with the answer, as a new attempt", async () => {
+    vi.mocked(importApi.transactions)
+      .mockRejectedValueOnce(
+        new ApiRequestError("STATEMENT_ANSWER_REQUIRED", 409, undefined, {
+          questions: [
+            {
+              statementId: "st1",
+              accountId: "acc-1",
+              periodStart: "2026-08-05T12:00:00.000Z",
+              closedAt: "2026-09-04T12:00:00.000Z",
+              currency: "CLP",
+              kind: "JOIN",
+              settled: "UNPAID",
+              foreign: false,
+              currentTotal: "0",
+              newTotal: "61200",
+              blocked: null,
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce({ imported: 2 });
+    renderPanel();
+    await chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("import.submit", { count: 2 }) }));
+    fireEvent.click(await screen.findByLabelText(new RegExp(i18n.t("accounts.question.next"))));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("accounts.question.save") }));
+    await waitFor(() => expect(importApi.transactions).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(importApi.transactions).mock.calls;
+    expect(second![0].statementAnswers).toEqual([
+      { statementId: "st1", include: false, expectedTotal: "61200" },
+    ]);
+    expect(second![1]).not.toBe(first![1]);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("imports into the account with an idempotency key", async () => {
     vi.mocked(importApi.transactions).mockResolvedValue({ imported: 2 });
     renderPanel();

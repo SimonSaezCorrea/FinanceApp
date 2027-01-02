@@ -189,6 +189,48 @@ describe("attentionItems", () => {
     expect(items).toEqual([]);
   });
 
+  // Spec 045: a statement that pays itself needs nobody — until it doesn't.
+  it("leaves out a statement that will pay itself, and brings it back when it couldn't", () => {
+    const autoPay = { status: "SCHEDULED", date: "2026-10-13", fromAccountId: "src", error: null };
+    const upcoming = statement({ autoPay } as never);
+    expect(attentionItems([upcoming], [], now)).toEqual([]);
+
+    const failed = statement({
+      autoPay: { ...autoPay, error: "PREPAID_INSUFFICIENT_BALANCE" },
+    } as never);
+    expect(attentionItems([failed], [], now)[0]).toMatchObject({
+      kind: "statement",
+      autoPayFailed: true,
+      overdue: true,
+    });
+    // Its day went by and nothing was recorded.
+    const late = statement({ dueDate: day(4), autoPay } as never);
+    expect(attentionItems([late], [], now)[0]).toMatchObject({ overdue: true });
+    // Left out by the person, or with no account to pay from: theirs to settle.
+    for (const status of ["EXCLUDED", "NO_SOURCE"]) {
+      const s = statement({ autoPay: { ...autoPay, status } } as never);
+      expect(attentionItems([s], [], now)).toHaveLength(1);
+    }
+  });
+
+  it("says once when automatic payments left their account below zero", () => {
+    const source = { id: "src", name: "Corriente", currency: "CLP", currentBalance: "-5000" };
+    const paid = { autoPaid: true, paidAt: day(5), remainingAmount: "0" };
+    const one = { ...statement(paid), source };
+    const items = attentionItems([one, { ...one }], [], now);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      kind: "overdrawn",
+      label: "Corriente",
+      href: "/accounts/src",
+    });
+
+    const byHand = { ...statement({ ...paid, autoPaid: false }), source };
+    const old = { ...statement({ ...paid, paidAt: new Date(2026, 8, 1).toISOString() }), source };
+    const fine = { ...one, source: { ...source, currentBalance: "10" } };
+    expect(attentionItems([byHand, old, fine], [], now)).toEqual([]);
+  });
+
   it("brings payments due within 3 days, never money coming in", () => {
     const items = attentionItems(
       [],

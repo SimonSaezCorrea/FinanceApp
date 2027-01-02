@@ -12,9 +12,15 @@ import {
   useAccounts,
   useCreditStatements,
 } from "../../accounts/hooks/useAccounts";
+import { StatementQuestionDialog } from "../../accounts/components/StatementQuestionDialog";
+import {
+  statementQuestionsOf,
+  useStatementQuestion,
+} from "../../accounts/hooks/useStatementQuestion";
 import { ApiRequestError } from "@finance/client";
 import { amountToInput } from "../../../shared/lib/amountInput";
 import { useIdempotencyKey } from "../../../shared/hooks/useIdempotencyKey";
+import { FormNotice } from "../../../shared/ui/form";
 import { Button } from "@finance/ui/src/shared/ui/button";
 import { ConfirmModal, FormSurface } from "@finance/ui/src/shared/ui/overlay";
 import { transactionsApi } from "../api/transactionsApi";
@@ -66,6 +72,7 @@ export function TransactionCreateModal({
   initialMode,
   lockAccount = false,
   initialTemplateId,
+  forStatement,
   onDismiss,
   onSaved,
   size,
@@ -107,6 +114,9 @@ export function TransactionCreateModal({
   /** Open a brand-new movement already filled from this template ("Usar plantilla" in
    * Plantillas) — the same as picking it in the form's own template selector. */
   initialTemplateId?: string;
+  /** Spec 045, "Cuadrar con el banco": a movement missing from THIS closed statement. It is dated
+   * inside it (`from`/`to`, local days) and joins it without asking where it goes. */
+  forStatement?: { id: string; currency: string; from: string; to: string };
 }>) {
   const { t } = useTranslation();
   const { create, update } = useTransactionMutations();
@@ -116,6 +126,7 @@ export function TransactionCreateModal({
   // network call reuses it, but "Guardar y crear otro" must NOT: that would
   // reject the second record as a duplicate of the first (FR-002).
   const idempotencyKey = useIdempotencyKey();
+  const question = useStatementQuestion();
   const { data: accountList } = useAccounts();
   const { data: fieldList } = useCustomFields();
   const { setValues } = useFieldValueMutations();
@@ -184,6 +195,11 @@ export function TransactionCreateModal({
     enabled: open && groupId !== null,
   });
 
+  // The statement's last day, or today when it closes later than that.
+  const statementDay =
+    forStatement && (forStatement.to < todayInput() ? forStatement.to : todayInput());
+  const statementCurrency = forStatement?.currency;
+
   // Sync form state whenever the panel opens (create defaults or edit prefill).
   useEffect(() => {
     if (!open) return;
@@ -206,7 +222,7 @@ export function TransactionCreateModal({
         ? defaultCardId(defaultAccount)
         : "";
     const prefilled: TransactionFormValue = {
-      ...emptyForm(initial ? dateInput(initial.occurredAt) : todayInput()),
+      ...emptyForm(initial ? dateInput(initial.occurredAt) : (statementDay ?? todayInput())),
       mode: source?.transferGroupId ? "TRANSFER" : (source?.type ?? initialMode ?? "EXPENSE"),
       // Amounts come back as decimal strings ("32000.0000", "9.0600"): the form holds
       // them as typed — no padding zeros, but the cents a dollar movement really has.
@@ -227,7 +243,7 @@ export function TransactionCreateModal({
     // A transfer's baseline isn't complete yet — its own effect below fills in
     // the destination side once `transferPair` loads and updates this too.
     setBaseline(prefilled);
-  }, [open, initial, duplicateFrom, defaultBankAccountId, initialMode, accountList]);
+  }, [open, initial, duplicateFrom, defaultBankAccountId, initialMode, accountList, statementDay]);
 
   // Both legs of a transfer, once loaded: the form always edits it from the
   // outgoing side, whichever row the user actually clicked.
@@ -257,8 +273,8 @@ export function TransactionCreateModal({
     if (!open || initial || !defaultBankAccountId) return;
     const acc = accountList?.find((a) => a.id === defaultBankAccountId);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill on open, not a derived value
-    if (acc) setForm((f) => ({ ...f, currency: acc.currency }));
-  }, [open, initial, defaultBankAccountId, accountList]);
+    if (acc) setForm((f) => ({ ...f, currency: statementCurrency ?? acc.currency }));
+  }, [open, initial, defaultBankAccountId, accountList, statementCurrency]);
 
   const accounts = accountList ?? [];
   // For a new movement, only active accounts; when editing, also keep the
@@ -296,8 +312,11 @@ export function TransactionCreateModal({
     : undefined;
   const transferCrossCurrency =
     transferDestination !== undefined && transferDestination.currency !== form.currency;
+  const outsideStatement =
+    !!forStatement && (form.date < forStatement.from || form.date > forStatement.to);
   const canSubmit =
     !!form.amount &&
+    !outsideStatement &&
     !!form.bankAccountId &&
     (!isTransfer || !!form.toBankAccountId) &&
     (!transferCrossCurrency || Number(form.amountIn) > 0) &&
@@ -398,7 +417,7 @@ export function TransactionCreateModal({
   });
   const canSaveAsTemplate = offersTemplates && (form.mode === "EXPENSE" || form.mode === "INCOME");
 
-  function submit(keepOpen = false) {
+  function submit(keepOpen = false, statementAnswers?: transactions.StatementAnswers) {
     const done = (saved?: { id?: string }) => {
       toast.success(editing ? t("transactions.updated") : t("transactions.created"));
       // This attempt succeeded — the next submit (another entry, or a future
@@ -419,6 +438,27 @@ export function TransactionCreateModal({
     const handlers = {
       onSuccess: done,
       onError: (err: unknown) => {
+        // Answered, it is a different request: the refused attempt's key can't carry it.
+        const resend = (answers: transactions.StatementAnswers) => {
+          idempotencyKey.reset();
+          submit(keepOpen, answers);
+        };
+        const questions = statementQuestionsOf(err);
+        if (
+          !statementAnswers &&
+          questions.length > 0 &&
+          questions.every((q) => q.statementId === forStatement?.id && q.blocked === null)
+        ) {
+          resend(
+            questions.map((q) => ({
+              statementId: q.statementId,
+              include: true,
+              expectedTotal: q.newTotal,
+            })),
+          );
+          return;
+        }
+        if (question.ask(err, resend)) return;
         const code = err instanceof ApiRequestError ? err.code : "INTERNAL_ERROR";
         toast.error(t(`errors.${code}`, { defaultValue: t("errors.INTERNAL_ERROR") }));
       },
@@ -507,6 +547,7 @@ export function TransactionCreateModal({
       emisor: form.emisor || undefined,
       receptor: form.receptor || undefined,
       lugar: form.lugar || undefined,
+      statementAnswers,
     } satisfies transactions.CreateTransaction;
 
     if (editing && initial) {
@@ -592,6 +633,9 @@ export function TransactionCreateModal({
         }
       >
         <div className="flex flex-col gap-5">
+          {outsideStatement ? (
+            <FormNotice tone="warning">{t("accounts.reconcile.outside")}</FormNotice>
+          ) : null}
           <TransactionFormPanel
             value={form}
             onChange={patch}
@@ -616,7 +660,8 @@ export function TransactionCreateModal({
             // from here (this account is just the source, pre-filled), and
             // `accountLocked` above already reveals the selector in transfer mode
             // so the origin can still be changed.
-            allowTransfer
+            allowTransfer={!forStatement}
+            hideProjection={!!forStatement}
             attachments={
               <AttachmentsSection
                 transactionId={initial?.id ?? createdId ?? undefined}
@@ -642,6 +687,8 @@ export function TransactionCreateModal({
           ) : null}
         </div>
       </FormSurface>
+
+      <StatementQuestionDialog question={question} />
 
       <SaveAsTemplateDialog
         open={saveAsOpen}

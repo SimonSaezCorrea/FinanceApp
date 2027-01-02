@@ -46,6 +46,22 @@ Una cuenta corriente, vista o de ahorro puede tener tarjetas de débito; una pre
 
 También puedes **Prepagar** el período abierto antes de que cierre, y **Deshacer pago** si te equivocaste. Al prepagar eliges de dónde se descuenta: **Esta facturación** o **La siguiente**. Elige la siguiente si tienes un PAC, porque el banco cobra completa la facturación actual; el abono se descuenta cuando generas la facturación.
 
+### Que la tarjeta se pague sola {#autopay}
+
+Si tienes contratado el pago automático (PAC) con tu banco, mifik puede registrar el pago por ti.
+
+1. En **Facturación**, toca **Activar** junto a «Pago automático» y elige la cuenta de origen.
+2. En la fecha de pago, mifik registra el total de la facturación. No mueve dinero real.
+3. Si algo no resulta, lo ves en **Requiere atención** del Panel con el motivo, y mifik lo intenta de nuevo.
+
+Abre una facturación para elegir **No pagar sola esta vez** o **Volver a pagar sola**. Si usas **Deshacer pago**, esa facturación no se paga de nuevo sola. Las facturaciones en otra moneda se pagan siempre a mano.
+
+### Corregir una facturación ya cerrada {#correct}
+
+Si anotas un gasto con fecha de una facturación cerrada, mifik te pregunta si el banco lo cobró en esa o si va en la próxima. Si lo cobró en una que ya pagaste, se corrigen el total, el pago y el saldo de la cuenta de origen.
+
+Si no sabes qué falta, abre la facturación y toca **Cuadrar con el banco**: escribe cuánto te cobró y verás la diferencia. Desde ahí puedes anotar lo que falta.
+
 ### Editar o eliminar una cuenta {#edit}
 
 Desde el detalle, **Editar** abre el formulario de la cuenta. Al eliminarla eliges qué se va con ella: sus movimientos, planes de cuotas, gastos fijos o aportes. La cuenta de efectivo siempre existe: la última no se puede eliminar.

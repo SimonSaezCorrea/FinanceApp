@@ -212,6 +212,9 @@ export function TransactionDetailPanel({
             <Badge variant={source.kind === "MANUAL" ? "neutral" : "info"}>
               {t(`transactions.source.${source.kind}`)}
             </Badge>
+            {tx.automaticPayment ? (
+              <Badge variant="neutral">{t("accounts.autoPay.badge")}</Badge>
+            ) : null}
             {sourceLink ? (
               <Link
                 to={sourceLink.to}

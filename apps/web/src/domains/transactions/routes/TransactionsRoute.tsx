@@ -2,8 +2,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
-import { toast } from "sonner";
-
 import { PageHeader } from "../../../shared/ui/page-header";
 import { Segmented } from "../../../shared/ui/segmented";
 import { useAccounts } from "../../accounts/hooks/useAccounts";
@@ -15,7 +13,6 @@ import { TransactionFiltersBar } from "../components/TransactionFiltersBar";
 import { TransactionTable } from "../components/TransactionTable";
 import { MovementsTableSkeleton } from "../components/MovementsTableSkeleton";
 import { useInfiniteTransactions, useTransactionsSummary } from "../hooks/useTransactions";
-import { useTransactionMutations } from "../hooks/useTransactionMutations";
 import { isFullMonthRange } from "../lib/transactionMetrics";
 import type { TransactionViewFilters } from "../lib/transactionMetrics";
 import type { transactions } from "@finance/contracts";
@@ -66,7 +63,6 @@ export function TransactionsRoute() {
     filterFromSearchParams(searchParams),
   );
   const [filters, setFilters] = useState<TransactionViewFilters>(DEFAULT_FILTERS);
-  const { remove } = useTransactionMutations();
   const { data: fieldList } = useCustomFields();
   const fields = fieldList ?? [];
   const columnFields = fields.filter((f) => f.showAsColumn);
@@ -415,18 +411,9 @@ export function TransactionsRoute() {
       <TransactionDeleteConfirm
         transaction={deleteTx}
         accounts={accounts}
-        loading={remove.isPending}
         onOpenChange={(v) => !v && setDeleteTx(null)}
-        onConfirm={() => {
-          if (!deleteTx) return;
-          remove.mutate(deleteTx.id, {
-            onSuccess: () => {
-              toast.success(t("transactions.deleted"));
-              setDeleteTx(null);
-              if (detailTx?.id === deleteTx.id) setDetailTx(null);
-            },
-            onError: () => toast.error(t("errors.INTERNAL_ERROR")),
-          });
+        onDeleted={(tx) => {
+          if (detailTx?.id === tx.id) setDetailTx(null);
         }}
       />
     </div>

@@ -238,3 +238,100 @@ describe("TransactionCreateModal", () => {
     expect(i18n.exists("errors.IDEMPOTENCY_KEY_REUSED")).toBe(true);
   });
 });
+
+describe("TransactionCreateModal — a date inside a closed statement (spec 045)", () => {
+  const question = {
+    statementId: "st1",
+    accountId: "a1",
+    periodStart: "2026-07-05T12:00:00.000Z",
+    closedAt: "2026-08-04T12:00:00.000Z",
+    currency: "CLP",
+    kind: "JOIN",
+    settled: "FULL",
+    foreign: false,
+    currentTotal: "300000",
+    newTotal: "320000",
+    blocked: null,
+  };
+  const asks = (over = {}) =>
+    new ApiRequestError("STATEMENT_ANSWER_REQUIRED", 409, undefined, {
+      questions: [{ ...question, ...over }],
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(accountsApi.list).mockResolvedValue([account]);
+    vi.mocked(transactionsApi.summary).mockResolvedValue({
+      total: 0,
+      currencyTotals: [],
+      categoryIds: [],
+    });
+    vi.mocked(transactionsApi.attachments.list).mockResolvedValue([]);
+    vi.mocked(movementTemplatesApi.list).mockResolvedValue([]);
+  });
+
+  async function saveAmount(props: Partial<Parameters<typeof TransactionCreateModal>[0]> = {}) {
+    renderModal({ defaultBankAccountId: "a1", ...props });
+    // The accounts arriving pre-fill the form, which would drop an amount typed before that.
+    await screen.findAllByText(/Corriente/);
+    fireEvent.change(screen.getByTestId("tx-amount"), { target: { value: "20000" } });
+    const save = screen.getByRole("button", { name: i18n.t("transactions.form.submit") });
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(save);
+  }
+
+  it("asks where the bank charged it and sends the answer as a new attempt", async () => {
+    vi.mocked(transactionsApi.create)
+      .mockRejectedValueOnce(asks())
+      .mockResolvedValueOnce({ id: "t1" } as never);
+    await saveAmount();
+
+    const confirm = await screen.findByRole("button", { name: i18n.t("accounts.question.save") });
+    // Nothing is chosen for the person.
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(new RegExp(i18n.t("accounts.question.charged"))));
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(transactionsApi.create).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(transactionsApi.create).mock.calls;
+    expect(second![0].statementAnswers).toEqual([
+      { statementId: "st1", include: true, expectedTotal: "320000" },
+    ]);
+    expect(second![1]).not.toBe(first![1]);
+  });
+
+  it("keeps what was typed when the question is closed", async () => {
+    vi.mocked(transactionsApi.create).mockRejectedValueOnce(asks());
+    await saveAmount();
+    fireEvent.click(await screen.findByRole("button", { name: i18n.t("accounts.question.back") }));
+    await waitFor(() =>
+      expect(screen.queryByText(i18n.t("accounts.question.joinTitle"))).toBeNull(),
+    );
+    expect((screen.getByTestId("tx-amount") as HTMLInputElement).value).toMatch(/20.?000/);
+    expect(transactionsApi.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers only the next statement when this one can't be corrected, and says why", async () => {
+    vi.mocked(transactionsApi.create).mockRejectedValueOnce(
+      asks({ blocked: "PAYMENT_CARRY_OVER_SETTLED" }),
+    );
+    await saveAmount();
+    const charged = await screen.findByLabelText(new RegExp(i18n.t("accounts.question.charged")));
+    expect((charged as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(i18n.t("errors.PAYMENT_CARRY_OVER_SETTLED"))).toBeDefined();
+  });
+
+  it("joins the statement being matched with the bank without asking", async () => {
+    vi.mocked(transactionsApi.create)
+      .mockRejectedValueOnce(asks())
+      .mockResolvedValueOnce({ id: "t1" } as never);
+    await saveAmount({
+      forStatement: { id: "st1", currency: "CLP", from: "2026-07-05", to: "2026-08-04" },
+    });
+    await waitFor(() => expect(transactionsApi.create).toHaveBeenCalledTimes(2));
+    const [first, second] = vi.mocked(transactionsApi.create).mock.calls;
+    expect(first![0].occurredAt).toBe(new Date("2026-08-04T00:00:00").toISOString());
+    expect(second![0].statementAnswers?.[0]).toMatchObject({ statementId: "st1", include: true });
+    expect(screen.queryByText(i18n.t("accounts.question.joinTitle"))).toBeNull();
+  });
+});

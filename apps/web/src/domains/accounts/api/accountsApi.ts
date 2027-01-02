@@ -43,6 +43,18 @@ export const accountsApi = {
       body: JSON.stringify(body),
     }),
 
+  setAutoPay: (id: string, body: accounts.SetAutoPay) =>
+    apiFetch<accounts.CreditStatement[]>(`/accounts/${id}/autopay`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+
+  setStatementAutoPay: (id: string, statementId: string, body: accounts.SetStatementAutoPay) =>
+    apiFetch<accounts.CreditStatement[]>(
+      `/accounts/${id}/credit-statements/${statementId}/autopay`,
+      { method: "PUT", body: JSON.stringify(body) },
+    ),
+
   payCreditStatement: (
     id: string,
     statementId: string,

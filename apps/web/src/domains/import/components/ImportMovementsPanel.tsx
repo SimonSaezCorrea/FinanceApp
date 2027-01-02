@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { type accounts, imports } from "@finance/contracts";
+import { type accounts, imports, type transactions } from "@finance/contracts";
 import { formatMoney, sumMoney } from "@finance/money";
 
 import { useIdempotencyKey } from "../../../shared/hooks/useIdempotencyKey";
@@ -13,6 +13,8 @@ import { Button } from "@finance/ui/src/shared/ui/button";
 import { ResponsiveSurface } from "@finance/ui/src/shared/ui/overlay";
 import { Switch } from "../../../shared/ui/switch";
 import { useCategoryCatalog } from "../../reference/hooks/useCategoryCatalog";
+import { StatementQuestionDialog } from "../../accounts/components/StatementQuestionDialog";
+import { useStatementQuestion } from "../../accounts/hooks/useStatementQuestion";
 import { useImportTransactions } from "../hooks/useImportTransactions";
 import {
   buildRows,
@@ -124,6 +126,7 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
   const { t, i18n } = useTranslation();
   const importMutation = useImportTransactions();
   const idempotencyKey = useIdempotencyKey();
+  const question = useStatementQuestion();
   const catalog = useCategoryCatalog();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -253,7 +256,7 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
     setMapping({ ...mapping, roles });
   }
 
-  function submit() {
+  function submit(statementAnswers?: transactions.StatementAnswers) {
     if (!result || rows.length === 0 || tooMany) return;
     const sent = rows;
     importMutation.mutate(
@@ -274,6 +277,7 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
             cardId: r.cardId ?? undefined,
             financeCharge: r.financeCharge || undefined,
           })),
+          statementAnswers,
         },
         idempotencyKey: idempotencyKey.current(),
       },
@@ -283,6 +287,12 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
           close(false);
         },
         onError: (error: unknown) => {
+          const asked = question.ask(error, (answers) => {
+            // Answered, it is a different request: the refused attempt's key can't carry it.
+            idempotencyKey.reset();
+            submit(answers);
+          });
+          if (asked) return;
           if (!(error instanceof ApiRequestError)) {
             toast.error(t("errors.INTERNAL_ERROR"));
             return;
@@ -383,7 +393,7 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
                 </>
               ) : null}
             </span>
-            <Button variant="accent" disabled={importDisabled} onClick={submit}>
+            <Button variant="accent" disabled={importDisabled} onClick={() => submit()}>
               {importMutation.isPending
                 ? t("import.submitting")
                 : t("import.submit", { count: rows.length })}
@@ -706,6 +716,7 @@ export function ImportMovementsPanel({ open, onOpenChange, account }: Readonly<P
           </div>
         </div>
       )}
+      <StatementQuestionDialog question={question} />
     </ResponsiveSurface>
   );
 }

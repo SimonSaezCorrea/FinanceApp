@@ -46,6 +46,22 @@ A checking, sight or savings account can have debit cards; a prepaid account, pr
 
 You can also **Prepay** the open period before it closes, and **Undo payment** if you made a mistake. When you prepay you choose what it is taken off: **This statement** or **The next one**. Choose the next one if you have automatic payments, because the bank charges the current statement in full; the payment is applied once you generate the statement.
 
+### Let the card pay itself {#autopay}
+
+If your bank charges the card automatically, mifik can record the payment for you.
+
+1. In **Statements**, tap **Turn on** next to "Automatic payment" and choose the source account.
+2. On the due date, mifik records the statement's full amount. It moves no real money.
+3. If something goes wrong, you see it in **Needs attention** on the Dashboard with the reason, and mifik tries again.
+
+Open a statement to choose **Don't pay it automatically this time** or **Pay it automatically again**. If you undo a payment, that statement doesn't pay itself again. Statements in another currency are always paid by hand.
+
+### Correct a statement that is already closed {#correct}
+
+If you record an expense dated inside a closed statement, mifik asks whether the bank charged it in that one or it goes in the next. If it was charged in one you already paid, the total, the payment and the source account's balance are corrected.
+
+If you don't know what is missing, open the statement and tap **Match with the bank**: type how much it charged and you will see the difference. You can record what is missing from there.
+
 ### Edit or delete an account {#edit}
 
 From the details, **Edit** opens the account's form. When deleting it, you choose what goes with it: its transactions, instalment plans, fixed expenses or contributions. The cash account always exists: the last one can't be deleted.

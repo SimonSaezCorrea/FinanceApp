@@ -70,7 +70,8 @@ export const transactionsApi = {
       body: JSON.stringify(body),
     }),
 
-  remove: (id: string) => apiFetch<void>(`/transactions/${id}`, { method: "DELETE" }),
+  remove: (id: string, body: transactions.RemoveTransaction = {}) =>
+    apiFetch<void>(`/transactions/${id}`, { method: "DELETE", body: JSON.stringify(body) }),
 
   /** A transfer is created, read, edited and deleted as a PAIR (FR-015). */
   transfer: {

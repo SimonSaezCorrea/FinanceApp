@@ -8,7 +8,20 @@ import type { accounts, transactions } from "@finance/contracts";
 
 import i18n from "../../../i18n";
 import { transactionsApi } from "../../transactions/api/transactionsApi";
+import { accountsApi } from "../api/accountsApi";
 import { StatementDetailPanel } from "./StatementDetailPanel";
+
+vi.mock("../api/accountsApi", () => ({
+  accountsApi: {
+    list: vi.fn(async () => [{ id: "src", name: "Corriente" }]),
+    setStatementAutoPay: vi.fn(async () => []),
+  },
+}));
+// The movement form has its own tests; here it only matters that it opens.
+vi.mock("../../transactions/components/TransactionCreateModal", () => ({
+  TransactionCreateModal: ({ open, forStatement }: { open: boolean; forStatement: unknown }) =>
+    open ? <div data-testid="add-missing">{JSON.stringify(forStatement)}</div> : null,
+}));
 
 vi.mock("../../transactions/api/transactionsApi", () => ({
   transactionsApi: { list: vi.fn(), summary: vi.fn() },
@@ -63,7 +76,7 @@ const statement = {
 const page = (names: string[], nextCursor: string | null): transactions.TransactionPage =>
   ({ items: names.map((description) => ({ description })), nextCursor }) as never;
 
-function renderPanel(onEditDates = vi.fn()) {
+function renderPanel(onEditDates = vi.fn(), over: Partial<accounts.CreditStatement> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -71,7 +84,7 @@ function renderPanel(onEditDates = vi.fn()) {
         <MemoryRouter>
           <StatementDetailPanel
             account={account}
-            statement={statement}
+            statement={{ ...statement, ...over }}
             onOpenChange={vi.fn()}
             onEditDates={onEditDates}
           />
@@ -130,5 +143,62 @@ describe("StatementDetailPanel — a period's movements, a page at a time", () =
     expect(screen.queryByRole("button", { name: "Generar facturación" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Editar fechas" }));
     expect(onEditDates).toHaveBeenCalledWith(statement);
+  });
+});
+
+describe("StatementDetailPanel — paying itself and matching with the bank (spec 045)", () => {
+  const closed = {
+    status: "PENDING",
+    closedAt: "2026-10-04T12:00:00.000Z",
+    dueDate: "2026-10-20T12:00:00.000Z",
+  } as const;
+  const autoPay = { status: "SCHEDULED", date: "2999-10-20", fromAccountId: "src", error: null };
+
+  beforeEach(async () => {
+    await i18n.changeLanguage("es");
+    vi.clearAllMocks();
+    vi.mocked(transactionsApi.list).mockResolvedValue(page([], null));
+    vi.mocked(transactionsApi.summary).mockResolvedValue({
+      total: 0,
+      currencyTotals: [],
+      categoryIds: [],
+    });
+  });
+
+  it("says when and from where it pays itself, and lets the person leave it out", async () => {
+    renderPanel(vi.fn(), { ...closed, autoPay } as never);
+    expect(await screen.findByText(/Se paga sola el .* desde Corriente/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("accounts.autoPay.exclude") }));
+    await waitFor(() =>
+      expect(accountsApi.setStatementAutoPay).toHaveBeenCalledWith("a1", "s1", {
+        automatic: false,
+      }),
+    );
+  });
+
+  it("offers to put back one left out, and explains a failed attempt", () => {
+    renderPanel(vi.fn(), { ...closed, autoPay: { ...autoPay, status: "EXCLUDED" } } as never);
+    expect(screen.getByRole("button", { name: i18n.t("accounts.autoPay.include") })).toBeDefined();
+
+    renderPanel(vi.fn(), {
+      ...closed,
+      autoPay: { ...autoPay, error: "AUTOPAY_SOURCE_INACTIVE" },
+    } as never);
+    expect(screen.getByText(/La cuenta de origen está inactiva/)).toBeDefined();
+  });
+
+  it("compares with the bank's figure without saving it, and opens the form for what is missing", () => {
+    renderPanel(vi.fn(), closed);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("accounts.reconcile.title") }));
+    const field = screen.getByLabelText(new RegExp(i18n.t("accounts.reconcile.label").slice(1)));
+    fireEvent.change(field, { target: { value: "1500" } });
+    expect(screen.getByText(/Faltan \$500 por anotar/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("accounts.reconcile.add") }));
+    expect(screen.getByTestId("add-missing").textContent).toContain('"id":"s1"');
+
+    fireEvent.change(field, { target: { value: "900" } });
+    expect(screen.getByText(/Sobran \$100/)).toBeDefined();
+    fireEvent.change(field, { target: { value: "1000" } });
+    expect(screen.getByText(i18n.t("accounts.reconcile.even"))).toBeDefined();
   });
 });

@@ -17,6 +17,11 @@ import { Button } from "@finance/ui/src/shared/ui/button";
 import { CategoryIcon } from "../../reference/components/CategoryIcon";
 import { LoadingState } from "../../../shared/ui/states";
 import { STATEMENT_STATUS_VARIANT } from "../lib/statementStatus";
+import { failureCode } from "@finance/client";
+import { toast } from "sonner";
+import { useAccountMutations } from "../hooks/useAccounts";
+import { AutoPayStatus } from "./AutoPayStatus";
+import { StatementReconcile } from "./StatementReconcile";
 
 interface StatementDetailPanelProps {
   readonly account: accounts.BankAccount;
@@ -48,6 +53,7 @@ export function StatementDetailPanel({
   onEditDates,
 }: StatementDetailPanelProps) {
   const { t, i18n } = useTranslation();
+  const { setStatementAutoPay } = useAccountMutations();
   // A period can hold hundreds of movements: they load a page at a time ("Mostrar
   // más"), and the total comes from the API's own count, not from what's loaded.
   const filters = { creditStatementId: statement?.id };
@@ -94,6 +100,17 @@ export function StatementDetailPanel({
       ? statements.find((s) => s.id === statement.carriedToId)
       : undefined;
 
+  const paysItself =
+    statement.autoPay?.status === "SCHEDULED" || statement.autoPay?.status === "NO_SOURCE";
+  const setAutomatic = (automatic: boolean) =>
+    setStatementAutoPay.mutate(
+      { id: account.id, statementId: statement.id, automatic },
+      {
+        onError: (e) =>
+          toast.error(t(`errors.${failureCode(e)}`, { defaultValue: t("errors.INTERNAL_ERROR") })),
+      },
+    );
+
   return (
     <SidePanel
       open
@@ -110,9 +127,14 @@ export function StatementDetailPanel({
     >
       <div className="flex flex-col gap-5">
         <div className="flex items-center justify-between gap-3">
-          <Badge variant={STATEMENT_STATUS_VARIANT[statement.status]}>
-            {t(`accounts.detail.billingStatusValue.${statement.status}`)}
-          </Badge>
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge variant={STATEMENT_STATUS_VARIANT[statement.status]}>
+              {t(`accounts.detail.billingStatusValue.${statement.status}`)}
+            </Badge>
+            {statement.autoPaid ? (
+              <Badge variant="neutral">{t("accounts.autoPay.badge")}</Badge>
+            ) : null}
+          </span>
           {isSettled && statement.paidAt ? (
             <span className="text-sm text-muted-foreground">
               {t("accounts.detail.billingPaidOn", { date: date(statement.paidAt) })}
@@ -123,6 +145,28 @@ export function StatementDetailPanel({
             </span>
           ) : null}
         </div>
+
+        {statement.autoPay && Number(statement.remainingAmount) > 0 ? (
+          <div className="flex flex-col items-start gap-2 rounded-xl border bg-muted/40 p-3">
+            <AutoPayStatus statement={statement} className="text-sm" />
+            {statement.autoPay.status === "OTHER_CURRENCY" ? null : (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={setStatementAutoPay.isPending}
+                onClick={() => setAutomatic(!paysItself)}
+              >
+                {t(
+                  paysItself
+                    ? "accounts.autoPay.exclude"
+                    : statement.autoPay.status === "NOT_COVERED"
+                      ? "accounts.autoPay.includeFirst"
+                      : "accounts.autoPay.include",
+                )}
+              </Button>
+            )}
+          </div>
+        ) : null}
 
         {statement.closedAt && onEditDates ? (
           <Button
@@ -170,6 +214,10 @@ export function StatementDetailPanel({
             />
           )}
         </div>
+
+        {statement.transferredAt === null ? (
+          <StatementReconcile key={statement.id} account={account} statement={statement} />
+        ) : null}
 
         {Number(statement.carriedOverAmount) > 0 ? (
           <p className="text-xs text-muted-foreground">

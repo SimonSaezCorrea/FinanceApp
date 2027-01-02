@@ -559,6 +559,69 @@
       "max": "Up to {{amount}}",
       "exceeds": "Can’t exceed the account’s credit ({{amount}}).",
       "noPool": "The account has no credit in this currency."
+    },
+    "autoPay": {
+      "title": "Automatic payment",
+      "description": "If your bank charges the card by itself, mifik records the full payment on its due date. It moves no real money.",
+      "on": "Pays itself from {{account}}",
+      "off": "Automatic payment is off",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "change": "Change",
+      "saved": "Automatic payment saved",
+      "turnedOff": "Automatic payment turned off. Payments already recorded stay as they are.",
+      "noSources": "You need an active {{currency}} account that isn't a credit card.",
+      "next": "Next is the {{amount}} statement: it pays itself on {{date}}.",
+      "nextNone": "Every statement you generate will pay itself on its due date.",
+      "overdue_one": "This one is past due and won't pay itself: {{list}}. Pay it by hand or put it back from its details.",
+      "overdue_other": "These are past due and won't pay themselves: {{list}}. Pay them by hand or put them back from their details.",
+      "status": {
+        "SCHEDULED": "Pays itself on {{date}} from {{account}}",
+        "LATE": "It will be paid on the next check, from {{account}}",
+        "EXCLUDED": "Doesn't pay itself: you left it to pay by hand",
+        "NOT_COVERED": "It was due before you turned automatic payment on: it doesn't pay itself",
+        "OTHER_CURRENCY": "{{currency}} statements are paid by hand: mifik doesn't know how much the bank charged you",
+        "NO_SOURCE": "Automatic payment stopped: the source account no longer exists. Choose another."
+      },
+      "failed": "It couldn't pay itself: {{reason}} mifik tries again on every check.",
+      "failedShort": "Couldn't pay itself",
+      "scheduledShort": "Pays itself",
+      "exclude": "Don't pay it automatically this time",
+      "include": "Pay it automatically again",
+      "badge": "Automatic payment",
+      "undoNote": "It won't pay itself again until you ask for it.",
+      "includeFirst": "Let it pay itself"
+    },
+    "question": {
+      "joinTitle": "Which statement did the bank charge it in?",
+      "joinIntro": "The date falls in a statement that is already closed.",
+      "changeTitle": "Did the bank charge a different amount too?",
+      "changeIntro": "This movement is already in a settled statement. If the bank charged the same as before, it can't be changed: the payment would no longer match what it paid.",
+      "period": "Statement from {{from}} to {{to}}",
+      "charged": "The bank charged it in this one",
+      "next": "It goes in the next statement",
+      "nextHint": "It keeps its date and this statement doesn't change.",
+      "effect": {
+        "UNPAID": "What is left to pay is worked out from a total of {{after}} (it was {{before}}).",
+        "FULL": "The statement and its payment go from {{before}} to {{after}}. The source account's balance changes too.",
+        "FOREIGN": "The statement and its payment go from {{before}} to {{after}}. What left the source account doesn't change.",
+        "SHORT": "The statement goes from {{before}} to {{after}}. The payment doesn't change: what was carried to the next one does.",
+        "IMPORTED": "The statement goes from {{before}} to {{after}}. It was imported as paid, so there is no payment to move."
+      },
+      "back": "Go back",
+      "save": "Save",
+      "keep": "Leave it as it is",
+      "correct": "Yes, correct it"
+    },
+    "reconcile": {
+      "title": "Match with the bank",
+      "label": "How much did the bank charge?",
+      "hint": "Only to compare: it isn't saved and changes nothing.",
+      "even": "It matches what you have recorded.",
+      "missing": "{{amount}} is missing. Compare your statement with the list below.",
+      "extra": "There is {{amount}} too much. Check for a repeated expense or one that goes in the next statement.",
+      "add": "Record what's missing",
+      "outside": "For this statement, the date has to be within its period."
     }
   },
   "cards": {
@@ -687,7 +750,8 @@
       "dueTomorrow": "Due tomorrow",
       "dueOn": "Due {{date}}",
       "overdueOn": "Was due {{date}}",
-      "statement": "{{account}} statement"
+      "statement": "{{account}} statement",
+      "overdrawn": "Went below zero paying the card"
     },
     "netWorthSince": "since {{date}}",
     "netWorthChart": "Daily net worth from {{from}} to {{to}}",
@@ -3121,7 +3185,13 @@
     "CATEGORY_LIMIT_REACHED": "You reached the limit of your own categories.",
     "CATEGORY_KIND_IN_USE": "You can’t change the type: records of the other type use it. Move them first.",
     "RECURRING_AUTO_ACCOUNT_REQUIRED": "Choose an account to record the fixed expense automatically.",
-    "RECURRING_AUTO_CURRENCY_MISMATCH": "The account is in a different currency than the fixed expense."
+    "RECURRING_AUTO_CURRENCY_MISMATCH": "The account is in a different currency than the fixed expense.",
+    "STATEMENT_ANSWER_REQUIRED": "We still need to know which statement the bank charged it in. Open the movement in mifik and save it again.",
+    "STATEMENT_CORRECTION_TOO_LOW": "The total would fall below what was already paid. Undo that statement's payment first.",
+    "AUTOPAY_NOT_ALLOWED": "Only a credit card account can pay itself.",
+    "AUTOPAY_SOURCE_NOT_ALLOWED": "The source account must have the same currency and not be a credit card.",
+    "AUTOPAY_SOURCE_INACTIVE": "The source account is inactive. Choose another or activate it again.",
+    "AUTOPAY_SOURCE_MISSING": "The source account no longer exists. Choose another."
   },
   "exchangeRates": {
     "title": "Exchange rates",

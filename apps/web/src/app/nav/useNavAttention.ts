@@ -14,6 +14,7 @@ import { useRecurring } from "../../domains/recurring/hooks/useRecurring";
 /** The section where each kind of urgent thing gets resolved. */
 const SECTION_OF: Record<AttentionItem["kind"], string> = {
   statement: "/accounts",
+  overdrawn: "/accounts",
   installment: "/installments",
   debt: "/debts",
   recurring: "/recurring",

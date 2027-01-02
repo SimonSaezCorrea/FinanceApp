@@ -80,13 +80,13 @@ function statement(over: Partial<accounts.CreditStatement>): accounts.CreditStat
   };
 }
 
-function renderSection() {
+function renderSection(shown = account) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
         <MemoryRouter>
-          <BillingSection account={account} />
+          <BillingSection account={shown} />
         </MemoryRouter>
       </I18nextProvider>
     </QueryClientProvider>,
@@ -239,11 +239,13 @@ describe("BillingSection — periods in another currency can be settled (spec 03
     vi.mocked(accountsApi.creditStatements).mockResolvedValue([statement({ id: "clp" })]);
     renderSection();
 
-    fireEvent.click(
-      (await screen.findAllByRole("button", { name: i18n.t("accounts.actions.payCredit") }))[0]!,
-    );
-
-    expect(screen.getByTestId("pay-panel").textContent).toBe("clp:pay");
+    // The account names arriving redraw the rows: a button found before that is a stale one.
+    await waitFor(() => {
+      fireEvent.click(
+        screen.getAllByRole("button", { name: i18n.t("accounts.actions.payCredit") })[0]!,
+      );
+      expect(screen.getByTestId("pay-panel").textContent).toBe("clp:pay");
+    });
   });
 });
 
@@ -405,5 +407,24 @@ describe("BillingSection — transfer to the account's currency (spec 028 US3)",
     expect(
       screen.queryByRole("button", { name: i18n.t("accounts.undoPayment.action") }),
     ).toBeNull();
+  });
+});
+
+describe("BillingSection — the card pays itself (spec 045)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("says from which account, and nothing at all on an API that doesn't know about it", async () => {
+    vi.mocked(accountsApi.creditStatements).mockResolvedValue([statement({ id: "clp" })]);
+    const autoPay = { fromAccountId: "src", since: "2026-07-01T00:00:00.000Z" };
+    const { unmount } = renderSection({ ...account, autoPay });
+    expect(
+      await screen.findByText(i18n.t("accounts.autoPay.on", { account: "BCI Corriente" })),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: i18n.t("accounts.autoPay.change") })).toBeDefined();
+    unmount();
+
+    renderSection();
+    await screen.findAllByText(money("120000", "CLP"));
+    expect(screen.queryByText(i18n.t("accounts.autoPay.off"))).toBeNull();
   });
 });

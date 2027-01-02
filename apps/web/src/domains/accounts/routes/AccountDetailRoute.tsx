@@ -14,7 +14,6 @@ import { useSavingsGoals } from "../../savings/hooks/useSavings";
 import { ApproxAmount } from "../../exchange-rates/components/ApproxAmount";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
 import { useInfiniteTransactions } from "../../transactions/hooks/useTransactions";
-import { useTransactionMutations } from "../../transactions/hooks/useTransactionMutations";
 import { TransactionCreateModal } from "../../transactions/components/TransactionCreateModal";
 import { NewMovementButton } from "../../movement-templates/components/NewMovementButton";
 import { useMovementTemplates } from "../../movement-templates/hooks/useMovementTemplates";
@@ -560,7 +559,6 @@ function MovementsSection({
     cardId: cardFilter || undefined,
   });
   const { isLoading, isError } = txQuery;
-  const { remove } = useTransactionMutations();
   // Same columns as Movimientos, minus fields restricted to other accounts.
   const { data: fieldList } = useCustomFields();
   const columnFields = (fieldList ?? []).filter(
@@ -718,18 +716,7 @@ function MovementsSection({
       <TransactionDeleteConfirm
         transaction={deleteTx}
         accounts={[account]}
-        loading={remove.isPending}
         onOpenChange={(v) => !v && setDeleteTx(null)}
-        onConfirm={() => {
-          if (!deleteTx) return;
-          remove.mutate(deleteTx.id, {
-            onSuccess: () => {
-              toast.success(t("transactions.deleted"));
-              setDeleteTx(null);
-            },
-            onError: () => toast.error(t("errors.INTERNAL_ERROR")),
-          });
-        }}
       />
     </div>
   );

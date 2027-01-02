@@ -319,13 +319,16 @@ export function upcomingPayments(
  * in the next few days. */
 export interface AttentionItem {
   id: string;
-  kind: "statement" | UpcomingKind;
+  /** `overdrawn`: the account an automatic payment left below zero (spec 045). */
+  kind: "statement" | "overdrawn" | UpcomingKind;
   label: string;
   date: string;
   amount: string;
   currency: string;
   /** Its date has already passed. */
   overdue: boolean;
+  /** The statement should have paid itself and couldn't. */
+  autoPayFailed?: boolean;
   /** Where acting on it happens. */
   href: string;
 }
@@ -335,6 +338,8 @@ export interface DueStatement {
   accountId: string;
   accountName: string;
   statement: accounts.CreditStatement;
+  /** The account its payment came out of, once paid. */
+  source?: Pick<accounts.BankAccount, "id" | "name" | "currency" | "currentBalance">;
 }
 
 const DAY_MS = 86_400_000;
@@ -348,7 +353,9 @@ const PAYMENT_HREF: Record<UpcomingKind, (id: string) => string> = {
 /**
  * What the Panel puts first, before any figure:
  *  - every closed, unsettled billing period that still owes something and is due within
- *    `statementDays` (or already past due);
+ *    `statementDays` (or already past due) — unless it pays itself (spec 045), which only needs
+ *    someone when it failed, has no account to pay from, or its day went by;
+ *  - every account an automatic payment left below zero in the last `statementDays`;
  *  - every outgoing payment (instalment, debt you owe, recurring) due within `paymentDays`.
  * Overdue first, then by date; at most `limit`. Money coming in (a debt owed to you) never
  * needs a decision, so it is left out. "Settled" is `paidAt`/`transferredAt`, never the status
@@ -363,12 +370,33 @@ export function attentionItems(
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const out: AttentionItem[] = [];
 
+  const overdrawn = new Set<string>();
+  for (const { statement: s, source } of statements) {
+    if (!s.autoPaid || !s.paidAt || !source || overdrawn.has(source.id)) continue;
+    if (new Date(s.paidAt).getTime() < today - statementDays * DAY_MS) continue;
+    if (!(Number(source.currentBalance) < 0)) continue;
+    overdrawn.add(source.id);
+    out.push({
+      id: source.id,
+      kind: "overdrawn",
+      label: source.name,
+      date: s.paidAt,
+      amount: source.currentBalance,
+      currency: source.currency,
+      overdue: false,
+      href: `/accounts/${source.id}`,
+    });
+  }
+
   for (const { accountId, accountName, statement: s } of statements) {
     if (s.closedAt === null || s.dueDate === null) continue;
     if (s.paidAt !== null || s.transferredAt !== null) continue;
     if (!(Number(s.remainingAmount) > 0)) continue;
     const due = new Date(s.dueDate).getTime();
     if (due > today + statementDays * DAY_MS) continue;
+    const scheduled = s.autoPay?.status === "SCHEDULED";
+    const autoPayFailed = scheduled && s.autoPay!.error !== null;
+    if (scheduled && !autoPayFailed && due >= today) continue;
     out.push({
       id: s.id,
       kind: "statement",
@@ -376,7 +404,8 @@ export function attentionItems(
       date: s.dueDate,
       amount: s.remainingAmount,
       currency: s.currency,
-      overdue: due < today,
+      overdue: due < today || autoPayFailed,
+      autoPayFailed,
       href: `/accounts/${accountId}?tab=billing&statement=${s.id}`,
     });
   }

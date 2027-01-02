@@ -559,6 +559,69 @@
       "max": "Máximo {{amount}}",
       "exceeds": "No puede superar el cupo de la cuenta ({{amount}}).",
       "noPool": "La cuenta no tiene cupo en esta moneda."
+    },
+    "autoPay": {
+      "title": "Pago automático",
+      "description": "Si tu banco te cobra la tarjeta solo (PAC), mifik registra el pago del total en su fecha. No mueve dinero real.",
+      "on": "Se paga sola desde {{account}}",
+      "off": "Pago automático desactivado",
+      "turnOn": "Activar",
+      "turnOff": "Desactivar",
+      "change": "Cambiar",
+      "saved": "Pago automático guardado",
+      "turnedOff": "Pago automático desactivado. Los pagos ya registrados siguen igual.",
+      "noSources": "Necesitas una cuenta activa en {{currency}} que no sea tarjeta de crédito.",
+      "next": "La próxima es la facturación de {{amount}}: se paga sola el {{date}}.",
+      "nextNone": "Cada facturación que generes se pagará sola en su fecha de pago.",
+      "overdue_one": "Esta ya venció y no se pagará sola: {{list}}. Págala a mano o reincorpórala desde su detalle.",
+      "overdue_other": "Estas ya vencieron y no se pagarán solas: {{list}}. Págalas a mano o reincorpóralas desde su detalle.",
+      "status": {
+        "SCHEDULED": "Se paga sola el {{date}} desde {{account}}",
+        "LATE": "Se pagará en la próxima revisión, desde {{account}}",
+        "EXCLUDED": "No se paga sola: la dejaste para pagarla a mano",
+        "NOT_COVERED": "Venció antes de activar el pago automático: no se paga sola",
+        "OTHER_CURRENCY": "En {{currency}} se paga a mano: mifik no sabe cuánto te cobró el banco",
+        "NO_SOURCE": "Pago automático detenido: la cuenta de origen ya no existe. Elige otra."
+      },
+      "failed": "No se pudo pagar sola: {{reason}} mifik vuelve a intentarlo en cada revisión.",
+      "failedShort": "No se pudo pagar sola",
+      "scheduledShort": "Se paga sola",
+      "exclude": "No pagar sola esta vez",
+      "include": "Volver a pagar sola",
+      "badge": "Pago automático",
+      "undoNote": "No volverá a pagarse sola hasta que lo pidas.",
+      "includeFirst": "Que se pague sola"
+    },
+    "question": {
+      "joinTitle": "¿En qué facturación lo cobró el banco?",
+      "joinIntro": "La fecha cae en una facturación ya cerrada.",
+      "changeTitle": "¿El banco también cobró otro monto?",
+      "changeIntro": "Este movimiento ya está en una facturación liquidada. Si el banco cobró lo mismo que antes, no se puede cambiar: el pago dejaría de cuadrar con lo que pagó.",
+      "period": "Facturación del {{from}} al {{to}}",
+      "charged": "El banco lo cobró en esta",
+      "next": "Va en la próxima facturación",
+      "nextHint": "Conserva su fecha y esta facturación no cambia.",
+      "effect": {
+        "UNPAID": "Lo que queda por pagar se calcula con un total de {{after}} (antes {{before}}).",
+        "FULL": "La facturación y su pago pasan de {{before}} a {{after}}. También cambia el saldo de la cuenta de origen.",
+        "FOREIGN": "La facturación y su pago pasan de {{before}} a {{after}}. Lo que salió de la cuenta de origen no cambia.",
+        "SHORT": "La facturación pasa de {{before}} a {{after}}. El pago no cambia: se ajusta lo que pasó a la siguiente.",
+        "IMPORTED": "La facturación pasa de {{before}} a {{after}}. Se importó como pagada, así que no hay un pago que mover."
+      },
+      "back": "Volver",
+      "save": "Guardar",
+      "keep": "Dejarlo como está",
+      "correct": "Sí, corregir"
+    },
+    "reconcile": {
+      "title": "Cuadrar con el banco",
+      "label": "¿Cuánto cobró el banco?",
+      "hint": "Solo sirve para comparar: no se guarda ni cambia nada.",
+      "even": "Cuadra con lo que tienes anotado.",
+      "missing": "Faltan {{amount}} por anotar. Compara tu estado de cuenta con la lista de abajo.",
+      "extra": "Sobran {{amount}}. Revisa si hay un gasto repetido o que va en la próxima facturación.",
+      "add": "Anotar lo que falta",
+      "outside": "Para esta facturación, la fecha debe estar dentro de su período."
     }
   },
   "cards": {
@@ -687,7 +750,8 @@
       "dueTomorrow": "Vence mañana",
       "dueOn": "Vence el {{date}}",
       "overdueOn": "Venció el {{date}}",
-      "statement": "Facturación {{account}}"
+      "statement": "Facturación {{account}}",
+      "overdrawn": "Quedó en negativo al pagar la tarjeta"
     },
     "netWorthSince": "desde el {{date}}",
     "netWorthChart": "Patrimonio neto diario del {{from}} al {{to}}",
@@ -3121,7 +3185,13 @@
     "CATEGORY_LIMIT_REACHED": "Llegaste al máximo de categorías propias.",
     "CATEGORY_KIND_IN_USE": "No puedes cambiar el tipo: hay registros de otro tipo que la usan. Reasígnalos primero.",
     "RECURRING_AUTO_ACCOUNT_REQUIRED": "Elige una cuenta para registrar el gasto fijo automáticamente.",
-    "RECURRING_AUTO_CURRENCY_MISMATCH": "La cuenta está en otra moneda que el gasto fijo."
+    "RECURRING_AUTO_CURRENCY_MISMATCH": "La cuenta está en otra moneda que el gasto fijo.",
+    "STATEMENT_ANSWER_REQUIRED": "Falta decir en qué facturación lo cobró el banco. Abre el movimiento en mifik y guárdalo de nuevo.",
+    "STATEMENT_CORRECTION_TOO_LOW": "El total quedaría por debajo de lo que ya se pagó. Deshaz primero el pago de esa facturación.",
+    "AUTOPAY_NOT_ALLOWED": "Solo una cuenta de tarjeta de crédito puede pagarse sola.",
+    "AUTOPAY_SOURCE_NOT_ALLOWED": "La cuenta de origen debe tener la misma moneda y no ser una tarjeta de crédito.",
+    "AUTOPAY_SOURCE_INACTIVE": "La cuenta de origen está inactiva. Elige otra o vuelve a activarla.",
+    "AUTOPAY_SOURCE_MISSING": "La cuenta de origen ya no existe. Elige otra."
   },
   "exchangeRates": {
     "title": "Tipos de cambio",

@@ -10,7 +10,7 @@ import { formatMoney } from "@finance/money";
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { keepOpenOnToast } from "@finance/ui/src/shared/ui/overlay";
 
-import { useDueLabel } from "../../domains/dashboard/hooks/useDueLabel";
+import { useAttentionText } from "../../domains/dashboard/hooks/useAttentionText";
 import type { AttentionItem } from "../../domains/dashboard/lib/metrics";
 import { useAuth } from "../../domains/auth/hooks/useAuth";
 import { normalizeQuery, PALETTE_DESTINATIONS } from "./navItems";
@@ -47,7 +47,7 @@ export function CommandPalette({
 }>) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const dueLabel = useDueLabel();
+  const attentionText = useAttentionText();
   const { user } = useAuth();
   const hideAmounts = user?.hideBalances === true;
   const [query, setQuery] = useState("");
@@ -62,18 +62,15 @@ export function CommandPalette({
   const entries = useMemo<Entry[]>(() => {
     const now = new Date();
     const today: Entry[] = attention.slice(0, 3).map((item) => {
-      const label =
-        item.kind === "statement"
-          ? t("dashboard.attention.statement", { account: item.label })
-          : item.label;
+      const label = attentionText.title(item);
       return {
         id: `today:${item.id}`,
         group: "today",
         label,
         // "Ocultar saldos" hides the figure here too; the due date stays.
         hint: hideAmounts
-          ? dueLabel(item.date, now)
-          : `${formatMoney(item.amount, { locale: i18n.language, currency: item.currency })} · ${dueLabel(item.date, now)}`,
+          ? attentionText.reason(item, now)
+          : `${formatMoney(item.amount, { locale: i18n.language, currency: item.currency })} · ${attentionText.reason(item, now)}`,
         icon: item.overdue ? AlertTriangle : CalendarClock,
         warm: true,
         text: label,
@@ -113,7 +110,7 @@ export function CommandPalette({
       };
     });
     return [...today, ...acts, ...places, ...guides];
-  }, [attention, actions, navigate, t, i18n.language, dueLabel, hideAmounts]);
+  }, [attention, actions, navigate, t, i18n.language, attentionText, hideAmounts]);
 
   const q = normalizeQuery(query);
   const visible = useMemo(() => {

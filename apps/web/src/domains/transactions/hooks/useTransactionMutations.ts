@@ -25,7 +25,8 @@ export function useTransactionMutations() {
     }),
     // Deleting a statement's payment undoes it, which also unpays the instalments it settled.
     remove: useMutation({
-      mutationFn: transactionsApi.remove,
+      mutationFn: (vars: { id: string; statementAnswers?: transactions.StatementAnswers }) =>
+        transactionsApi.remove(vars.id, { statementAnswers: vars.statementAnswers }),
       onSuccess: () => {
         invalidate();
         void qc.invalidateQueries({ queryKey: ["installments"] });

@@ -7,7 +7,7 @@ import { formatMoney } from "@finance/money";
 
 import { cn } from "@finance/ui/src/shared/lib/cn";
 import { MaskedAmount } from "../../profile/components/MaskedAmount";
-import { useDueLabel } from "../hooks/useDueLabel";
+import { useAttentionText } from "../hooks/useAttentionText";
 import type { AttentionItem } from "../lib/metrics";
 
 /**
@@ -30,7 +30,7 @@ export function AttentionStrip({
   dense?: boolean;
 }>) {
   const { t, i18n } = useTranslation();
-  const dueLabel = useDueLabel();
+  const text = useAttentionText();
   const [index, setIndex] = useState(0);
 
   return (
@@ -64,12 +64,9 @@ export function AttentionStrip({
           }}
         >
           {items.map((item) => {
-            const urgent = item.overdue || item.kind === "statement";
+            const urgent = item.overdue || item.kind === "statement" || item.kind === "overdrawn";
             const Icon = urgent ? AlertTriangle : CalendarClock;
-            const title =
-              item.kind === "statement"
-                ? t("dashboard.attention.statement", { account: item.label })
-                : item.label;
+            const title = text.title(item);
             // Past due is red; a statement coming due is amber; a payment in the next days is the brand tone.
             const tone = item.overdue
               ? "bg-destructive/15 text-destructive"
@@ -106,7 +103,7 @@ export function AttentionStrip({
                         tone,
                       )}
                     >
-                      {dueLabel(item.date, now)}
+                      {text.reason(item, now)}
                     </span>
                   </Link>
                 </li>
@@ -133,7 +130,7 @@ export function AttentionStrip({
                       tone,
                     )}
                   >
-                    {dueLabel(item.date, now)}
+                    {text.reason(item, now)}
                   </span>
                   <span className="truncate text-sm font-semibold">{title}</span>
                   <span className="text-sm tabular-nums text-muted-foreground">

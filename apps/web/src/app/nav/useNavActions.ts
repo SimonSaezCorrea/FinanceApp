@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import { useDueLabel } from "../../domains/dashboard/hooks/useDueLabel";
+import { useAttentionText } from "../../domains/dashboard/hooks/useAttentionText";
 import type { AttentionItem } from "../../domains/dashboard/lib/metrics";
 
 export type NewMovementMode = "EXPENSE" | "TRANSFER";
@@ -32,7 +32,7 @@ export function useNavActions(
 ): NavAction[] {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const dueLabel = useDueLabel();
+  const attentionText = useAttentionText();
 
   return useMemo(() => {
     const now = new Date();
@@ -62,7 +62,7 @@ export function useNavActions(
         id: "payStatement",
         label: t("nav.actions.payStatement"),
         hint: statement
-          ? `${statement.label} · ${dueLabel(statement.date, now)}`
+          ? `${statement.label} · ${attentionText.reason(statement, now)}`
           : t("nav.actions.payStatementHint"),
         shortcut: "P",
         icon: Banknote,
@@ -91,5 +91,5 @@ export function useNavActions(
         run: () => navigate("/templates"),
       },
     ];
-  }, [attention, openNew, navigate, t, dueLabel]);
+  }, [attention, openNew, navigate, t, attentionText]);
 }

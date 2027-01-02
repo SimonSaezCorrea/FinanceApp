@@ -58,6 +58,7 @@ import {
   TEMPLATES,
   WHATS_NEW,
 } from "./nav/navItems";
+import { useAttentionText } from "../domains/dashboard/hooks/useAttentionText";
 import { type NavAttention, useNavAttention } from "./nav/useNavAttention";
 import { type NavAction, type NewMovementMode, useNavActions } from "./nav/useNavActions";
 import { MAX_PINNED, useOpenGroups, usePinnedSections } from "./nav/useNavPrefs";
@@ -731,6 +732,7 @@ function PhoneNav({
   );
   const moreAttention = needsVerification || unseenNews || sheetDue;
   const urgent = attention.items[0] ?? null;
+  const attentionText = useAttentionText();
 
   const closeMore = () => {
     setMoreOpen(false);
@@ -934,12 +936,14 @@ function PhoneNav({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">
-                    {urgent.kind === "statement"
-                      ? t("dashboard.attention.statement", { account: urgent.label })
-                      : urgent.label}
+                    {attentionText.title(urgent)}
                   </span>
                   <span className="block text-xs text-accent">
-                    {urgent.overdue ? t("nav.overdue") : t("nav.dueSoon")}
+                    {urgent.autoPayFailed || urgent.kind === "overdrawn"
+                      ? attentionText.reason(urgent, new Date())
+                      : urgent.overdue
+                        ? t("nav.overdue")
+                        : t("nav.dueSoon")}
                   </span>
                 </span>
                 <ChevronRight className="h-4 w-4 text-accent" aria-hidden />
