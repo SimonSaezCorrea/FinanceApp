@@ -258,6 +258,16 @@ a cerrar sola.
   siguiente facturación vuelve como traspaso del período de su fecha.
 - Solo en la moneda de la cuenta (`PREPAYMENT_TARGET_NOT_ALLOWED` en otra).
 
+### 0c. Pago automático y corrección de facturaciones (specs/045, 2027-01-01) — lo que quedó fuera
+
+- **Plantilla de Excel**: un gasto importado con fecha de una facturación cerrada no pregunta a cuál
+  pertenece; entra como antes. La configuración del pago automático tampoco viaja en la plantilla.
+- **Traspasos** hacia o desde la tarjeta con fecha de una facturación pagada: como antes, sin
+  preguntar.
+- **Otra moneda**: nunca se paga sola; al corregirla no cambian los pesos que salieron de la cuenta.
+- Solo el total: ni mínimo ni monto fijo. Sin avisos por correo.
+- El cargo del PAC que venga en la cartola de la cuenta de origen se suma al pago ya registrado.
+
 ### 1. Fecha de pago de la facturación (`paymentDueDay`) — implementada (días hábiles y día del mes, independiente de la generación), 2026-08-29
 
 `BillingSettings.paymentDueDay` dejó de ser una columna reservada: es la cuenta (según
@@ -274,23 +284,12 @@ viceversa — no están acoplados. Se computa en `billing-settings/domain/billin
 `CreditStatement.dueDate` (null mientras el período sigue OPEN, o si la cuenta no tiene
 `paymentDueDay` configurado) — mostrado en `BillingSection` para cada período no liquidado. Editable
 en `AccountForm`/`BillingSettingsModal`, cada uno con su propio Segmented días-hábiles/día-del-mes
-independiente del de generación. **Sigue sin existir ninguna EJECUCIÓN de pago automático en esa
-fecha** — `dueDate` es solo informativo (para que el usuario sepa cuándo pagar manualmente); ver el
-punto 2 para lo que falta de verdad para `paymentMethod: AUTOMATIC`.
+independiente del de generación. El pago automático en esa fecha existe desde specs/045 (punto 0c).
 
-### 2. `paymentMethod: AUTOMATIC` — bloqueado en la UI, sin efecto funcional
+### 2. ~~`paymentMethod: AUTOMATIC`~~ — resuelto (specs/045, 2027-01-01)
 
-`BillingSettings.paymentMethod` (`MANUAL` por defecto, o `AUTOMATIC`) vive en la tabla separada
-`BillingSettings`. La opción "Automático" sigue **deshabilitada** en el control Segmented tanto en
-`AccountForm` como en `BillingSettingsModal` (`shared/ui/segmented.tsx` soporta `disabled`/
-`disabledReason` por opción) — el punto 1 (`paymentDueDay`) ya está resuelto, pero nada dispara
-todavía un pago en esa fecha: la generación automática (cron, ver más abajo) solo CIERRA una
-facturación, nunca la paga — pagar siempre requiere elegir manualmente una cuenta bancaria vía
-`POST /accounts/:id/credit-statements/:statementId/pay`.
-
-**Para hacerlo real**: habilitar la opción en el Segmented, y agregar lógica que, al llegar `dueDate`
-(ya calculada, punto 1), pague automáticamente eligiendo alguna cuenta
-por defecto para las facturaciones con `paymentMethod: AUTOMATIC`.
+El pago automático vive en `BillingSettings.autoPaySince`/`autoPayFromAccountId`, no en
+`paymentMethod`, que sigue en la tabla sin uso. Ver el punto 0c.
 
 ### 3. Generación automática de facturación — cron diario + botón manual (**retirado 2026-10-06**, ver punto 0)
 

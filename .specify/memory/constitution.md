@@ -1,4 +1,15 @@
 <!--
+Sync Impact Report — 2027-01-01 (amendment 2.15.4)
+- Version change: 2.15.3 → 2.15.4 (PATCH: one cron and its writes recorded; no principle changes meaning).
+- RECORDED (Principle II): `PayDueStatementsCommand` (specs/045) is another named `scope: "system"`
+  exception; it only finds the statements due and dispatches one user-scoped payment per statement.
+- RECORDED (Principle VII): `PUT /accounts/:id/autopay` and `PUT …/credit-statements/:statementId/autopay`
+  are form (a), absolute state. `PATCH` and `DELETE /transactions/:id` on a movement of a settled
+  statement carry the `expectedTotal` the person saw, compared with the statement locked: a repeat
+  finds another total and is refused (`STATEMENT_CHANGED`).
+- Templates: no change.
+-->
+<!--
 Sync Impact Report — 2027-01-01 (amendment 2.15.3)
 - Version change: 2.15.2 → 2.15.3 (PATCH: one field recorded; no principle changes meaning).
 - RECORDED (Principle VII): `POST /accounts/:id/credit-statements/:statementId/prepay` stays form (c)
@@ -2513,4 +2524,4 @@ the principle wins, or the principle is formally amended — not silently ignore
   recorded here so it is a decision that was postponed, not one that was never noticed. Amending
   Principle VIII or any contract shape while consumers exist WILL require this clause first.
 
-**Version**: 2.15.3 | **Ratified**: 2026-06-14 | **Last Amended**: 2027-01-01
+**Version**: 2.15.4 | **Ratified**: 2026-06-14 | **Last Amended**: 2027-01-01
